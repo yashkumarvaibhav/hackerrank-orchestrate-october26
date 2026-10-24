@@ -36,7 +36,28 @@ class AuditEngine:
         self.workflow = WorkflowAttribution(self.inputs, self.identity, self.index, self.token_owners)
 
     def audit(self, case, mode=None, _investigated=False, intent_override=None):
-        mode = mode or self.config.attribution
+        s = self.audit_state(case, mode, _investigated, intent_override)
+        self.stage_intent(s)
+        if s.get("decision") is None:
+            for stage in (self.stage_identity, self.stage_evidence, self.stage_state,
+                          self.stage_policy, self.stage_plan):
+                stage(s)
+        self.stage_validate(s)
+        if self.should_investigate(s):
+            self.stage_investigator(s)
+        return s["decision"]
+
+    def audit_state(self, case, mode=None, _investigated=False, intent_override=None):
+        return {"case": case, "mode": mode or self.config.attribution,
+                "investigated": _investigated, "intent_override": intent_override}
+
+    @staticmethod
+    def should_investigate(s):
+        return s["diagnostics"]["needs_investigation"] and not s["investigated"]
+
+    def stage_intent(self, s):
+        case, mode = s["case"], s["mode"]
+        _investigated, intent_override = s["investigated"], s["intent_override"]
         intent = self.llm.classify_intent(case["request_text"])
         authorized, intent_source = fallback_intent(case["request_text"])
         disagreement = False
@@ -53,12 +74,21 @@ class AuditEngine:
         diagnostics['llm_intent'] = intent if self.config.live else 'stub'
         if authorized is False and (not disagreement or _investigated):
             diagnostics.update(needs_investigation=False, has_violation=False)
-            return Decision(case["case_id"], "NOT_APPLICABLE", [], diagnostics)
+            s["decision"] = Decision(case["case_id"], "NOT_APPLICABLE", [], diagnostics)
         if authorized is None:
             diagnostics["uncertainty"].append("intent_uncertain")
+        s.update(authorized=authorized, diagnostics=diagnostics)
+
+    def stage_identity(self, s):
+        case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
         uid, aliases, issues = self.identity.resolve(case["email"], case["audit_at"], mode)
         diagnostics["user_id"] = uid
         diagnostics["uncertainty"].extend(issues)
+        s.update(uid=uid, aliases=aliases)
+
+    def stage_evidence(self, s):
+        case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
+        uid, aliases = s["uid"], s["aliases"]
         keys, sources = self.index.resources_for(aliases, case["audit_at"], mode)
         diagnostics["workflow_links"] = []
         diagnostics["workflow_new_resources"] = []
@@ -91,15 +121,13 @@ class AuditEngine:
         diagnostics["ownership_links"] = {"/".join(k): sorted({s["evidence_id"] for s in v}) for k, v in sorted(sources.items())}
         if not any(k[0] == "account_service" for k in keys):
             diagnostics["uncertainty"].append("account_resource_unattributed")
+        s["keys"] = keys
+
+    def stage_state(self, s):
+        case, diagnostics = s["case"], s["diagnostics"]
+        keys, aliases = s["keys"], s["aliases"]
         observations, issues = reconstruct(self.index, keys, case["audit_at"], aliases)
         diagnostics["uncertainty"].extend(issues)
-        obligations = []
-        if self.config.retained_verification_obligations:
-            observed_keys = {o.key for o in observations}
-            for key in keys - observed_keys:
-                category = category_for(key[0])
-                if self.policy.rules.get(category, {}).get("required_action") == "RETAIN" and category != "BACKUP_ARCHIVE":
-                    obligations.append((key, category))
         diagnostics["artifact_only_evidence"] = []
         for eid in self.index.artifact_pending:
             text = self.index.documents.get(eid, "")
@@ -117,7 +145,32 @@ class AuditEngine:
         diagnostics["observations"] = [{"system_id": o.system_id, "resource_id": o.resource_id,
             "category": o.category, "state": o.state, "evidence_id": o.evidence_id,
             "observed_at": o.observed_at, "captured_at": o.captured_at, "copy": o.copy} for o in observations]
+        s["observations"] = observations
+
+    def stage_policy(self, s):
+        # Retention obligations are prepared here; plan() still owns policy.assess().
+        keys, observations = s["keys"], s["observations"]
+        obligations = []
+        if self.config.retained_verification_obligations:
+            observed_keys = {o.key for o in observations}
+            for key in keys - observed_keys:
+                category = category_for(key[0])
+                if self.policy.rules.get(category, {}).get("required_action") == "RETAIN" and category != "BACKUP_ARCHIVE":
+                    obligations.append((key, category))
+        s["obligations"] = obligations
+
+    def stage_plan(self, s):
+        case, diagnostics = s["case"], s["diagnostics"]
+        observations, obligations = s["observations"], s["obligations"]
         decision = plan(case, observations, self.policy, diagnostics, obligations)
+        s["decision"] = decision
+
+    def stage_validate(self, s):
+        from .serializer import validate
+        case, diagnostics, decision = s["case"], s["diagnostics"], s["decision"]
+        if decision.deletion_status == "NOT_APPLICABLE":
+            validate(decision, case, self.citation_times)
+            return
         positions = {(s["system_id"], s["resource_id"]): i for i, s in enumerate(decision.steps)
                      if s["phase"] == "REMEDIATION" and s["operation"] in {"DELETE_RECORD", "REDACT_RECORD", "ANONYMIZE_RECORD"}}
         for downstream, source, at, captured, eid in self.index.edges:
@@ -128,6 +181,14 @@ class AuditEngine:
         diagnostics["uncertainty"] = sorted(set(diagnostics["uncertainty"]))
         diagnostics["investigation_reasons"] = investigation_reasons(diagnostics)
         diagnostics["needs_investigation"] = bool(diagnostics["investigation_reasons"])
+        if not self.should_investigate(s):
+            diagnostics["investigation"] = {"status": "not_needed" if not s["investigated"] else "already_investigated", "tool_calls": 0}
+        validate(decision, case, self.citation_times)
+
+    def stage_investigator(self, s):
+        case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
+        aliases, keys = s["aliases"], s["keys"]
+        authorized, _investigated = s["authorized"], s["investigated"]
         if diagnostics["needs_investigation"] and not _investigated:
             result = self.llm.investigate(case, AuditTools(self, case, aliases, keys, mode), diagnostics)
             diagnostics['investigation'] = result
@@ -155,10 +216,11 @@ class AuditEngine:
                     self.workflow = WorkflowAttribution(self.inputs,self.identity,self.index,self.token_owners)
                     updated = self.audit(case,mode,_investigated=True,intent_override=override)
                     updated.diagnostics['investigation'] = result
-                    return updated
+                    s["decision"] = updated
+                    return
         else:
             diagnostics["investigation"] = {"status": "not_needed" if not _investigated else "already_investigated", "tool_calls": 0}
-        return decision
+
 
     def run(self, cases, mode=None):
         return [self.audit(case, mode) for case in cases]

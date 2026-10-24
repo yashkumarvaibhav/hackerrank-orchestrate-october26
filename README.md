@@ -1,5 +1,30 @@
 # HackerRank Orchestrate - October 2026
 
+## Plain Python orchestration
+
+The pipeline uses named `stage_*` methods in `AuditEngine`. Provider calls,
+caching and the bounded investigator remain behind the same interfaces.
+
+```mermaid
+flowchart TD
+    intent -->|Applicable or unresolved| identity
+    intent -->|Resolved non-deletion| validate
+    identity --> evidence --> state --> policy --> plan --> validate
+    validate -->|Needs investigation and first pass| investigator
+    validate -->|Otherwise| result[Return decision]
+    investigator --> result
+```
+
+There are two routing rules. Intent skips identity, evidence and planning only
+when non-deletion is resolved without an unresolved disagreement, or after
+investigation. Validation enters the investigator only when investigation is
+needed and this is the first pass. The existing investigator can accept grounded
+facts or a quoted intent correction and re-run the stages once with
+`_investigated=True`; that pass cannot re-enter the investigator.
+
+The [archived LangGraph A/B report](code/docs/langgraph_ab_report.md) records why
+we retained the plain Python stage split and dropped the graph dependency.
+
 ## Run the full agent
 
 ```bash
