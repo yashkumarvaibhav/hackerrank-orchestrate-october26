@@ -1,0 +1,30 @@
+{
+  "requests": 518,
+  "statuses": {
+    "COMPLETE": 155,
+    "INCOMPLETE": 353,
+    "NOT_APPLICABLE": 10
+  },
+  "uncertain_cases": 5,
+  "cases_with_diagnostics": 492,
+  "investigation_reason_counts": {
+    "artifact_only_evidence": 5
+  },
+  "workflow_new_resources": 35,
+  "workflow_ambiguous_cases": 449,
+  "incomplete_without_findings": 7,
+  "no_verification_cases": 7,
+  "attribution_mode": "strict",
+  "seconds": 12.609,
+  "usage": {
+    "provider": "groq",
+    "model": "not configured",
+    "live_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "stub_requests": 538,
+    "cache_hits": 538,
+    "estimated_cost_usd": 0
+  },
+  "extraction_errors": []
+}

@@ -1,0 +1,69 @@
+from collections import defaultdict
+from .models import Decision, timestamp
+from .policy import OPERATIONS, STATES
+
+
+def step_key(step):
+    return (list(OPERATIONS).index(step["phase"]), OPERATIONS[step["phase"]].index(step["operation"]),
+            step["system_id"], step["resource_id"])
+
+
+def plan(case, observations, policy, diagnostics, verification_obligations=()):
+    groups = defaultdict(list)
+    for observation in observations:
+        groups[observation.key].append(observation)
+    findings, remediations, verifications = [], [], []
+    violations = False
+    for key, copies in sorted(groups.items()):
+        assessed = [(o, policy.assess(o)) for o in copies]
+        for obs, (_, _, _, _, issues) in assessed:
+            diagnostics["uncertainty"].extend(issues)
+        bad = [(o, result) for o, result in assessed if result[0] is True]
+        unknown = [(o, result) for o, result in assessed if result[0] is None or o.state == "UNKNOWN"]
+        if unknown:
+            diagnostics["uncertainty"].append("policy_or_state_unknown:" + "/".join(key))
+        # Prefer a current detailed readback over an older snapshot for equivalent facts.
+        source, result = max(bad or assessed, key=lambda pair: (timestamp(pair[0].observed_at), pair[0].quality,
+            pair[0].evidence_id, pair[0].copy, pair[0].location))
+        violation, finding, remedy, verify, _ = result
+        if bad:
+            violations = True
+            if finding and source.state != "UNKNOWN":
+                findings.append(make_step("FINDING", key, finding, source.evidence_id))
+            if remedy:
+                remediations.append(make_step("REMEDIATION", key, remedy))
+            elif violation:
+                diagnostics["uncertainty"].append("retained_record_missing_no_allowed_remedy:" + "/".join(key))
+        if verify and not unknown:
+            verifications.append(make_step("VERIFICATION", key, verify, source.evidence_id))
+    # Uncertainty is an investigation signal, never evidence of a policy violation.
+    # Keep the no-verification guard: COMPLETE must still have a cited check.
+    status = "INCOMPLETE" if violations or not verifications else "COMPLETE"
+    diagnostics["status_basis"] = ("observed_policy_violation" if violations else
+        "no_verification_available" if not verifications else "no_observed_violation_with_verification")
+    if status == "INCOMPLETE":
+        # Future retained-record checks do not assert a current state. The ID and
+        # category must already have a grounded ownership link; never infer IDs.
+        verified = {(v["system_id"], v["resource_id"]) for v in verifications}
+        for key, category in verification_obligations:
+            rule = policy.rules.get(category, {})
+            if rule.get("required_action") == "RETAIN" and category != "BACKUP_ARCHIVE" and key not in verified:
+                verifications.append(make_step("VERIFICATION", key, "VERIFY_RECORD_PRESENT"))
+                verified.add(key)
+                diagnostics.setdefault("future_retention_checks", []).append("/".join(key))
+        for item in verifications:
+            item["evidence_id"] = ""
+    steps = (findings + remediations + verifications) if status == "INCOMPLETE" else verifications
+    steps.sort(key=step_key)
+    for n, item in enumerate(steps, 1):
+        item["step_no"] = n
+    diagnostics["uncertainty"] = sorted(set(diagnostics["uncertainty"]))
+    diagnostics["has_violation"] = violations
+    # The engine routes only semantic/ownership/artifact problems to the LLM.
+    diagnostics["needs_investigation"] = False
+    return Decision(case["case_id"], status, steps, diagnostics)
+
+
+def make_step(phase, key, operation, evidence_id=""):
+    return {"step_no": 0, "phase": phase, "system_id": key[0], "resource_id": key[1],
+            "operation": operation, "state": STATES[operation], "evidence_id": evidence_id}

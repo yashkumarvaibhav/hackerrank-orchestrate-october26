@@ -1,0 +1,164 @@
+from collections import defaultdict
+from .loaders import load_inputs
+from .identity import IdentityIndex
+from .evidence_index import EvidenceIndex, category_for, resource_system
+from .llm import GroqStub, fallback_intent
+from .models import Decision, tokens, timestamp, RESOURCE
+from .policy import Policy
+from .planner import plan
+from .state import reconstruct
+from .tools import AuditTools
+from .workflow import WorkflowAttribution
+from .investigation import investigation_reasons
+
+
+class AuditEngine:
+    def __init__(self, config):
+        self.config = config
+        self.inputs = load_inputs(config.dataset)
+        self.identity = IdentityIndex(self.inputs["user_identities"], self.inputs["user_audit_log"])
+        self.policy = Policy(self.inputs["deletion_rules"])
+        if config.live:
+            from .live import LiveLLM
+            self.llm = LiveLLM(config)
+        else:
+            self.llm = GroqStub(config)
+        self.index = EvidenceIndex(config, self.inputs, self.llm, self.identity)
+        if config.live:
+            self.llm.prepare_intents(self.inputs['deletion_requests'] + self.inputs['sample_deletion_requests'])
+        self.citation_times = {r["file_id"]: r["captured_at"] for r in self.inputs["evidence_files"]}
+        self.citation_times.update({r["activity_id"]: r["event_time"] for r in self.inputs["system_activity"]})
+        self.citation_times.update({r["audit_id"]: r["event_time"] for r in self.inputs["user_audit_log"]})
+        self.token_owners = defaultdict(set)
+        for uid in self.identity.identities:
+            for alias in self.identity.aliases(uid, "9999-01-01T00:00:00Z", "relaxed"):
+                self.token_owners[alias].add(uid)
+        self.workflow = WorkflowAttribution(self.inputs, self.identity, self.index, self.token_owners)
+
+    def audit(self, case, mode=None, _investigated=False, intent_override=None):
+        mode = mode or self.config.attribution
+        intent = self.llm.classify_intent(case["request_text"])
+        authorized, intent_source = fallback_intent(case["request_text"])
+        disagreement = False
+        if self.config.live:
+            authorized = intent['authorized']
+            intent_source = 'validated_llm_quote' if intent.get('primary') else 'regex_pending_investigation'
+            disagreement = intent['disagreement']
+        if intent_override is not None:
+            authorized, intent_source = intent_override, 'investigator_quote_validated' 
+        diagnostics = {"attribution_mode": mode, "intent_source": intent_source, "llm_intent": "stub",
+            "uncertainty": [], "pending_artifacts": [], "ownership_links": {}}
+        if disagreement:
+            diagnostics['uncertainty'].append('intent_disagreement')
+        diagnostics['llm_intent'] = intent if self.config.live else 'stub'
+        if authorized is False and (not disagreement or _investigated):
+            diagnostics.update(needs_investigation=False, has_violation=False)
+            return Decision(case["case_id"], "NOT_APPLICABLE", [], diagnostics)
+        if authorized is None:
+            diagnostics["uncertainty"].append("intent_uncertain")
+        uid, aliases, issues = self.identity.resolve(case["email"], case["audit_at"], mode)
+        diagnostics["user_id"] = uid
+        diagnostics["uncertainty"].extend(issues)
+        keys, sources = self.index.resources_for(aliases, case["audit_at"], mode)
+        diagnostics["workflow_links"] = []
+        diagnostics["workflow_new_resources"] = []
+        diagnostics["workflow_ambiguous"] = []
+        if uid and self.config.workflow_attribution:
+            links, ambiguous = self.workflow.resources_for(uid, case["audit_at"], mode)
+            diagnostics["workflow_links"] = links
+            diagnostics["workflow_ambiguous"] = ambiguous
+            for link in links:
+                key = link["system_id"], link["resource_id"]
+                if key not in keys:
+                    diagnostics["workflow_new_resources"].append("/".join(key))
+                keys.add(key)
+                sources[key].append({"evidence_id": link["activity_id"], "observed_at": link["event_time"],
+                    "captured_at": link["event_time"], "location": link["method"]})
+            if ambiguous:
+                diagnostics["uncertainty"].append("workflow_ownership_ambiguous")
+        # Conflicting lifetime ownership must not silently transfer another subject's state.
+        conflicts = set()
+        for key in keys:
+            owners = set()
+            for link in self.index.resource_links[key]:
+                if link.eligible(case["audit_at"], mode):
+                    for token in link.subject_tokens:
+                        owners |= self.token_owners.get(token, set())
+            if owners - {uid}:
+                conflicts.add(key)
+                diagnostics["uncertainty"].append("ownership_conflict:" + "/".join(key))
+        keys -= conflicts
+        diagnostics["ownership_links"] = {"/".join(k): sorted({s["evidence_id"] for s in v}) for k, v in sorted(sources.items())}
+        if not any(k[0] == "account_service" for k in keys):
+            diagnostics["uncertainty"].append("account_resource_unattributed")
+        observations, issues = reconstruct(self.index, keys, case["audit_at"], aliases)
+        diagnostics["uncertainty"].extend(issues)
+        obligations = []
+        if self.config.retained_verification_obligations:
+            observed_keys = {o.key for o in observations}
+            for key in keys - observed_keys:
+                category = category_for(key[0])
+                if self.policy.rules.get(category, {}).get("required_action") == "RETAIN" and category != "BACKUP_ARCHIVE":
+                    obligations.append((key, category))
+        diagnostics["artifact_only_evidence"] = []
+        for eid in self.index.artifact_pending:
+            text = self.index.documents.get(eid, "")
+            if tokens(text) & aliases and timestamp(self.citation_times[eid]) <= timestamp(case["audit_at"]):
+                diagnostics["pending_artifacts"].append(eid)
+                diagnostics["uncertainty"].append("artifact_semantics_deferred:" + eid)
+                artifact_keys = {(resource_system(rid), rid) for rid in RESOURCE.findall(text)}
+                observed_keys = {o.key for o in observations}
+                if artifact_keys - observed_keys or (not observations and not artifact_keys):
+                    diagnostics["artifact_only_evidence"].append(eid)
+        if self.index.extraction_errors:
+            diagnostics["uncertainty"].append("artifact_extraction_errors")
+        # Provenance state is restricted independently from relaxed ownership.
+        assert all(o.eligible(case["audit_at"]) for o in observations)
+        diagnostics["observations"] = [{"system_id": o.system_id, "resource_id": o.resource_id,
+            "category": o.category, "state": o.state, "evidence_id": o.evidence_id,
+            "observed_at": o.observed_at, "captured_at": o.captured_at, "copy": o.copy} for o in observations]
+        decision = plan(case, observations, self.policy, diagnostics, obligations)
+        positions = {(s["system_id"], s["resource_id"]): i for i, s in enumerate(decision.steps)
+                     if s["phase"] == "REMEDIATION" and s["operation"] in {"DELETE_RECORD", "REDACT_RECORD", "ANONYMIZE_RECORD"}}
+        for downstream, source, at, captured, eid in self.index.edges:
+            if timestamp(at) > timestamp(case["audit_at"]) or timestamp(captured) > timestamp(case["audit_at"]):
+                continue
+            if downstream in positions and source in positions and positions[source] < positions[downstream]:
+                diagnostics["uncertainty"].append("dependency_order_conflict:" + source[1] + "->" + downstream[1])
+        diagnostics["uncertainty"] = sorted(set(diagnostics["uncertainty"]))
+        diagnostics["investigation_reasons"] = investigation_reasons(diagnostics)
+        diagnostics["needs_investigation"] = bool(diagnostics["investigation_reasons"])
+        if diagnostics["needs_investigation"] and not _investigated:
+            result = self.llm.investigate(case, AuditTools(self, case, aliases, keys, mode), diagnostics)
+            diagnostics['investigation'] = result
+            if self.config.live:
+                accepted, rejected = 0, []
+                for fact in result.get('facts', []):
+                    if not isinstance(fact,dict):
+                        rejected.append('not_object'); continue
+                    eid = fact.get('evidence_id')
+                    row = self.index.manifest.get(eid)
+                    if not row:
+                        rejected.append('unknown_evidence'); continue
+                    ok, reason = self.index.ingest_candidate(fact,row,self.index.documents[eid],'investigator',
+                                                             case['audit_at'],aliases,mode)
+                    accepted += ok
+                    if not ok:
+                        rejected.append(reason)
+                override = None
+                proposal = result.get('intent')
+                if isinstance(proposal,dict) and type(proposal.get('authorized')) is bool and isinstance(proposal.get('quote'),str) and proposal['quote'] and proposal['quote'] in case['request_text']:
+                    override = proposal['authorized']
+                result.update(accepted_facts=accepted,rejected_facts=rejected,intent_accepted=override is not None)
+                if accepted or override is not None or authorized is False:
+                    self.index.refresh_links()
+                    self.workflow = WorkflowAttribution(self.inputs,self.identity,self.index,self.token_owners)
+                    updated = self.audit(case,mode,_investigated=True,intent_override=override)
+                    updated.diagnostics['investigation'] = result
+                    return updated
+        else:
+            diagnostics["investigation"] = {"status": "not_needed" if not _investigated else "already_investigated", "tool_calls": 0}
+        return decision
+
+    def run(self, cases, mode=None):
+        return [self.audit(case, mode) for case in cases]

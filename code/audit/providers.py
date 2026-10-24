@@ -1,0 +1,350 @@
+"""Dependency-free OpenAI chat transport, durable cache, budget and usage ledger."""
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from collections import defaultdict
+import hashlib
+import json
+import os
+import re
+import time
+import urllib.request
+import urllib.error
+import uuid
+
+ENDPOINTS = {
+    'groq': ('https://api.groq.com/openai/v1', 'GROQ_API_KEY'),
+    'mistral': ('https://api.mistral.ai/v1', 'MISTRAL_API_KEY'),
+    'cerebras': ('https://api.cerebras.ai/v1', 'CEREBRAS_API_KEY'),
+    'gemini': ('https://generativelanguage.googleapis.com/v1beta/openai', 'GEMINI_API_KEY'),
+}
+DEFAULT_ROLES = {
+    'media': ['gemini:gemini-3.8-flash', 'mistral:ministral-14b-latest'],
+    'intent': ['mistral:ministral-14b-latest', 'groq:openai/gpt-oss-20b'],
+    'comparison': ['groq:openai/gpt-oss-20b', 'cerebras:gpt-oss-120b'],
+    'investigator': ['cerebras:gpt-oss-120b', 'groq:openai/gpt-oss-120b'],
+}
+# USD per million tokens; configuration may override these dated estimates.
+RATES = {'gemini:gemini-3.8-flash': [0.75, 3.75], 'mistral:ministral-14b-latest': [0.2, 0.2],
+         'groq:openai/gpt-oss-20b': [0.075, 0.30], 'groq:openai/gpt-oss-120b': [0.15, 0.60],
+         'cerebras:gpt-oss-120b': [0.35, 0.75]}
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+class ProviderError(RuntimeError):
+    pass
+
+
+def load_dotenv(path):
+    """Literal KEY=value subset. Never executes shell, expands variables or logs values."""
+    if not Path(path).exists():
+        return
+    for line in Path(path).read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('export '):
+            line = line[7:]
+        key, sep, value = line.partition('=')
+        key, value = key.strip(), value.strip()
+        if not sep or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', key):
+            continue
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        else:
+            value = re.split(r'\s+#', value, maxsplit=1)[0].rstrip()
+        os.environ.setdefault(key, value)
+
+
+def atomic_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(value, ensure_ascii=False, sort_keys=True), encoding='utf-8')
+    tmp.replace(path)
+
+
+def parse_json(content):
+    text = (content or '').strip()
+    if text.startswith('```'):
+        text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text)
+    value = json.loads(text)
+    if not isinstance(value, dict):
+        raise ValueError('Expected a JSON object')
+    return value
+
+
+class ProviderClient:
+    def __init__(self, config, opener=None, sleep=None, now=None):
+        self.config = config
+        self.opener = opener or urllib.request.urlopen
+        self.sleep = sleep or time.sleep
+        self.now = now or time.time
+        self.roles = {k: list(v) for k, v in DEFAULT_ROLES.items()}
+        self.rates = dict(RATES)
+        settings = json.loads(config.llm_config.read_text()) if config.llm_config else {}
+        self.roles.update(settings.get('roles', {}))
+        self.rates.update(settings.get('rates_per_million', {}))
+        self.tpm = {'groq': 8000, 'mistral': 60000, 'cerebras': 60000, 'gemini': 60000}
+        self.tpm.update(settings.get('tokens_per_minute', {}))
+        self.retries = settings.get('retries', 2)
+        self.timeout = settings.get('timeout_seconds', 90)
+        if not re.fullmatch(r'[\w.-]{1,100}', config.run_id):
+            raise ValueError('Invalid run id')
+        self.run_dir = config.cache_dir / 'runs' / config.run_id
+        self.ledger = self.run_dir / 'calls.jsonl'
+        self.state_path = self.run_dir / 'budget.json'
+        self.budget = json.loads(self.state_path.read_text()) if self.state_path.exists() else {'charged': 0}
+        self.rate_path = config.cache_dir / 'provider_windows.json'
+        self.windows = json.loads(self.rate_path.read_text()) if self.rate_path.exists() else {}
+        self.events = []
+        self.unavailable = set()
+        self.cooldown_path = config.cache_dir / 'provider_cooldowns.json'
+        self.cooldowns = json.loads(self.cooldown_path.read_text()) if self.cooldown_path.exists() else {}
+        for name, chain in self.roles.items():
+            if not isinstance(chain, list) or not chain:
+                raise ValueError('Each role needs at least one provider:model')
+            for target in chain:
+                provider, sep, model = target.partition(':')
+                if provider not in ENDPOINTS or not sep or not model:
+                    raise ValueError('Invalid role target')
+
+    def event(self, **entry):
+        entry.update(time=datetime.now(timezone.utc).isoformat(), run_id=self.config.run_id, scope=self.config.run_scope)
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        with self.ledger.open('a', encoding='utf-8') as f:
+            f.write(json.dumps(entry, sort_keys=True) + '\n')
+        self.events.append(entry)
+
+    def reserve(self, amount):
+        if self.budget['charged'] + amount > self.config.token_cap:
+            self.budget.setdefault('stops',[]).append({'cap':self.config.token_cap,'charged':self.budget['charged'],
+                'requested_reservation':amount,'time':datetime.now(timezone.utc).isoformat()})
+            atomic_json(self.state_path,self.budget)
+            raise BudgetExceeded(f'Token cap {self.config.token_cap} reached; resume run {self.config.run_id} with a larger explicit cap')
+        self.budget['charged'] += amount
+        atomic_json(self.state_path, self.budget)
+
+    def settle(self, reservation, actual):
+        self.budget['charged'] += actual - reservation
+        atomic_json(self.state_path, self.budget)
+        if self.budget['charged'] > self.config.token_cap:
+            raise BudgetExceeded('Provider reported more tokens than reserved; stopped immediately')
+
+    def throttle(self, provider, amount):
+        if amount > self.tpm[provider]:
+            raise ProviderError(f'{provider}: request reservation exceeds configured TPM; reduce batch/context/output')
+        active = self.windows.get(provider, [])
+        while True:
+            now = self.now()
+            active = [x for x in active if now - x[0] < 61]
+            if sum(x[1] for x in active) + amount <= self.tpm[provider]:
+                break
+            self.sleep(min(30, max(0.05, 61 - (now - active[0][0]))))
+        active.append([self.now(), amount])
+        self.windows[provider] = active
+        atomic_json(self.rate_path, self.windows)
+
+    @staticmethod
+    def estimate(messages, tools):
+        # Deliberately conservative UTF-8 byte bound for text; bounded rendered images.
+        total = len(json.dumps(tools or [], ensure_ascii=False).encode())
+        for msg in messages:
+            content = msg.get('content') or ''
+            if isinstance(content, list):
+                for part in content:
+                    total += 4096 if part.get('type') == 'image_url' else len(part.get('text', '').encode())
+            else:
+                total += len(str(content).encode())
+            total += len(json.dumps(msg.get('tool_calls', []), ensure_ascii=False).encode()) + 32
+        return total
+
+    def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto'):
+        last = None
+        prepared = []
+        for target in self.roles[role]:
+            provider, model = target.split(':', 1)
+            endpoint, key_name = ENDPOINTS[provider]
+            provider_messages = messages
+            if tools and provider == 'groq':
+                provider_messages = json.loads(json.dumps(messages))
+                # Keep tool-call IDs/arguments intact while bounding source excerpts
+                # to the free-tier admission window. Full sources stay in code's index.
+                while self.estimate(provider_messages,tools)+max_tokens > self.tpm[provider]:
+                    candidates = [m for m in provider_messages if m.get('role') == 'tool' and isinstance(m.get('content'),str) and len(m['content']) > 160]
+                    if not candidates:
+                        break
+                    largest = max(candidates,key=lambda m:len(m['content']))
+                    largest['content'] = json.dumps({'truncated':True,'excerpt':largest['content'][:max(80,len(largest['content'])//2)]})
+            body = {'model': model, 'messages': provider_messages, 'temperature': 0, 'max_tokens': max_tokens}
+            if tools:
+                body.update(tools=tools, tool_choice=tool_choice, parallel_tool_calls=False)
+            else:
+                body['response_format'] = {'type': 'json_object'}
+            if 'gpt-oss' in model or provider == 'gemini':
+                body['reasoning_effort'] = 'low'
+            identity = {'version':2,'provider':provider,'endpoint':endpoint,'role':role,'body':body}
+            if provider_messages != messages:
+                identity['full_input_sha256'] = hashlib.sha256(json.dumps(messages,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+            canonical = json.dumps(identity,sort_keys=True,ensure_ascii=False).encode()
+            key = hashlib.sha256(canonical).hexdigest()
+            path = self.config.cache_dir / 'live' / (key + '.json')
+            prepared.append((target,provider,model,endpoint,key_name,body,key,path))
+            if path.exists():
+                result = json.loads(path.read_text())
+                self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=True,
+                           status='cached', resolved_model=result.get('model'), input_tokens=0, output_tokens=0, latency_ms=0, paid_equivalent_usd=0)
+                return result
+        if self.config.cache_only:
+            raise ProviderError(f'{role}: cache miss across configured provider chain')
+        for target,provider,model,endpoint,key_name,body,key,path in prepared:
+            if self.cooldowns.get(target,0) > self.now():
+                last = ProviderError(f'{provider}/{model}: temporary retry cooldown')
+                continue
+            if target in self.unavailable:
+                continue
+            secret = os.getenv(key_name)
+            if not secret:
+                last = ProviderError(f'Missing credential variable {key_name}')
+                continue
+            estimate = self.estimate(body['messages'], tools) + max_tokens
+            # Text reservation also keeps Groq below the user-supplied 8K TPM.
+            for attempt in range(self.retries + 1):
+                self.throttle(provider, estimate)
+                self.reserve(estimate)
+                start = time.monotonic()
+                attempt_id = uuid.uuid4().hex
+                self.event(provider=provider,model=model,role=role,cache_key=key,cache_hit=False,status='started',
+                    attempt_id=attempt_id,reserved_tokens=estimate,input_tokens=None,output_tokens=None,latency_ms=0,paid_equivalent_usd=0)
+                request = urllib.request.Request(endpoint + '/chat/completions', data=json.dumps(body).encode(),
+                    headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json',
+                             'User-Agent':'GhostDataAudit/1.0','Accept':'application/json'}, method='POST')
+                try:
+                    with self.opener(request, timeout=self.timeout) as response:
+                        payload = response.read()
+                        try:
+                            result = json.loads(payload)
+                        except (ValueError,UnicodeDecodeError):
+                            self.event(provider=provider,model=model,role=role,cache_key=key,cache_hit=False,
+                                attempt_id=attempt_id,status='invalid_json',input_tokens=None,output_tokens=None,
+                                reserved_tokens=estimate,latency_ms=round((time.monotonic()-start)*1000),paid_equivalent_usd=0)
+                            raise ProviderError(f'{provider}: response was not JSON') from None
+                except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
+                    status = getattr(exc, 'code', 0)
+                    retryable = status == 429 or status >= 500 or status == 0
+                    # Never include provider bodies, headers or exception strings: they may echo credentials.
+                    self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False, attempt_id=attempt_id,
+                        status='error', http_status=status, input_tokens=None, output_tokens=None,
+                        reserved_tokens=estimate, latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=0)
+                    last = ProviderError(f'{provider}/{model}: HTTP {status or "transport_error"}')
+                    if not retryable:
+                        self.unavailable.add(target)
+                        raise last from None
+                    if attempt < self.retries:
+                        retry_after = getattr(exc, 'headers', {}).get('Retry-After', '')
+                        delay = float(retry_after) if re.fullmatch(r'\d+(?:\.\d+)?', str(retry_after)) else min(60, 2 ** (attempt+1))
+                        remaining = min(delay, 120)
+                        while remaining > 0:
+                            self.sleep(min(30, remaining)); remaining -= min(30, remaining)
+                    if attempt == self.retries:
+                        self.cooldowns[target] = self.now() + 600
+                        atomic_json(self.cooldown_path,self.cooldowns)
+                    continue
+                usage = result.get('usage', {})
+                inp, out = usage.get('prompt_tokens'), usage.get('completion_tokens')
+                if not result.get('choices'):
+                    self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
+                        status='invalid_response', attempt_id=attempt_id, input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
+                        latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=0)
+                    raise ProviderError(f'{provider}: missing completion choices')
+                rates = self.rates.get(target)
+                paid = ((inp or 0)*rates[0] + (out or 0)*rates[1])/1e6 if rates else None
+                self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
+                    status='success', attempt_id=attempt_id, resolved_model=result.get('model'), input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
+                    latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=paid,
+                    finish_reason=result['choices'][0].get('finish_reason'))
+                atomic_json(path, result)
+                if inp is not None and out is not None:
+                    # Completed calls occupy their actual measured TPM, while an
+                    # in-flight request retains its conservative reservation.
+                    if self.windows.get(provider):
+                        self.windows[provider][-1][1] = inp+out
+                        atomic_json(self.rate_path,self.windows)
+                    self.settle(estimate, inp+out)
+                return result
+        raise last or ProviderError(f'{role}: all providers unavailable')
+
+    @property
+    def stats(self):
+        entries = [json.loads(x) for x in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
+        finished = {e['attempt_id'] for e in entries if e.get('attempt_id') and e['status'] != 'started'}
+        entries = [e for e in entries if e['status'] != 'started' or e.get('attempt_id') not in finished]
+        totals = defaultdict(lambda: {'calls': 0, 'successes': 0, 'errors': 0, 'cache_hits': 0,
+                                     'input_tokens': 0, 'output_tokens': 0, 'paid_equivalent_usd': 0})
+        for e in entries:
+            t = totals[e['provider'] + '/' + e['model']]
+            if e['cache_hit']:
+                t['cache_hits'] += 1
+                continue
+            t['calls'] += 1
+            t['successes' if e['status'] == 'success' else 'errors'] += 1
+            t['input_tokens'] += e.get('input_tokens') or 0
+            t['output_tokens'] += e.get('output_tokens') or 0
+            t['paid_equivalent_usd'] += e.get('paid_equivalent_usd') or 0
+        scopes = defaultdict(lambda: {'calls':0,'input_tokens':0,'output_tokens':0,'cache_hits':0,'paid_equivalent_usd':0})
+        for e in entries:
+            target = scopes[e.get('scope','unspecified')]
+            target['cache_hits'] += int(e['cache_hit'])
+            if not e['cache_hit']:
+                target['calls'] += 1
+                target['input_tokens'] += e.get('input_tokens') or 0
+                target['output_tokens'] += e.get('output_tokens') or 0
+                target['paid_equivalent_usd'] += e.get('paid_equivalent_usd') or 0
+        providers = defaultdict(lambda: {'calls':0,'successes':0,'errors':0,'cache_hits':0,'input_tokens':0,'output_tokens':0,'paid_equivalent_usd':0})
+        for name, values in totals.items():
+            for field,value in values.items():
+                providers[name.split('/',1)[0]][field] += value
+        return {'per_scope':dict(scopes),'per_provider':dict(providers),'run_id': self.config.run_id, 'live_calls': sum(t['calls'] for t in totals.values()),
+                'cache_hits': sum(t['cache_hits'] for t in totals.values()),
+                'input_tokens': sum(t['input_tokens'] for t in totals.values()),
+                'output_tokens': sum(t['output_tokens'] for t in totals.values()),
+                'actual_cost_usd': 0, 'estimated_cost_usd': sum(t['paid_equivalent_usd'] for t in totals.values()),
+                'budget_charged_tokens': self.budget['charged'], 'token_cap': self.config.token_cap,
+                'budget_stops':self.budget.get('stops',[]),'per_model': dict(totals), 'unknown_usage_calls': sum(not e['cache_hit'] and e.get('input_tokens') is None for e in entries)}
+
+    def write_report(self, path, requests=518):
+        s = self.stats; total = s['input_tokens']+s['output_tokens']
+        lines = ['# Full-dataset model usage', '', f"Logical resumable run: `{self.config.run_id}`; {requests} evaluation requests.", '',
+                 'This logical run includes global media extraction, classification of all unique public request texts, the comparison, and flagged-case investigation. Development retries, prompt revisions, interrupted attempts and the Gemini availability recheck are included in the totals rather than hidden. Sample evaluation reuses the same cache and run ledger. Each HTTP attempt and cache hit is recorded separately; cache hits have zero new tokens. Errors without provider usage retain a conservative token reservation, and are excluded from measured token totals.', '',
+                 f"- Real HTTP attempts: {s['live_calls']}; cache hits: {s['cache_hits']}.",
+                 f"- Measured input tokens: {s['input_tokens']}; output tokens (including billed reasoning): {s['output_tokens']}.",
+                 f'- Total tokens: {total}; average per evaluation request: {total/requests:.2f}.',
+                 f"- Actual API cost: $0 (user-supplied free-tier assumption; no billing API verification).",
+                 f"- Estimated paid equivalent: ${s['estimated_cost_usd']:.6f}; per request: ${s['estimated_cost_usd']/requests:.8f}.",
+                 f"- Budget charged, including unknown attempts: {s['budget_charged_tokens']}/{s['token_cap']} tokens.",
+                 f"- Calls with unreported usage: {s['unknown_usage_calls']}.", '', '## Per-model measured totals', '']
+        for model, t in s['per_model'].items():
+            lines += [f"- **{model}**: {t['calls']} attempts, {t['successes']} successes, {t['errors']} errors, {t['cache_hits']} cache hits; input {t['input_tokens']}, output {t['output_tokens']}, total {t['input_tokens']+t['output_tokens']}; actual $0; estimated paid equivalent ${t['paid_equivalent_usd']:.6f}."]
+        lines += ['', '## Full run and evaluation scope', '']
+        for scope,t in s['per_scope'].items():
+            lines += [f"- **{scope}**: {t['calls']} HTTP attempts, {t['cache_hits']} cache hits, input {t['input_tokens']}, output {t['output_tokens']}, paid equivalent ${t['paid_equivalent_usd']:.6f}."]
+        full = s['per_scope'].get('full')
+        if full:
+            lines += [f"- Full-stage measured tokens per evaluation request: {(full['input_tokens']+full['output_tokens'])/requests:.2f}; full-stage paid equivalent per request: ${full['paid_equivalent_usd']/requests:.8f}."]
+        media = s['per_model'].get('gemini/gemini-3.8-flash')
+        if media and media['successes'] == 0:
+            lines += ['', 'Gemini produced no successful media responses in this run (503/timeouts). Successful page reads used the configured Ministral vision fallback. Gemini token usage is unreported, not proven zero; unknown attempts remain reserved in the budget. This run does not validate successful Gemini vision inference.']
+        if s['budget_stops']:
+            lines += ['', '## Enforced budget stops and explicit resumes', '']
+            for stop in s['budget_stops']:
+                lines += [f"- Cap {stop['cap']} stopped at charged usage {stop['charged']} before the next reservation. The logical run resumed with cached completions; the current explicit ceiling is {self.config.token_cap} tokens. Cache hits require no new reservation."]
+        lines += ['', '## Per-provider measured totals', '']
+        for provider,t in s['per_provider'].items():
+            lines += [f"- **{provider}**: {t['calls']} attempts, {t['successes']} successes, {t['errors']} errors; input {t['input_tokens']}, output {t['output_tokens']}; estimated paid equivalent ${t['paid_equivalent_usd']:.6f}."]
+        lines += ['', '## Price assumptions', '', 'USD per million input/output tokens, configured as estimates on 24 October 2026. These are estimates, configurable in the role config; they do not assert a charge.', '']
+        for model, rate in self.rates.items():
+            lines += [f'- `{model}`: ${rate[0]} / ${rate[1]}.']
+        lines += ['', 'Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Ministral 14B](https://docs.mistral.ai/models/ministral-3-14b-25-12), [Groq models](https://console.groq.com/docs/models), [Cerebras pricing](https://www.cerebras.ai/pricing).', '', 'The ignored `.cache/audit/runs/<run-id>/calls.jsonl` ledger contains no prompts, image bytes, headers, credentials, or response text. Failed HTTP attempts may have unknown token usage; paid-equivalent totals cover measured tokens only.', '']
+        path.write_text('\n'.join(lines))

@@ -1,0 +1,10 @@
+{
+  "cache_replay_identical": true,
+  "new_http_calls": 0,
+  "validated_rows": 518,
+  "hashes": {
+    "output.csv": "2ff1b7fbfab3bd228756626e73b38d7659c3bb38d881a2f2f342014d1c30472e",
+    "code/evaluation/sample_predictions_strict.csv": "8dd4133333d971af0d081d5cb144ee6c2f562b4262f2483d7bba9a26b9503011",
+    "code/evaluation/sample_predictions_relaxed.csv": "5fe81e9d6d6fd88db08735a4ed3171a51cfc3d77b9659134cdeecf369d2fc3b3"
+  }
+}
