@@ -8,11 +8,61 @@ def yes(value):
     return str(value).lower() in {"true", "1", "yes", "allow", "allowed"}
 
 
+# Deliberately explicit: operational *_name keys are not personal identifiers.
+DIRECT_IDENTIFIER_FIELDS = frozenset({
+    "name", "full_name", "first_name", "last_name", "given_name", "family_name", "display_name", "username",
+    "email", "email_address", "email_hash", "hashed_email", "phone", "phone_number", "mobile_number",
+    "user_name", "user_email", "user_phone", "user_email_hash",
+    "customer_name", "customer_email", "customer_phone", "customer_email_hash",
+    "subject_name", "subject_email", "subject_phone", "subject_email_hash",
+    "requester_name", "requester_email", "requester_phone", "requester_email_hash",
+    "recipient_name", "recipient_email", "recipient_phone", "recipient_email_hash",
+    "contact_name", "contact_email", "contact_phone", "contact_email_hash",
+})
+LINKING_IDENTIFIER_FIELDS = frozenset({
+    "user_id", "user_reference", "user_ref", "user_key", "user_hash", "hashed_user_id", "linked_user_id",
+    "subject_id", "subject_reference", "subject_ref", "subject_key", "subject_hash", "subject_user_id",
+    "customer_id", "customer_reference", "customer_ref", "customer_key", "customer_hash",
+    "account_id", "account_reference", "account_ref", "account_key", "account_hash",
+    "profile_id", "profile_reference", "profile_ref", "profile_key", "profile_hash", "profile_user_id",
+    "requester_id", "requester_reference", "requester_ref", "requester_key", "requester_hash", "requester_user_id",
+    "contact_id", "contact_reference", "contact_ref", "contact_key", "contact_hash",
+})
+CLEARED_IDENTIFIERS = {'', 'null', 'none', '[redacted]', '[anonymized]', 'no direct identifier', 'no direct identifiers'}
+
+
+def exposed_identifier_fields(data, linking=False):
+    """Report field paths, never identifier values, including nested record content."""
+    fields = DIRECT_IDENTIFIER_FIELDS | LINKING_IDENTIFIER_FIELDS if linking else DIRECT_IDENTIFIER_FIELDS
+    prohibited = ('email:', 'phone:', 'hash:', 'user:') if linking else ('email:', 'phone:', 'hash:')
+    exposed = []
+    for key, value in data.items():
+        if isinstance(value, dict):
+            exposed.extend(key + '.' + path for path in exposed_identifier_fields(value, linking))
+        elif isinstance(value, list):
+            for i, item in enumerate(value):
+                if isinstance(item, dict):
+                    exposed.extend(f'{key}[{i}].' + path for path in exposed_identifier_fields(item, linking))
+                elif isinstance(item, str) and any(t.startswith(prohibited) for t in tokens(item)):
+                    exposed.append(f'{key}[{i}]')
+        empty = value is None or (isinstance(value, str) and value.strip().lower() in CLEARED_IDENTIFIERS)
+        if not empty and key in fields:
+            exposed.append(key)
+        if isinstance(value, str) and key not in {'semantic_span', 'location'}:
+            if any(t.startswith(prohibited) for t in tokens(value)):
+                exposed.append(key)
+    return sorted(set(exposed))
+
+
+def identifier_exposed(data, linking=False):
+    return bool(exposed_identifier_fields(data, linking))
+
+
 def infer_state(category, data):
     explicit = str(data.get("result", "")).upper()
     if explicit in {"NOT_FOUND", "ABSENT"}:
         return "ABSENT"
-    if explicit in {"REDACTED", "ANONYMIZED", "ACTIVE", "DISABLED", "BLOCKED"}:
+    if explicit in {"ACTIVE", "DISABLED", "BLOCKED"}:
         return explicit
     if explicit in {"FOUND", "IDENTIFIABLE", "PRESENT"}:
         return "PRESENT"
@@ -38,11 +88,16 @@ def infer_state(category, data):
             return "ABSENT"
         return "PRESENT"
     if category in {"ANALYTICS_PROFILE", "PRODUCT_TELEMETRY"}:
+        if identifier_exposed(data, linking=True):
+            return "PRESENT"
         if "direct_identifiers" in data:
             return "ANONYMIZED" if str(data["direct_identifiers"]) == "0" else "PRESENT"
-        fields = {k: data.get(k) for k in ("user_id", "customer_reference", "subject_reference", "email", "phone", "email_hash")}
-        return "PRESENT" if any(v not in {None, "", "null"} for v in fields.values()) else "ANONYMIZED"
+        return "ANONYMIZED"
     if category in {"SUPPORT_MESSAGE", "ACCOUNT_TOMBSTONE", "EMAIL_DELIVERY_LOG"}:
+        if identifier_exposed(data):
+            return "PRESENT"
+        if explicit == "REDACTED":
+            return "REDACTED"
         if "pii_scan" in event:
             return "PRESENT"
         if data.get("message_text") == "[REDACTED]":
@@ -53,7 +108,7 @@ def infer_state(category, data):
         fields = {k: data[k] for k in data if k in {
             "name", "full_name", "email", "phone", "email_hash", "requester_name", "requester_email", "requester_phone"}}
         if fields:
-            return "PRESENT" if any(v not in {None, "", "null"} for v in fields.values()) else "REDACTED"
+            return "REDACTED"
         # Identifier-bearing conversation prose is exposed; metadata user references may remain.
         return "UNKNOWN"
     return "PRESENT"

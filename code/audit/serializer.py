@@ -18,6 +18,8 @@ def validate(decision, case, citation_times):
         raise ValueError("Invalid status")
     if decision.deletion_status == "NOT_APPLICABLE" and decision.steps:
         raise ValueError("Nondeletion must have empty steps")
+    if decision.deletion_status == "COMPLETE" and decision.diagnostics.get("authorization_resolved") is False:
+        raise ValueError("Complete requires resolved deletion authorization")
     if decision.deletion_status == "COMPLETE" and decision.diagnostics.get("has_violation"):
         raise ValueError("Complete cannot have an observed policy violation")
     if decision.steps != sorted(decision.steps, key=step_key):

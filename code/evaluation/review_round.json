@@ -1,0 +1,89 @@
+{
+  "baseline_commit": "00a9eba",
+  "changed_rows": 0,
+  "unchanged_rows": 518,
+  "byte_identical": true,
+  "changes": [],
+  "alias_guard": {
+    "strict": true,
+    "relaxed": true
+  },
+  "image_regressions": {
+    "case_34_account_finding": true,
+    "case_45_security_check": true
+  },
+  "alias_charged": 9896,
+  "usage": {
+    "attempts": 27,
+    "successes": 23,
+    "input_tokens": 17502,
+    "output_tokens": 4075,
+    "unknown_attempts": 4,
+    "per_model": {
+      "cerebras/gpt-oss-120b": {
+        "calls": 23,
+        "input": 17502,
+        "output": 4075
+      }
+    },
+    "paid_equivalent_usd": 0.00918195,
+    "total_tokens": 21577
+  },
+  "investigation_execution": {
+    "routed_cases": 316,
+    "llm_investigator_cases": 7,
+    "alias_search_cases": 313,
+    "alias_interpretation_cases": 7,
+    "any_llm_investigation_cases": 14,
+    "new_http_cases": 0,
+    "core_model_responses": 15,
+    "alias_model_responses": 7,
+    "alias_tool_dispatches": 939
+  },
+  "metrics": {
+    "strict": {
+      "status_accuracy": [
+        1.0,
+        1.0
+      ],
+      "step_accuracy": [
+        0.6153846153846154,
+        0.6153846153846154
+      ],
+      "field_accuracy": [
+        0.7194139194139194,
+        0.7194139194139194
+      ],
+      "sequence_accuracy": [
+        0.3125,
+        0.3125
+      ],
+      "unordered_step_f1": [
+        0.907563025210084,
+        0.907563025210084
+      ]
+    },
+    "relaxed": {
+      "status_accuracy": [
+        1.0,
+        1.0
+      ],
+      "step_accuracy": [
+        0.6871794871794872,
+        0.6871794871794872
+      ],
+      "field_accuracy": [
+        0.778021978021978,
+        0.778021978021978
+      ],
+      "sequence_accuracy": [
+        0.40625,
+        0.40625
+      ],
+      "unordered_step_f1": [
+        0.9315068493150684,
+        0.9315068493150684
+      ]
+    }
+  }
+}

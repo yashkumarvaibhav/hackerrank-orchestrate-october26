@@ -119,7 +119,7 @@ def main():
         custom_end = lines.index('## Failures found and improvements made')
         lines = lines[:start] + lines[custom_start:custom_end]
         before = json.loads((directory/'baseline_before_llm.json').read_text())
-        lines += ['## Before and after live semantics', '']
+        lines += ['## Historical deterministic baseline and current live pipeline', '']
         for mode, report in reports.items():
             for metric in ['status_accuracy','step_accuracy','field_accuracy','sequence_accuracy','unordered_step_f1']:
                 lines += [f"- {mode} {metric}: {before[mode][metric]:.2%} → {report[metric]:.2%} ({(report[metric]-before[mode][metric])*100:+.2f} percentage points)."]
@@ -138,8 +138,8 @@ def main():
     (directory / "evaluation_report.md").write_text("\n".join(lines))
     from evaluation.accuracy_report import write_report as write_accuracy_report
     if config.live: write_accuracy_report(config,reports)
-    from evaluation.evolution_report import write_report as write_evolution_report
-    if config.live: write_evolution_report(config, reports)
+    from evaluation.review_report import write_report as write_review_report
+    if config.live: write_review_report(config, reports)
     if not all(x["passed"] for x in custom):
         raise SystemExit("Custom scenario failure")
 

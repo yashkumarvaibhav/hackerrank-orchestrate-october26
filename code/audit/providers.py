@@ -38,6 +38,10 @@ class ProviderError(RuntimeError):
     pass
 
 
+class TargetResponseError(ProviderError):
+    pass
+
+
 def load_dotenv(path):
     """Literal KEY=value subset. Never executes shell, expands variables or logs values."""
     if not Path(path).exists():
@@ -252,7 +256,7 @@ class ProviderClient:
                             self.event(provider=provider,model=model,role=role,cache_key=key,cache_hit=False,
                                 attempt_id=attempt_id,status='invalid_json',input_tokens=None,output_tokens=None,
                                 reserved_tokens=estimate,latency_ms=round((time.monotonic()-start)*1000),paid_equivalent_usd=0)
-                            raise ProviderError(f'{provider}: response was not JSON') from None
+                            raise TargetResponseError(f'{provider}: response was not JSON') from None
                 except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
                     status = getattr(exc, 'code', 0)
                     retryable = status == 429 or status >= 500 or status == 0
@@ -263,7 +267,21 @@ class ProviderClient:
                     last = ProviderError(f'{provider}/{model}: HTTP {status or "transport_error"}')
                     if not retryable:
                         self.unavailable.add(target)
-                        raise last from None
+                        # Auth, entitlement, missing/unsupported models and context limits
+                        # belong to this target. Abort only a positively identified bug
+                        # in our shared request shape; never log the error body.
+                        request_bug = False
+                        if status in {400,422}:
+                            try:
+                                error = json.loads(exc.read(8192)).get('error',{})
+                                code = error.get('code',error.get('type'))
+                                request_bug = code in {'invalid_json','malformed_request','invalid_messages','invalid_tool_schema'} or (
+                                    code in {'invalid_request_error','validation_error'} and str(error.get('param','')).split('.',1)[0].split('[',1)[0] in {'messages','tools'})
+                            except (ValueError,TypeError,AttributeError):
+                                pass
+                        if request_bug:
+                            raise last from None
+                        break
                     if attempt < self.retries:
                         retry_after = getattr(exc, 'headers', {}).get('Retry-After', '')
                         delay = float(retry_after) if re.fullmatch(r'\d+(?:\.\d+)?', str(retry_after)) else min(60, 2 ** (attempt+1))
@@ -274,6 +292,10 @@ class ProviderClient:
                         self.cooldowns[target] = self.now() + 600
                         atomic_json(self.cooldown_path,self.cooldowns)
                     continue
+                except TargetResponseError:
+                    self.unavailable.add(target)
+                    last=ProviderError(f'{provider}: invalid provider response')
+                    break
                 if api_style=='gemini_native': result=self.normalize_native(result,model)
                 usage = result.get('usage', {})
                 inp, out = usage.get('prompt_tokens'), usage.get('completion_tokens')
@@ -284,7 +306,9 @@ class ProviderClient:
                     self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
                         status='invalid_response', attempt_id=attempt_id, input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
                         latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=0)
-                    raise ProviderError(f'{provider}: missing completion choices')
+                    self.unavailable.add(target)
+                    last=ProviderError(f'{provider}: missing completion choices')
+                    break
                 rates = self.rates.get(target)
                 paid = ((inp or 0)*rates[0] + (out or 0)*rates[1])/1e6 if rates else None
                 self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,

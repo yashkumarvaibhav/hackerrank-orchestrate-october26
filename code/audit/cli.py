@@ -8,6 +8,7 @@ from .providers import load_dotenv, ENDPOINTS, ProviderError
 
 
 def add_live_arguments(parser):
+    parser.add_argument("--no-alias-investigation",action="store_true",help="Ablate bounded gap retrieval")
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--live',dest='execution_mode',action='store_const',const='live',help='Require live-capable agent; use caches before calling providers')
     modes.add_argument('--cache-only',dest='execution_mode',action='store_const',const='cache',help='Replay full agent with no network; fail on any required cache miss')
@@ -35,7 +36,7 @@ def live_config(args,scope):
     if not live:
         reason='explicit deterministic ablation' if args.execution_mode=='deterministic' else 'no provider keys or live cache'
         print('WARNING: DETERMINISTIC FALLBACK: '+reason,file=sys.stderr)
-    return Config(live=live,cache_only=args.execution_mode=='cache' or (live and not credentials_present()),llm_config=settings,
+    return Config(alias_investigation=not args.no_alias_investigation,live=live,cache_only=args.execution_mode=='cache' or (live and not credentials_present()),llm_config=settings,
         run_id=args.run_id,run_scope=scope,token_cap=args.token_cap,execution_mode=args.execution_mode,runtime_fallback=reason)
 
 

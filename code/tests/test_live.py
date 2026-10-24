@@ -114,13 +114,14 @@ class TransportTests(unittest.TestCase):
         c.complete('intent',[{'role':'user','content':'retry'}])
         self.assertEqual(sleeps,[3])
         self.assertEqual(len(http.bodies),2)
-    def test_nonretryable_error_does_not_leak_body_or_fallback(self):
-        http = FakeHTTP([urllib.error.HTTPError('https://example.test',401,'secret-test',{},None)])
+    def test_target_errors_fall_back_without_leaking_body(self):
+        http = FakeHTTP([urllib.error.HTTPError('https://example.test',401,'secret-test',{},None),
+                         urllib.error.HTTPError('https://example.test',403,'secret-test',{},None)])
         c=ProviderClient(self.config,opener=http)
         with self.assertRaises(ProviderError) as error:
             c.complete('intent',[{'role':'user','content':'delete'}])
         self.assertNotIn('secret-test',str(error.exception)); self.assertNotIn('secret-test',c.ledger.read_text())
-        self.assertEqual(len(http.bodies),1)
+        self.assertEqual(len(http.bodies),2)
     def test_budget_and_cache_only_never_call_network(self):
         http=FakeHTTP([]); c=ProviderClient(replace(self.config,token_cap=1),opener=http)
         with self.assertRaises(BudgetExceeded): c.complete('intent',[{'role':'user','content':'a'}])
@@ -251,7 +252,7 @@ class SemanticTests(unittest.TestCase):
         ocr='acc0unt_900001 Email fictlonal@example.test Phone +1 202 555 0199'
         valid,reason=validated_fact(fact,ocr,row,self.identity,known_resources={'account_900001'})
         self.assertIsNotNone(valid,reason)
-        self.assertEqual(valid['data']['grounding']['resource'],'participant_catalog')
+        self.assertEqual(valid['data']['grounding']['resource'],'ocr_exact_or_unique_fuzzy')
     def test_png_fuzzy_ocr_resource_requires_small_bounded_distance(self):
         row={**self.row,'file_path':'evidence/images/fixture.png'}
         fact={**self.fact,'category':'USER_PROFILE','resource_id':'account_900001',

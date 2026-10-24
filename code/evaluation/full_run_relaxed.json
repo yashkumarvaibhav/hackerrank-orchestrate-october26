@@ -5,10 +5,12 @@
     "INCOMPLETE": 351,
     "NOT_APPLICABLE": 10
   },
-  "uncertain_cases": 7,
+  "uncertain_cases": 316,
   "cases_with_diagnostics": 493,
   "investigation_reason_counts": {
+    "unavailable_state": 127,
     "artifact_only_evidence": 1,
+    "missing_account_attribution": 228,
     "intent_disagreement": 6
   },
   "workflow_new_resources": 35,
@@ -16,7 +18,7 @@
   "incomplete_without_findings": 0,
   "no_verification_cases": 2,
   "attribution_mode": "relaxed",
-  "seconds": 20.523,
+  "seconds": 22.127,
   "usage": {
     "per_scope": {
       "media-diagnostic": {
@@ -27,11 +29,11 @@
         "paid_equivalent_usd": 0.00145275
       },
       "full": {
-        "calls": 33,
-        "input_tokens": 41892,
-        "output_tokens": 10788,
-        "cache_hits": 1048,
-        "paid_equivalent_usd": 0.026812399999999993
+        "calls": 52,
+        "input_tokens": 53057,
+        "output_tokens": 13845,
+        "cache_hits": 1778,
+        "paid_equivalent_usd": 0.03301289999999999
       },
       "inspect-media": {
         "calls": 0,
@@ -41,11 +43,11 @@
         "paid_equivalent_usd": 0
       },
       "sample": {
-        "calls": 0,
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "cache_hits": 635,
-        "paid_equivalent_usd": 0
+        "calls": 8,
+        "input_tokens": 6337,
+        "output_tokens": 1018,
+        "cache_hits": 2277,
+        "paid_equivalent_usd": 0.0029814499999999996
       }
     },
     "per_provider": {
@@ -53,7 +55,7 @@
         "calls": 33,
         "successes": 29,
         "errors": 4,
-        "cache_hits": 225,
+        "cache_hits": 510,
         "input_tokens": 39708,
         "output_tokens": 10879,
         "paid_equivalent_usd": 0.026458749999999996
@@ -62,7 +64,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 544,
+        "cache_hits": 1190,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
@@ -71,29 +73,29 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 544,
+        "cache_hits": 1190,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
       },
       "cerebras": {
-        "calls": 5,
-        "successes": 5,
-        "errors": 0,
-        "cache_hits": 381,
-        "input_tokens": 4364,
-        "output_tokens": 372,
-        "paid_equivalent_usd": 0.0018064
+        "calls": 32,
+        "successes": 28,
+        "errors": 4,
+        "cache_hits": 1176,
+        "input_tokens": 21866,
+        "output_tokens": 4447,
+        "paid_equivalent_usd": 0.010988350000000003
       }
     },
     "run_id": "audit-agent",
-    "live_calls": 38,
-    "cache_hits": 1694,
-    "input_tokens": 44072,
-    "output_tokens": 11251,
+    "live_calls": 65,
+    "cache_hits": 4066,
+    "input_tokens": 61574,
+    "output_tokens": 15326,
     "actual_cost_usd": 0,
-    "estimated_cost_usd": 0.028265149999999996,
-    "budget_charged_tokens": 84819,
+    "estimated_cost_usd": 0.0374471,
+    "budget_charged_tokens": 128013,
     "token_cap": 200000,
     "budget_stops": [],
     "per_model": {
@@ -110,7 +112,7 @@
         "calls": 28,
         "successes": 28,
         "errors": 0,
-        "cache_hits": 225,
+        "cache_hits": 510,
         "input_tokens": 39700,
         "output_tokens": 10786,
         "paid_equivalent_usd": 0.026103999999999995
@@ -119,7 +121,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 544,
+        "cache_hits": 1190,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
@@ -128,22 +130,22 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 544,
+        "cache_hits": 1190,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
       },
       "cerebras/gpt-oss-120b": {
-        "calls": 5,
-        "successes": 5,
-        "errors": 0,
-        "cache_hits": 381,
-        "input_tokens": 4364,
-        "output_tokens": 372,
-        "paid_equivalent_usd": 0.0018064
+        "calls": 32,
+        "successes": 28,
+        "errors": 4,
+        "cache_hits": 1176,
+        "input_tokens": 21866,
+        "output_tokens": 4447,
+        "paid_equivalent_usd": 0.010988350000000003
       }
     },
-    "unknown_usage_calls": 4
+    "unknown_usage_calls": 8
   },
   "extraction_errors": [],
   "live": true,
@@ -191,7 +193,7 @@
       "file_id": "evidence_09",
       "page": 1,
       "accepted": false,
-      "reason": "no_identifiers",
+      "reason": "resource_not_grounded",
       "resource_id": "search_1874"
     },
     {
@@ -9954,5 +9956,16 @@
     "primary_regex_disagreements": 0,
     "comparison_regex_disagreements": 7,
     "model_disagreements": 5
+  },
+  "investigation_execution": {
+    "routed_cases": 316,
+    "llm_investigator_cases": 7,
+    "alias_search_cases": 313,
+    "alias_interpretation_cases": 7,
+    "any_llm_investigation_cases": 14,
+    "new_http_cases": 0,
+    "core_model_responses": 15,
+    "alias_model_responses": 7,
+    "alias_tool_dispatches": 939
   }
 }

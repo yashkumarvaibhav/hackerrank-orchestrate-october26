@@ -20,10 +20,14 @@ class Config:
     token_cap: int = 200000
     execution_mode: str = "module"
     runtime_fallback: str = ""
+    alias_investigation: bool = True
+    alias_token_cap: int = 12000
     workflow_attribution: bool = True
     retained_verification_obligations: bool = True
 
     def __post_init__(self):
+        if self.alias_token_cap < 0:
+            raise ValueError("alias token cap must be nonnegative")
         if self.attribution not in {"strict", "relaxed"}:
             raise ValueError("attribution must be strict or relaxed")
         if self.cache_dir is None:

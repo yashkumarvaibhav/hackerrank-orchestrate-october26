@@ -14,8 +14,14 @@ def plan(case, observations, policy, diagnostics, verification_obligations=()):
         groups[observation.key].append(observation)
     findings, remediations, verifications = [], [], []
     violations = False
+    diagnostics["policy_assessments"] = []
     for key, copies in sorted(groups.items()):
-        assessed = [(o, policy.assess(o)) for o in copies]
+        assessed = [(o, policy.assess(o, case.get("audit_at"))) for o in copies]
+        for obs, assessment in assessed:
+            diagnostics["policy_assessments"].append({"system_id":obs.system_id,"resource_id":obs.resource_id,
+                "category":obs.category,"state":obs.state,"copy":obs.copy,"evidence_id":obs.evidence_id,
+                "violation":assessment[0],"remedy":assessment[2],"verify":assessment[3],
+                "retention_until":obs.data.get("retention_until"),"legal_hold_active":obs.data.get("legal_hold_active")})
         for obs, (_, _, _, _, issues) in assessed:
             diagnostics["uncertainty"].extend(issues)
         bad = [(o, result) for o, result in assessed if result[0] is True]
@@ -34,7 +40,7 @@ def plan(case, observations, policy, diagnostics, verification_obligations=()):
                 remediations.append(make_step("REMEDIATION", key, remedy))
             elif violation:
                 diagnostics["uncertainty"].append("retained_record_missing_no_allowed_remedy:" + "/".join(key))
-        if verify and not unknown:
+        if verify and (bad or not any(o.state == "UNKNOWN" for o, _ in assessed)):
             verifications.append(make_step("VERIFICATION", key, verify, source.evidence_id))
     # Uncertainty is an investigation signal, never evidence of a policy violation.
     # Empty-evidence completion is a status convention, not proof of exhaustive deletion.
@@ -59,7 +65,7 @@ def plan(case, observations, policy, diagnostics, verification_obligations=()):
         item["step_no"] = n
     diagnostics["uncertainty"] = sorted(set(diagnostics["uncertainty"]))
     diagnostics["has_violation"] = violations
-    # The engine routes only semantic/ownership/artifact problems to the LLM.
+    # The engine separates semantic review from bounded missing-evidence retrieval.
     diagnostics["needs_investigation"] = False
     return Decision(case["case_id"], status, steps, diagnostics)
 

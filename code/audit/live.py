@@ -103,6 +103,34 @@ class LiveLLM:
                  'provider_model':response.get('model'),'pages':1 if image else len([p for p in extracted_text.split('\f') if p.strip()])}]
 
     def investigate(self, case, tools, diagnostics, _scope_review=False):
+        from .alias_search import GAP_REASONS, alias_search
+        reasons=set(diagnostics.get('investigation_reasons',[]))
+        core=reasons-GAP_REASONS
+        event_start=len(getattr(self.client,'events',[]))
+        if not reasons&GAP_REASONS:
+            result=self._investigate_core(case,tools,diagnostics,_scope_review)
+            return self._record_investigation_execution(result,True,event_start)
+        # Preserve established semantic/intention prompts and their caches. Gap
+        # retrieval never changes intent or consumes more than six total dispatches.
+        result=self._investigate_core(case,tools,{**diagnostics,'investigation_reasons':sorted(core)},_scope_review) if core else {
+            'status':'alias_only','tool_calls':0,'facts':[]}
+        remaining=max(0,min(6,self.config.max_tool_calls)-result['tool_calls'])
+        phase=alias_search(tools,diagnostics,self.client,self.config,min(3,remaining))
+        result['facts']=result.get('facts',[])+phase['facts']
+        result['tool_calls']+=phase['tool_calls']
+        result['alias_search']={k:v for k,v in phase.items() if k!='facts'}
+        return self._record_investigation_execution(result,bool(core),event_start)
+
+    def _record_investigation_execution(self,result,core_ran,event_start):
+        events=getattr(self.client,'events',[])[event_start:]
+        alias=result.get('alias_search',{})
+        responses=sum(e.get('status') in {'cached','success'} for e in events)
+        result['execution']={'llm_investigator_ran':core_ran,
+            'core_model_responses':responses-alias.get('model_responses',0),
+            'all_model_responses':responses,'http_attempts':sum(e.get('status')=='started' for e in events)}
+        return result
+
+    def _investigate_core(self, case, tools, diagnostics, _scope_review=False):
         system = self.prompt('investigator')
         if _scope_review:
             system += '\n\n' + self.prompt('intent_review')
@@ -136,7 +164,7 @@ class LiveLLM:
                     # A negative review that overturns explicit intake requires a
                     # focused scope check. Reuse the same read-only identity tool;
                     # both passes together dispatch at most two calls (under six).
-                    reviewed = self.investigate(case,tools,diagnostics,_scope_review=True)
+                    reviewed = self._investigate_core(case,tools,diagnostics,_scope_review=True)
                     reviewed['initial_intent'] = proposal
                     reviewed['scope_review'] = True
                     reviewed['tool_calls'] += count

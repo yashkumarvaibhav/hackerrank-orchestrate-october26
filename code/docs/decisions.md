@@ -19,14 +19,18 @@ specified separately below.
 
 ## 2. Relax ownership attribution, keep state cutoffs strict
 
-Default to relaxed attribution: later evidence can link an earlier resource to
-a subject, while every state assertion still needs eligible observation and
-capture times at or before audit_at. The alternative is strict availability for
-ownership too. Current sample status accuracy is 100% in both modes; strict to
-relaxed sequence accuracy is 31.25% → 40.62%, and unordered step F1 is 90.76% →
-93.15%. Choose the higher-discovery mode while disclosing its departure from a
-strict availability interpretation. Future state and citations remain rejected;
-relaxed ownership is not permission to use a later deletion as earlier proof.
+Retain relaxed attribution as a participant-side scoring choice, not as a claim
+that the strict availability contract permits future knowledge. Compare both
+modes on the same 32 official samples: before this review strict/relaxed sequence
+was 31.25%/40.62% and F1 was 90.76%/93.15%. For `case_26`, relaxed ownership recovers
+the expected absent account check (`account_5684`, `evidence_92`) that strict mode
+misses; it still does not recover every expected analytics check. This is concrete
+sample support for the default, not proof of hidden-label accuracy. Require an
+independent exact subject/resource link and reject conflicting lifetime owners.
+Later material may establish ownership only: capture and observation times for
+every state assertion and citation remain at or before audit_at. Alternatives
+are strict ownership availability and using future state; the former remains an
+ablation and the latter is prohibited. See the review report for current scores.
 
 ## 3. Workflow windows supply candidate ownership, never state
 
@@ -56,8 +60,9 @@ round made three new successful Cerebras calls using 2,929 tokens.
 ## 5. Validate original-image and clean-PDF facts in code
 
 Send original PNG pixels to vision and complete pdftotext output for PDFs.
-Ground returned identifiers/resources in participant catalogs, bounded OCR
-matches or literal text spans; validate dates and final state in code.
+Ground image subject/resource pairs in the same OCR view, using a cached
+secondary layout when needed; catalogs only disambiguate bounded OCR matches.
+Ground PDF facts in literal text spans; validate dates and final state in code.
 Alternatives were using OCR as a vision whitelist, accepting model IDs without
 grounding, or rendering/OCRing clean PDFs. The current run accepts 28 of 50
 candidates across 15 media units. Controlled checks on the same PNG saw Gemini
@@ -114,3 +119,36 @@ have not recovered. Exactly two current full-dataset rows, case_61 and case_63,
 change INCOMPLETE → COMPLETE with [] unchanged; 516 rows are identical. The
 anticipated third empty row is absent from this baseline. All 81 tests pass.
 COMPLETE with [] is a status convention, not evidence that every copy is gone.
+
+## 10. Correctness review, 25 October 2026
+
+Restore organizer instructions exactly and protect organizer bytes instead of
+editing the contract to fit predictions. Verify prohibited/linking fields before
+summary markers, evaluate known retention/hold conditions at audit_at, and keep
+a future verification for every remediated resource even with an unknown copy.
+PNG catalog membership cannot establish a subject/resource pair; local image OCR
+must corroborate both, allowing bounded OCR errors but rejecting another valid
+resource ID. Unresolved intent is re-checked once and then flagged rather than
+finalized as COMPLETE. Target-specific HTTP/response failures advance to another
+provider; positively identified shared request-shape errors stop. Alternatives
+were the earlier shortcuts, which now have individual regression coverage.
+
+Keep expanded gap routing only after comparison with fixes 1–7: strict and
+relaxed status, step, field, sequence and F1 scores match in both arms. Bound it
+to three exact-alias retrievals, six total dispatches and 12,000 conservatively
+charged tokens per logical run, with the global 200,000-token ceiling unchanged.
+Budget exhaustion leaves explicit diagnostics and never invents evidence.
+Missing retention-condition proof preserves potentially mandatory data and may
+verify an observed presence; it is not permission to delete or proof that the
+retention condition holds. Current metrics, per-row reasons and tokens are in
+[the review report](../evaluation/review_report.md).
+
+The resumed review corrected two validator false rejections: keep the typed phone
+token during image-pair matching, and use one cached secondary psm6 OCR layout
+for a rejected PNG candidate. Each OCR view must independently ground the pair;
+resources and subjects cannot be pooled across views. Explicit identifier-field
+lists replace the overly broad name suffix regex so operational metadata is not
+mistaken for a personal name. Actual image-row guards and synthetic tests protect
+both corrections. Instrumentation separately reports core model-loop execution,
+read-only alias searches, optional alias interpretation, and fresh HTTP attempts;
+316 routed flags must not be presented as 316 model-investigated cases.

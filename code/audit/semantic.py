@@ -1,7 +1,7 @@
 """Ground model candidates in participant identifiers, OCR or clean document text."""
 import re
 from datetime import datetime, timezone
-from .models import tokens, RESOURCE, timestamp
+from .models import tokens, RESOURCE, USER, timestamp
 
 CATEGORIES = {'USER_PROFILE','SECONDARY_IDENTIFIER','SEARCH_INDEX_ENTRY','CACHE_ENTRY','SUPPORT_MESSAGE',
     'SUPPORT_ATTACHMENT','ANALYTICS_PROFILE','PRODUCT_TELEMETRY','USER_EXPORT','MARKETING_PROFILE',
@@ -131,6 +131,41 @@ def grounded_date(value, span, label=None):
     return False
 
 
+def image_identifier_grounded(value, scope):
+    if tokens(value) and tokens(value) <= tokens(scope):
+        return True
+    if USER.fullmatch(str(value)):
+        # A different valid user ID is another subject, not a correctable OCR typo.
+        return any(not USER.fullmatch(word) and edit_distance_within(str(value),word,1)
+                   for word in re.findall(r'[\w@.+-]+',scope))
+    return ocr_near(value,scope)
+
+
+def image_resource_windows(text, resource_id, known_resources=None):
+    """Local OCR panels, bounded by another resource row; catalogs are not pixels."""
+    lines = [line for line in text.splitlines() if line.strip()] or [text]
+    windows = []
+    for i, line in enumerate(lines):
+        candidates = re.findall(r'[\w@.+-]+',normalized(line))
+        matched = any(word == resource_id or (not RESOURCE.fullmatch(word) and edit_distance_within(resource_id,word,1)) for word in candidates)
+        if not matched and resource_id in (known_resources or set()):
+            for word in candidates:
+                if RESOURCE.fullmatch(word) or not edit_distance_within(resource_id,word,2):continue
+                matches={rid for rid in known_resources if abs(len(rid)-len(word))<=2 and edit_distance_within(rid,word,2)}
+                if matches == {resource_id}:
+                    matched=True
+                    break
+        if not matched:continue
+        start, end = i, i+1
+        boundary = re.compile(RESOURCE.pattern.replace(r'_\d+', r'[_.]\d+'))
+        while start > max(0,i-12) and not boundary.search(lines[start-1]):
+            start -= 1
+        while end < min(len(lines),i+13) and not boundary.search(lines[end]):
+            end += 1
+        windows.append('\n'.join(lines[start:end])[:1800])
+    return windows
+
+
 def validated_fact(fact, text, row, identity, cutoff=None, aliases=None, ownership_mode='strict', known_resources=None):
     if not isinstance(fact,dict):
         return None,'not_object'
@@ -148,6 +183,7 @@ def validated_fact(fact, text, row, identity, cutoff=None, aliases=None, ownersh
         return None,'unknown_category'
     rid = fact.get('resource_id','')
     grounding = {}
+    windows = [text] if image and kind == "context" else []
     if kind=='context':
         reference = fact.get('reference_id','')
         if not isinstance(reference,str) or len(reference)<4 or not source_span(reference,text):
@@ -158,19 +194,28 @@ def validated_fact(fact, text, row, identity, cutoff=None, aliases=None, ownersh
         if category not in COMPATIBLE.get(rid.rsplit('_',1)[0],set()):
             return None,'category_system_mismatch'
         if image:
-            if known_resources is not None and rid in known_resources:
-                grounding['resource']='participant_catalog'
-            elif rid in text or ocr_near(rid,text):
-                grounding['resource']='ocr_exact_or_edit_1'
-            else:
+            windows = image_resource_windows(text,rid,known_resources)
+            if not windows or not ocr_near(rid,span):
                 return None,'resource_not_grounded'
+            grounding['resource']='ocr_exact_or_unique_fuzzy'
         elif rid not in text:
             return None,'resource_not_in_span'
     identifiers = fact.get('identifiers',[])
     if not isinstance(identifiers,list):
         return None,'invalid_identifiers'
     known = set().union(*(identity.aliases(uid,row['captured_at'],'relaxed') for uid in identity.identities))
-    subjects=tokens(span)&known if image else set()
+    subjects=set()
+    if image:
+        # A single-subject screen (profile, ticket or subject-filtered log) can
+        # tie several resources to its one subject even across OCR table columns.
+        visible=tokens(text)
+        for uid in identity.owners(tokens(span) | set().union(*(tokens(v) for v in identifiers))):
+            owner_aliases=identity.aliases(uid,row['captured_at'],'relaxed')
+            if visible and all(token in owner_aliases or (not token.startswith('user:') and any(
+                    token.split(':',1)[0]==alias.split(':',1)[0] and edit_distance_within(token.split(':',1)[1],alias.split(':',1)[1],1)
+                    for alias in owner_aliases)) for token in visible):
+                windows.append(text)
+                break
     discarded=0
     for value in identifiers:
         if not isinstance(value,str) or (not image and normalized(value) not in normalized(span) and not (tokens(value) and tokens(value)<=tokens(span))):
@@ -178,6 +223,9 @@ def validated_fact(fact, text, row, identity, cutoff=None, aliases=None, ownersh
         values=tokens(value)
         # Order IDs and other business references belong in reference_id, not subjects.
         if not values:
+            continue
+        if image and not any(image_identifier_grounded(value,window) for window in windows):
+            discarded += 1
             continue
         if values <= known:
             subjects |= values
@@ -197,12 +245,23 @@ def validated_fact(fact, text, row, identity, cutoff=None, aliases=None, ownersh
         else:
             return None,'identity_not_indexed'
     state=fact.get('state','UNKNOWN')
-    unlinked_compliant = not identifiers and state in {'REDACTED','ANONYMIZED'} and rid in (known_resources or set())
+    unlinked_compliant = not image and not identifiers and state in {'REDACTED','ANONYMIZED'} and rid in (known_resources or set())
     if not subjects and not unlinked_compliant:
         return None,'no_identifiers'
     if not image and not subjects <= tokens(text):
         return None,'identity_not_indexed'
-    subjects |= tokens(span)&known
+    if not image:
+        subjects |= tokens(span)&known
+    else:
+        paired = []
+        for window in windows:
+            if all(subject in tokens(window) or image_identifier_grounded(subject.split(':',1)[1],window) for subject in subjects):
+                # A panel mentioning another known person cannot transfer ownership.
+                visible = tokens(window)&known
+                if len(identity.owners(visible | subjects)) <= 1:
+                    paired.append(window)
+        if not paired:
+            return None,'image_subject_resource_not_paired'
     owners=identity.owners(subjects)
     if len(owners)>1:
         return None,'multiple_subjects_in_span'
@@ -244,6 +303,9 @@ def validated_fact(fact, text, row, identity, cutoff=None, aliases=None, ownersh
                 return None,'compliant_state_needs_structured_field_proof'
             if any(not re.search(re.escape(k)+r'\s*[:=|]?\s*(?:null|none|\[redacted\]|-)(?:\b|$)',s) for k in required):
                 return None,'compliant_fields_not_in_span'
+            from .state import identifier_exposed
+            if identifier_exposed(fields, linking=state=='ANONYMIZED'):
+                return None,'compliant_state_exposes_identifier'
             data.update(fields)
         elif state!='UNKNOWN':
             return None,'unknown_state'

@@ -1,0 +1,16 @@
+{
+  "strict": {
+    "status_accuracy": 1.0,
+    "step_accuracy": 0.6153846153846154,
+    "field_accuracy": 0.7194139194139194,
+    "sequence_accuracy": 0.3125,
+    "unordered_step_f1": 0.907563025210084
+  },
+  "relaxed": {
+    "status_accuracy": 1.0,
+    "step_accuracy": 0.6871794871794872,
+    "field_accuracy": 0.778021978021978,
+    "sequence_accuracy": 0.40625,
+    "unordered_step_f1": 0.9315068493150684
+  }
+}

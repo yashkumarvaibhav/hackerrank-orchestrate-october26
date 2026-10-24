@@ -70,7 +70,7 @@
       },
       "investigations": {
         "before": 29,
-        "after": 7
+        "after": 21
       }
     },
     "relaxed": {
@@ -143,7 +143,7 @@
       },
       "investigations": {
         "before": 29,
-        "after": 7
+        "after": 23
       }
     }
   },
@@ -470,7 +470,8 @@
           "extra_steps": [],
           "uncertainty": [
             "policy_condition_unconfirmed:retention_period",
-            "policy_condition_unconfirmed:shared_support_context"
+            "policy_condition_unconfirmed:shared_support_context",
+            "policy_or_state_unknown:security_service/audit_record_9394"
           ]
         },
         {
@@ -484,7 +485,8 @@
           "extra_steps": [],
           "uncertainty": [
             "artifact_semantics_deferred:evidence_27",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_2945"
           ]
         },
         {
@@ -497,7 +499,8 @@
           "missing_steps": [],
           "extra_steps": [],
           "uncertainty": [
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_4816"
           ]
         },
         {
@@ -510,7 +513,8 @@
           "missing_steps": [],
           "extra_steps": [],
           "uncertainty": [
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_987"
           ]
         },
         {
@@ -524,7 +528,8 @@
           "extra_steps": [],
           "uncertainty": [
             "artifact_semantics_deferred:evidence_14",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_1596"
           ]
         },
         {
@@ -537,7 +542,8 @@
           "missing_steps": [],
           "extra_steps": [],
           "uncertainty": [
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_9528"
           ]
         },
         {
@@ -567,6 +573,7 @@
             "artifact_semantics_deferred:evidence_27",
             "artifact_semantics_deferred:evidence_42",
             "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_1797",
             "state_unavailable:identity_service/tombstone_17"
           ]
         },
@@ -616,7 +623,8 @@
           "extra_steps": [],
           "uncertainty": [
             "policy_condition_unconfirmed:retention_period",
-            "policy_condition_unconfirmed:shared_support_context"
+            "policy_condition_unconfirmed:shared_support_context",
+            "policy_or_state_unknown:security_service/audit_record_6793"
           ]
         },
         {
@@ -712,7 +720,8 @@
           "extra_steps": [],
           "uncertainty": [
             "account_resource_unattributed",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_3482"
           ]
         },
         {
@@ -1009,7 +1018,8 @@
           "extra_steps": [],
           "uncertainty": [
             "account_resource_unattributed",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_6909"
           ]
         },
         {
@@ -1035,7 +1045,8 @@
           "extra_steps": [],
           "uncertainty": [
             "account_resource_unattributed",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_7068"
           ]
         }
       ]
@@ -1354,7 +1365,8 @@
           "extra_steps": [],
           "uncertainty": [
             "policy_condition_unconfirmed:retention_period",
-            "policy_condition_unconfirmed:shared_support_context"
+            "policy_condition_unconfirmed:shared_support_context",
+            "policy_or_state_unknown:security_service/audit_record_9394"
           ]
         },
         {
@@ -1368,7 +1380,8 @@
           "extra_steps": [],
           "uncertainty": [
             "artifact_semantics_deferred:evidence_27",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_2945"
           ]
         },
         {
@@ -1381,7 +1394,8 @@
           "missing_steps": [],
           "extra_steps": [],
           "uncertainty": [
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_4816"
           ]
         },
         {
@@ -1394,7 +1408,8 @@
           "missing_steps": [],
           "extra_steps": [],
           "uncertainty": [
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_987"
           ]
         },
         {
@@ -1408,7 +1423,8 @@
           "extra_steps": [],
           "uncertainty": [
             "artifact_semantics_deferred:evidence_14",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_1596"
           ]
         },
         {
@@ -1421,7 +1437,8 @@
           "missing_steps": [],
           "extra_steps": [],
           "uncertainty": [
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_9528"
           ]
         },
         {
@@ -1451,6 +1468,7 @@
             "artifact_semantics_deferred:evidence_27",
             "artifact_semantics_deferred:evidence_42",
             "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_1797",
             "state_unavailable:identity_service/tombstone_17"
           ]
         },
@@ -1500,7 +1518,8 @@
           "extra_steps": [],
           "uncertainty": [
             "policy_condition_unconfirmed:retention_period",
-            "policy_condition_unconfirmed:shared_support_context"
+            "policy_condition_unconfirmed:shared_support_context",
+            "policy_or_state_unknown:security_service/audit_record_6793"
           ]
         },
         {
@@ -1596,7 +1615,8 @@
           "extra_steps": [],
           "uncertainty": [
             "account_resource_unattributed",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_3482"
           ]
         },
         {
@@ -1881,7 +1901,8 @@
           "extra_steps": [],
           "uncertainty": [
             "account_resource_unattributed",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_6909"
           ]
         },
         {
@@ -1907,7 +1928,8 @@
           "extra_steps": [],
           "uncertainty": [
             "account_resource_unattributed",
-            "policy_condition_unconfirmed:retention_period"
+            "policy_condition_unconfirmed:retention_period",
+            "policy_or_state_unknown:security_service/audit_record_7068"
           ]
         }
       ]

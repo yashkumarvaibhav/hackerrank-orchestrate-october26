@@ -18,7 +18,7 @@ Command: `python3 code/evaluation/main.py`. The engine uses only participant evi
 - Sequence: **31.25%** (10/32).
 - Combined exact case: 31.25%.
 - Unordered step F1: 90.76%; precision 98.78%; recall 83.94%.
-- Expected steps: 193; predicted steps: 164; uncertain cases: 7.
+- Expected steps: 193; predicted steps: 164; uncertain cases: 21.
 
 Per-field positional accuracy: step_no 83.08%; phase 83.08%; system_id 61.54%; resource_id 61.54%; operation 65.64%; state 65.64%; evidence_id 83.08%.
 
@@ -39,7 +39,7 @@ Status confusion: COMPLETE -> COMPLETE: 10; INCOMPLETE -> INCOMPLETE: 22.
 - Sequence: **40.62%** (13/32).
 - Combined exact case: 40.62%.
 - Unordered step F1: 93.15%; precision 98.84%; recall 88.08%.
-- Expected steps: 193; predicted steps: 172; uncertain cases: 7.
+- Expected steps: 193; predicted steps: 172; uncertain cases: 23.
 
 Per-field positional accuracy: step_no 87.18%; phase 87.18%; system_id 68.72%; resource_id 68.72%; operation 72.82%; state 72.82%; evidence_id 87.18%.
 
@@ -64,7 +64,7 @@ These fixtures are independent synthetic unit scenarios. Their IDs and expectati
 - **Replica survives primary deletion**: Independent physical copies must preserve both ABSENT primary and PRESENT replica observations. Result: PASS.
 - **Bracketed log parsing**: Service, trace and completion event must survive a non-logfmt header. Result: PASS.
 
-## Before and after live semantics
+## Historical deterministic baseline and current live pipeline
 
 - strict status_accuracy: 90.62% → 100.00% (+9.38 percentage points).
 - strict step_accuracy: 59.49% → 61.54% (+2.05 percentage points).
@@ -83,7 +83,7 @@ PNG vision reads each image once per model/prompt/content cache key; PDFs use on
 
 Intent runs on every unique request text with Ministral and a separate Groq comparison. Missing, ambiguous or conflicting outputs and regex disagreements enter investigation. Final status, policy, operation order and serialization remain code-owned. No hidden labels or sample expected steps enter prediction prompts.
 
-Media validation covered 15 media-file units. Code accepted 28 of 50 candidates. Rejected candidates remain unused; source IDs and per-file diagnostics are retained in full_run.json. Rejection counts: no_identifiers: 9; resource_not_in_span: 13.
+Media validation covered 15 media-file units. Code accepted 28 of 50 candidates. Rejected candidates remain unused; source IDs and per-file diagnostics are retained in full_run.json. Rejection counts: no_identifiers: 8; resource_not_grounded: 1; resource_not_in_span: 13.
 
 Intent comparison over unique texts: {"comparison_regex_disagreements": 7, "comparison_valid": 398, "flagged_texts": 13, "model_disagreements": 5, "primary_regex_disagreements": 0, "primary_valid": 390, "unique_texts": 398}. Unresolved attribution, unavailable pre-cutoff state and rejected unsupported spans remain diagnostics; no resource IDs are guessed.
 
@@ -277,47 +277,84 @@ Gemini 3.8 text inference succeeded, while its tested image requests failed on b
 
 Strict/relaxed sample scores are given above. Relaxed attribution permits later ownership evidence only; capture and observation times remain bounded by audit_at for all state assertions and citations. The choice preserves the existing experiment and its higher sample discovery/sequence scores.
 
-# Plain Python, knowledge and empty-evidence round
+# Correctness review — 25 October 2026
 
-Baseline: `0939eac` (before retaining the experiment). Predictions and baseline scores are read by evaluation code only.
+Baseline: `00a9eba`. All predictions use participant evidence only; baseline predictions and official labels are read by evaluation code only.
 
-## Validation and isolated changes
+## Changes and regression evidence
 
-- Step 1: the plain Python stage split reproduced all 518 output rows byte for byte with keys removed and networking blocked; 73 tests passed. The LangGraph worktree was removed and its branch retained.
-- Step 2: 20 source-linked knowledge notes (15 rules, four concepts and the index), zero new dependencies. Live full-dataset and public-sample reruns changed no predictions or metrics; 77 tests passed. The tool schema changed one artifact investigation; its two dispatched tools were search_evidence and list_resources. No live knowledge-tool retrieval occurred, so no policy-retrieval accuracy gain is claimed.
-- Step 3: live full-dataset and public-sample reruns completed; 81 tests passed. Applicable cases with no observed violation and no available verification now return COMPLETE with an empty array. Existing evidence/ownership diagnostics remain visible.
+1. Restored AGENTS.md byte for byte to acb3dfc. Organizer-file hashes protect AGENTS.md, problem_statement.md and all dataset bytes. No other organizer file was changed.
+2. Explicit direct/linking field lists override zero counters and redaction markers; operational event/index/connector/file/collection names are not personal-name fields. Cleared fields and the literal no-direct-identifier marker remain compliant; stable tombstone references are permitted. Regression tests cover surviving user IDs, exposed email/name/phone, nested fields and explicit compliant claims.
+3. Retention is checked at audit_at; an expired period or inactive legal hold uses deletion treatment. Missing condition proof stays uncertain and preserves potentially mandatory data; a cited presence check is factual proof of presence, not proof of an unknown retention condition.
+4. Every remediated resource has a future verification even if another copy is UNKNOWN. Unknown copies remain diagnostic.
+5. PNG subject/resource pairs require OCR corroboration in a local panel or a coherent single-subject screen. A different valid resource/user ID cannot be fuzzy-corrected into the claim. Resource OCR permits one edit, or two edits only with a unique catalog candidate; the catalog alone is never evidence. A cached secondary psm6 OCR pass independently validates a rejected PNG candidate against the same image; it cannot pool a resource from one pass with a subject from another. Typed phone tokens retain their normalization during pair checks. Actual account and security screenshots were re-checked, and synthetic regressions protect both failure modes.
+6. Unresolved authorization gets one bounded re-check and is otherwise INCOMPLETE with authorization_unresolved diagnostics, never COMPLETE [].
+7. Target-specific auth, entitlement, model, context and malformed-response failures advance to the next provider. Positively identified shared request-shape bugs stop. Provider error bodies are never logged.
+8. Missing account attribution and unavailable state enter bounded exact-alias retrieval: at most three searches, six total dispatches, and a separate persistent 12,000-token conservative charge cap inside the global 200,000-token ceiling. Cached interpretations remain reusable after the feature cap. No evidence is invented on exhaustion.
 
-## Before and after public-sample metrics
+All **94 regression/unit tests pass**. Synthetic regressions cover each finding, including positive controls for valid redaction/anonymization and fuzzy OCR, and zero/exhausted alias budgets.
 
-### Strict attribution
+## Before and after public samples
 
-- status_accuracy: 93.75% → **100.00%** (+6.25 percentage points).
+### Strict
+
+- status_accuracy: 100.00% → **100.00%** (+0.00 percentage points).
 - step_accuracy: 61.54% → **61.54%** (+0.00 percentage points).
 - field_accuracy: 71.94% → **71.94%** (+0.00 percentage points).
 - sequence_accuracy: 31.25% → **31.25%** (+0.00 percentage points).
 - unordered_step_f1: 90.76% → **90.76%** (+0.00 percentage points).
 
-### Relaxed attribution
+### Relaxed
 
-- status_accuracy: 93.75% → **100.00%** (+6.25 percentage points).
+- status_accuracy: 100.00% → **100.00%** (+0.00 percentage points).
 - step_accuracy: 68.72% → **68.72%** (+0.00 percentage points).
 - field_accuracy: 77.80% → **77.80%** (+0.00 percentage points).
 - sequence_accuracy: 40.62% → **40.62%** (+0.00 percentage points).
 - unordered_step_f1: 93.15% → **93.15%** (+0.00 percentage points).
 
+## Isolated guard for expanded alias routing
+
+Compared with fixes 1–7 on the same public samples, every status/step/field/sequence/F1 metric is nondecreasing in both modes. The measured arms match, so the feature remains enabled. This is a non-regression result, not proof of an accuracy improvement.
+
+- strict: PASS; first-seven-fixes scores: status_accuracy=100.00%, step_accuracy=61.54%, field_accuracy=71.94%, sequence_accuracy=31.25%, unordered_step_f1=90.76%.
+- relaxed: PASS; first-seven-fixes scores: status_accuracy=100.00%, step_accuracy=68.72%, field_accuracy=77.80%, sequence_accuracy=40.62%, unordered_step_f1=93.15%.
+
 ## Full 518-row diff
 
-- Changed rows: **2**; unchanged rows: **516**.
-- Before status mix: {"COMPLETE": 155, "INCOMPLETE": 353, "NOT_APPLICABLE": 10}.
-- After status mix: {"COMPLETE": 157, "INCOMPLETE": 351, "NOT_APPLICABLE": 10}.
+- Changed: **0**; unchanged: **518**; byte-identical: **True**.
+- Status mix: {"COMPLETE": 157, "INCOMPLETE": 351, "NOT_APPLICABLE": 10}.
 
-- case_61: INCOMPLETE → COMPLETE; steps [] → [].
-- case_63: INCOMPLETE → COMPLETE; steps [] → [].
+No full-dataset row changed; there are no changed rows requiring a cause assignment.
 
-## Interpretation and remaining failures
+## Actual execution across the 518 cases
 
-The current baseline contains two no-violation empty predictions, not the three anticipated in the request. The sample status mismatches case_02 and case_04 are fixed, but their official answers include one and two verification steps respectively. Returning COMPLETE with [] does not recover those checks, so sequence, step, field and F1 metrics do not improve. No sample IDs or labels are used in prediction logic. Empty-evidence completion is a status convention, not proof of exhaustive deletion; missing attribution and unavailable pre-cutoff states remain coverage limitations. No hidden full-dataset accuracy is claimed.
+Counts come from invocation/event instrumentation, not from the number of uncertainty flags. A model response replayed from cache counts as model-assisted execution, but not as a new HTTP inference.
 
-Live reruns used the normal provider-enabled agent with cache reuse and the existing 200,000-token run ceiling. The knowledge-schema change made three new successful Cerebras gpt-oss-120b calls: 2,726 input and 203 output tokens (2,929 total). The step-3 status change needed no new provider responses. Existing prices imply $0.001106 paid-equivalent for those new calls, or $0 actual under the configured free-tier assumption. The final full run itself reused cached responses; the cumulative ledger and per-model totals are in usage_report.md.
+- routed_cases: **316**.
+- llm_investigator_cases: **7**.
+- alias_search_cases: **313**.
+- alias_interpretation_cases: **7**.
+- any_llm_investigation_cases: **14**.
+- new_http_cases: **0**.
+- core_model_responses: **15**.
+- alias_model_responses: **7**.
+- alias_tool_dispatches: **939**.
 
-Architecture choices and alternatives are recorded in [decisions.md](../docs/decisions.md); the archived [LangGraph experiment](../docs/langgraph_ab_report.md) preserves its separate A/B evidence.
+## Resumed image and identifier checks
+
+- PASS: case_34 again reports account_5762 PRESENT from evidence_04. The pair checker now preserves normalized typed phone tokens when matching spaced OCR.
+- PASS: case_45 again verifies audit_record_002 PRESENT from evidence_37. A cached secondary OCR layout reads the exact resource and its subject filter from the same screenshot.
+- PASS: explicit identifier-field lists do not classify event_name, index_name, connector_name, file_name or collection_name as personal names; real personal/linking fields and embedded identifiers remain checked.
+
+## Tokens and limits
+
+This review round, including development/sample ablations and full reruns: **27 HTTP attempts**, 23 successes, **17,502 input + 4,075 output = 21,577 measured tokens**. 4 attempts have no reported usage and retain conservative reservations. No measured-token total is invented for them.
+Measured paid-equivalent: $0.009182; actual $0 only under the existing free-tier assumption, not billing verification.
+
+- cerebras/gpt-oss-120b: 23 successes; input 17,502, output 4,075, total 21,577.
+
+Alias feature conservative charge: **9,896/12,000 tokens**. This includes unknown failure reservations and may exceed measured alias usage. Overall cumulative per-model totals and unknown reservations are in usage_report.md.
+
+## Interpretation
+
+Relaxed attribution remains the default because it recovers sample-supported ownership links (including the missing strict account check in case_26), while state and citation cutoffs remain strict. It is a disclosed participant-side choice, not a rewrite of organizer availability rules. The empty-evidence convention is likewise documented only in README/decisions: case_02 and case_04 are officially COMPLETE with nonempty verification steps; matching their status with [] does not recover their missing proof. Unlocated copies, unavailable pre-cutoff states and exhausted alias searches remain explicit limitations. No hidden-label full-dataset accuracy is claimed.

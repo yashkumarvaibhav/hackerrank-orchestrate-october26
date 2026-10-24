@@ -140,7 +140,8 @@ class WorkflowTests(unittest.TestCase):
     def test_investigate_only_resolvable_reasons(self):
         d = {"uncertainty": ["state_unavailable:account", "account_resource_unattributed", "workflow_ownership_ambiguous",
             "policy_condition_unconfirmed:retention_period", "dependency_order_conflict:a->b"]}
-        self.assertEqual(investigation_reasons(d), [])
+        self.assertEqual(investigation_reasons(d), ["missing_account_attribution", "unavailable_state"])
+        self.assertEqual(investigation_reasons(d, include_gaps=False), [])
         self.assertEqual(investigation_reasons({"uncertainty": ["intent_uncertain", "ownership_conflict:account"],
             "artifact_only_evidence": ["fixture_pdf"]}), ["artifact_only_evidence", "conflicting_ownership", "unclear_intent"])
 

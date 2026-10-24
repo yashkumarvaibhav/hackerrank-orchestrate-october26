@@ -16,11 +16,15 @@ STATES = {
 }
 
 
+from .models import timestamp
+from .state import yes
+
+
 class Policy:
     def __init__(self, rules):
         self.rules = {r["data_category"]: r for r in rules}
 
-    def assess(self, observation):
+    def assess(self, observation, audit_at=None):
         cat, state = observation.category, observation.state
         uncertainty = []
         if state == "UNKNOWN":
@@ -42,9 +46,29 @@ class Policy:
         if action == "ANONYMIZE":
             return state != "ANONYMIZED", "REPORT_EXPOSED_PII", "ANONYMIZE_RECORD", "VERIFY_RECORD_ANONYMIZED", uncertainty
         if action == "RETAIN":
-            if cat == "SECURITY_AUDIT_LOG" and not observation.data.get("retention_until"):
-                uncertainty.append("policy_condition_unconfirmed:retention_period")
-            if cat == "LEGAL_HOLD_RECORD" and not observation.data.get("legal_hold_active"):
-                uncertainty.append("policy_condition_unconfirmed:legal_hold")
+            at = audit_at or observation.observed_at
+            applies = None
+            if cat == "SECURITY_AUDIT_LOG":
+                until = observation.data.get("retention_until")
+                try:
+                    applies = timestamp(at) <= timestamp(until) if until else None
+                except (ValueError, TypeError, AttributeError):
+                    applies = None
+                if applies is None:
+                    uncertainty.append("policy_condition_unconfirmed:retention_period")
+            elif cat == "LEGAL_HOLD_RECORD":
+                flag = observation.data.get("legal_hold_active")
+                if isinstance(flag,bool) or str(flag).lower() in {"true","false","1","0","yes","no"}:
+                    applies = yes(flag)
+                if applies is None:
+                    uncertainty.append("policy_condition_unconfirmed:legal_hold")
+            else:
+                applies = True
+            if applies is None:
+                # Preserve potentially mandatory data; a cited presence check is a
+                # factual observation, not proof of an unknown retention condition.
+                return None, None, None, "VERIFY_RECORD_PRESENT" if state == "PRESENT" else None, uncertainty
+            if not applies:
+                return state != "ABSENT", "REPORT_REMAINING_RECORD", "DELETE_RECORD", "VERIFY_RECORD_ABSENT", uncertainty
             return state == "ABSENT", None, None, "VERIFY_RECORD_PRESENT", uncertainty
         return None, None, None, None, ["unknown_action:" + action]

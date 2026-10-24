@@ -6,7 +6,7 @@ from .llm import GroqStub, fallback_intent
 from .models import Decision, tokens, timestamp, RESOURCE
 from .policy import Policy
 from .planner import plan
-from .state import reconstruct
+from .state import reconstruct, exposed_identifier_fields
 from .tools import AuditTools
 from .workflow import WorkflowAttribution
 from .investigation import investigation_reasons
@@ -45,7 +45,12 @@ class AuditEngine:
         self.stage_validate(s)
         if self.should_investigate(s):
             self.stage_investigator(s)
-        return s["decision"]
+        decision = s["decision"]
+        if decision.diagnostics.get("authorization_resolved") is False:
+            decision.diagnostics.update(authorization_unresolved=True, status_basis="unresolved_authorization")
+            decision.diagnostics["uncertainty"] = sorted(set(decision.diagnostics["uncertainty"] + ["authorization_unresolved"]))
+            return Decision(case["case_id"], "INCOMPLETE", [], decision.diagnostics)
+        return decision
 
     def audit_state(self, case, mode=None, _investigated=False, intent_override=None):
         return {"case": case, "mode": mode or self.config.attribution,
@@ -68,7 +73,8 @@ class AuditEngine:
         if intent_override is not None:
             authorized, intent_source = intent_override, 'investigator_quote_validated' 
         diagnostics = {"attribution_mode": mode, "intent_source": intent_source, "llm_intent": "stub",
-            "uncertainty": [], "pending_artifacts": [], "ownership_links": {}}
+            "uncertainty": [], "pending_artifacts": [], "ownership_links": {},
+            "authorization_resolved": type(authorized) is bool}
         if disagreement:
             diagnostics['uncertainty'].append('intent_disagreement')
         diagnostics['llm_intent'] = intent if self.config.live else 'stub'
@@ -144,7 +150,8 @@ class AuditEngine:
         assert all(o.eligible(case["audit_at"]) for o in observations)
         diagnostics["observations"] = [{"system_id": o.system_id, "resource_id": o.resource_id,
             "category": o.category, "state": o.state, "evidence_id": o.evidence_id,
-            "observed_at": o.observed_at, "captured_at": o.captured_at, "copy": o.copy} for o in observations]
+            "observed_at": o.observed_at, "captured_at": o.captured_at, "copy": o.copy,
+            "exposed_identifier_fields": exposed_identifier_fields(o.data, linking=o.category in {"ANALYTICS_PROFILE","PRODUCT_TELEMETRY"})} for o in observations]
         s["observations"] = observations
 
     def stage_policy(self, s):
@@ -179,11 +186,12 @@ class AuditEngine:
             if downstream in positions and source in positions and positions[source] < positions[downstream]:
                 diagnostics["uncertainty"].append("dependency_order_conflict:" + source[1] + "->" + downstream[1])
         diagnostics["uncertainty"] = sorted(set(diagnostics["uncertainty"]))
-        diagnostics["investigation_reasons"] = investigation_reasons(diagnostics)
+        diagnostics["investigation_reasons"] = investigation_reasons(diagnostics, self.config.alias_investigation)
         diagnostics["needs_investigation"] = bool(diagnostics["investigation_reasons"])
         if not self.should_investigate(s):
             diagnostics["investigation"] = {"status": "not_needed" if not s["investigated"] else "already_investigated", "tool_calls": 0}
-        validate(decision, case, self.citation_times)
+        if diagnostics["authorization_resolved"]:
+            validate(decision, case, self.citation_times)
 
     def stage_investigator(self, s):
         case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]

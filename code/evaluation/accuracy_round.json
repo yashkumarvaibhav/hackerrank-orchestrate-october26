@@ -51,7 +51,7 @@
           "observation": 1
         },
         "rejections": {
-          "no_identifiers": 1
+          "resource_not_grounded": 1
         },
         "models": [
           "gemini-3.1-flash-lite"
@@ -1376,7 +1376,8 @@
             "evidence_id": "evidence_81",
             "observed_at": "2026-07-03T07:43:56Z",
             "captured_at": "2026-07-03T07:43:56Z",
-            "copy": "service"
+            "copy": "service",
+            "exposed_identifier_fields": []
           }
         ]
       },
@@ -1412,7 +1413,8 @@
             "evidence_id": "evidence_66",
             "observed_at": "2026-03-10T05:38:48Z",
             "captured_at": "2026-03-10T05:38:48Z",
-            "copy": "service"
+            "copy": "service",
+            "exposed_identifier_fields": []
           },
           {
             "system_id": "account_service",
@@ -1422,7 +1424,8 @@
             "evidence_id": "evidence_67",
             "observed_at": "2026-03-10T06:18:01Z",
             "captured_at": "2026-03-10T06:18:01Z",
-            "copy": "service"
+            "copy": "service",
+            "exposed_identifier_fields": []
           }
         ]
       },
@@ -1446,7 +1449,8 @@
             "evidence_id": "evidence_69",
             "observed_at": "2026-04-04T10:04:19Z",
             "captured_at": "2026-04-04T10:04:19Z",
-            "copy": "service"
+            "copy": "service",
+            "exposed_identifier_fields": []
           }
         ]
       },

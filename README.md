@@ -23,7 +23,7 @@ facts or a quoted intent correction and re-run the stages once with
 `_investigated=True`; that pass cannot re-enter the investigator.
 
 The [decision record](code/docs/decisions.md) lists alternatives and measured results.
-The [retained-change evaluation](code/evaluation/evolution_report.md) compares all
+The [retained-change evaluation](code/evaluation/evolution_report.md) archives the earlier comparison of all
 518 predictions and both sample modes against `0939eac`.
 
 The [archived LangGraph A/B report](code/docs/langgraph_ab_report.md) records why
@@ -72,20 +72,29 @@ Default role settings are in `code/llm_config.json`; `--llm-config PATH` selects
 
 Production uses OpenAI-compatible chat requests. The controlled diagnostic also tests Gemini's native route, isolated by a distinct cache key. Gemini 3.8 text inference succeeded, but tested PNG requests returned 503/timeouts; Flash-Lite read the same original 1800×1150 PNG in seconds and recovered `areed1433@gmail.com`. Removing JSON mode, changing reasoning options, and testing the native route did not establish a unique cause for the 3.8 image failures. The request controls and latency/token measurements are recorded in the accuracy report. Reproduce the optional controlled check with `python3 code/evaluation/probe_media.py --file-id evidence_32 --ignore-cooldown`; successful variants reuse their caches, and failed variants make one attempt each.
 
-PNGs use one vision request per model/prompt/image cache key. The prompt does not supply OCR as a whitelist. Candidate resource IDs must match the participant resource catalog or be within one edit of OCR; subject identifiers must match the identity/history index or be grounded in OCR. A non-indexed business identifier stays unresolved and cannot supply another person's resource state. Unknown identifiers, invented IDs and mixed-customer facts are rejected or discarded individually without throwing away independently grounded fields. State, timestamp and policy checks remain code-owned.
+PNGs use one vision request per model/prompt/image cache key. The prompt does not supply OCR as a whitelist. Subject and resource must be corroborated together by local OCR or a coherent single-subject screen. Resource OCR allows one edit, or two edits only when the catalog match is unique; another valid ID is never corrected into a different record. Catalog membership alone cannot establish a fact. A rejected PNG candidate may use one cached secondary psm6 OCR layout; each view must ground the pair independently. Normalized phone tokens retain their type during pairing. A non-indexed business identifier stays unresolved and cannot supply another person's resource state. Unknown identifiers, invented IDs and mixed-customer facts are rejected or discarded individually without throwing away independently grounded fields. State, timestamp and policy checks remain code-owned.
 
 PDFs use one request containing clean `pdftotext -layout` output for the entire document. They are not rendered or OCRed. Verbatim text spans and source dates validate these facts. An order statement or legal retention row without a deletion resource ID is stored as a cited context fact; it cannot manufacture an account/legal-hold ID or an output step. The signed security extract supplies a real security-resource observation. Acceptance reports distinguish observations, ownership links and context.
 
-All unique public request texts are classified in batches using Ministral and compared with Groq and the regex. Only flagged cases enter real read-only tool investigation, with at most six dispatches. Negative intent overrides receive a focused scope check when they conflict with explicit intake; deletion-audit confirmation and scoped identity removal remain applicable. Accepted candidate facts feed the index and code replans the affected case. Models cannot choose final status or serialize steps.
+All unique public request texts are classified in batches using Ministral and compared with Groq and the regex. Flagged cases enter read-only investigation with at most six dispatches. Missing account attribution and unavailable state receive up to three exact-alias searches; optional interpretation has a persistent 12,000-token ceiling inside the global 200,000-token cap. `--no-alias-investigation` reproduces the ablation. Cached interpretations remain reusable at the cap. Negative intent overrides receive a focused scope check when they conflict with explicit intake; deletion-audit confirmation and scoped identity removal remain applicable. Accepted candidate facts feed the index and code replans the affected case. Models cannot choose final status or serialize steps.
 
 ## Empty-evidence status convention
 
-An applicable request with no observed policy violation is `COMPLETE`. If nothing
-can be verified, its steps are `[]` and diagnostics retain
-`no_observed_violation_no_verification` plus unresolved evidence/ownership gaps.
-This is a status convention and does not prove exhaustive deletion. Any observed
-violation still requires `INCOMPLETE`; all emitted current checks need eligible
-citations. Non-deletion requests remain `NOT_APPLICABLE` with `[]`.
+For a resolved deletion authorization with no observed violation and no available
+verification, the participant implementation returns `COMPLETE` with `[]` and
+keeps `no_observed_violation_no_verification` plus evidence/ownership gaps in
+diagnostics. The official [sample answers](dataset/sample_output.csv) mark
+`case_02` and `case_04` COMPLETE, while our index cannot recover all their checks.
+Those answers contain one and two verification steps; they do **not** specify
+empty arrays. Our convention matches their statuses without inventing missing
+checks. It is an explicit implementation approximation, not an organizer rule or
+proof of exhaustive deletion. Unresolved authorization is boundedly re-checked
+and otherwise flagged `INCOMPLETE` with `authorization_unresolved` diagnostics.
+Non-deletion requests remain `NOT_APPLICABLE` with `[]`.
+
+Organizer files (`AGENTS.md`, `problem_statement.md`, `dataset/`) are immutable.
+`AGENTS.md` is restored exactly to `acb3dfc`; regression tests protect their bytes.
+Implementation conventions belong in this README and `code/docs/decisions.md`.
 
 ## Attribution choice and measured limitations
 
@@ -97,6 +106,8 @@ Current public-sample results:
 - Relaxed: status **100.00%**, sequence **40.62%**, unordered step F1 **93.15%**.
 
 The relaxed choice retains more grounded resource associations and produces the higher sample sequence/F1 scores. These scores do not measure hidden-label full-dataset accuracy. Missing mappings, ambiguous workflow windows and unavailable pre-cutoff snapshots remain explicit diagnostics. A coverage gap alone does not turn COMPLETE into INCOMPLETE. The accuracy report lists every COMPLETE row still carrying the requested flags, the account links recovered from unused local references/log traces, and any status changes supported by newly observed violations.
+
+The latest [correctness review](code/evaluation/review_report.md) records the regression tests, before/after scores, per-row causes and measured tokens.
 
 ## Caching, limits and usage
 

@@ -262,7 +262,8 @@
       ],
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
-        "policy_condition_unconfirmed:shared_support_context"
+        "policy_condition_unconfirmed:shared_support_context",
+        "policy_or_state_unknown:security_service/audit_record_9394"
       ]
     },
     {
@@ -277,7 +278,8 @@
       "uncertainty": [
         "artifact_semantics_deferred:evidence_27",
         "intent_disagreement",
-        "policy_condition_unconfirmed:retention_period"
+        "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_2945"
       ]
     },
     {
@@ -291,6 +293,7 @@
       "extra_steps": [],
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_4816",
         "workflow_ownership_ambiguous"
       ]
     },
@@ -305,6 +308,7 @@
       "extra_steps": [],
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_987",
         "workflow_ownership_ambiguous"
       ]
     },
@@ -318,7 +322,8 @@
       "missing_steps": [],
       "extra_steps": [],
       "uncertainty": [
-        "policy_condition_unconfirmed:retention_period"
+        "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_1596"
       ]
     },
     {
@@ -332,6 +337,7 @@
       "extra_steps": [],
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_9528",
         "workflow_ownership_ambiguous"
       ]
     },
@@ -362,6 +368,7 @@
         "artifact_semantics_deferred:evidence_27",
         "artifact_semantics_deferred:evidence_42",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_1797",
         "state_unavailable:identity_service/tombstone_17",
         "workflow_ownership_ambiguous"
       ]
@@ -415,6 +422,7 @@
         "intent_disagreement",
         "policy_condition_unconfirmed:retention_period",
         "policy_condition_unconfirmed:shared_support_context",
+        "policy_or_state_unknown:security_service/audit_record_6793",
         "workflow_ownership_ambiguous"
       ]
     },
@@ -515,6 +523,7 @@
       "uncertainty": [
         "account_resource_unattributed",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_3482",
         "workflow_ownership_ambiguous"
       ]
     },
@@ -758,6 +767,7 @@
       "uncertainty": [
         "account_resource_unattributed",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_6909",
         "workflow_ownership_ambiguous"
       ]
     },
@@ -785,11 +795,12 @@
       "uncertainty": [
         "account_resource_unattributed",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_7068",
         "workflow_ownership_ambiguous"
       ]
     }
   ],
-  "uncertain_cases": 7,
+  "uncertain_cases": 23,
   "diagnostics": {
     "case_01": {
       "attribution_mode": "relaxed",
@@ -816,6 +827,7 @@
           "activity_3342"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_01",
       "workflow_links": [
         {
@@ -863,7 +875,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -873,7 +886,36 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_001",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_001",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
@@ -906,19 +948,44 @@
       ],
       "pending_artifacts": [],
       "ownership_links": {},
+      "authorization_resolved": true,
       "user_id": "user_02",
       "workflow_links": [],
       "workflow_new_resources": [],
       "workflow_ambiguous": [],
       "artifact_only_evidence": [],
       "observations": [],
+      "policy_assessments": [],
       "status_basis": "no_observed_violation_no_verification",
       "has_violation": false,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_03": {
@@ -950,6 +1017,7 @@
           "evidence_94"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_43",
       "workflow_links": [
         {
@@ -1005,7 +1073,8 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T08:57:37Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -1015,7 +1084,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "security_service",
@@ -1025,7 +1095,49 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T09:40:29Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_7566",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_7566",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_2016",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": false,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": "2034-09-30T23:59:59Z",
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
@@ -1059,6 +1171,7 @@
       ],
       "pending_artifacts": [],
       "ownership_links": {},
+      "authorization_resolved": true,
       "user_id": "user_04",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -1097,13 +1210,37 @@
       ],
       "artifact_only_evidence": [],
       "observations": [],
+      "policy_assessments": [],
       "status_basis": "no_observed_violation_no_verification",
       "has_violation": false,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_05": {
@@ -1129,6 +1266,7 @@
           "evidence_54"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_05",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -1143,7 +1281,8 @@
           "evidence_id": "evidence_90",
           "observed_at": "2026-09-05T07:18:01Z",
           "captured_at": "2026-09-05T07:18:01Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -1153,7 +1292,40 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": [
+            "email",
+            "full_name",
+            "phone"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_005",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_90",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_005",
+          "category": "USER_PROFILE",
+          "state": "PRESENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -1194,6 +1366,7 @@
           "evidence_57"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_06",
       "workflow_links": [
         {
@@ -1299,7 +1472,8 @@
           "evidence_id": "evidence_90",
           "observed_at": "2026-09-05T07:18:01Z",
           "captured_at": "2026-09-05T07:18:01Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -1309,7 +1483,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "search_service",
@@ -1319,7 +1494,52 @@
           "evidence_id": "evidence_57",
           "observed_at": "2026-09-10T08:45:00Z",
           "captured_at": "2026-09-10T08:45:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "display_name",
+            "email"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_006",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_90",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_006",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_001",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_57",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -1366,6 +1586,7 @@
           "evidence_58"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_07",
       "workflow_links": [
         {
@@ -1445,7 +1666,8 @@
           "evidence_id": "evidence_90",
           "observed_at": "2026-09-05T07:18:01Z",
           "captured_at": "2026-09-05T07:18:01Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -1455,7 +1677,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "support_platform",
@@ -1465,16 +1688,81 @@
           "evidence_id": "evidence_58",
           "observed_at": "2026-09-12T07:30:00Z",
           "captured_at": "2026-09-12T07:30:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_007",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_90",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_007",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_001",
+          "category": "SUPPORT_ATTACHMENT",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_58",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "unavailable_state"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_08": {
@@ -1506,6 +1794,7 @@
           "evidence_59"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_08",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -1563,16 +1852,57 @@
           "evidence_id": "evidence_59",
           "observed_at": "2026-09-14T15:40:00Z",
           "captured_at": "2026-09-14T15:40:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "owner_email"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "export_service",
+          "resource_id": "export_001",
+          "category": "USER_EXPORT",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_59",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_09": {
@@ -1609,6 +1939,7 @@
           "evidence_06"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_61",
       "workflow_links": [
         {
@@ -1675,7 +2006,8 @@
           "evidence_id": "evidence_93",
           "observed_at": "2026-09-16T08:37:39Z",
           "captured_at": "2026-09-16T08:37:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -1685,7 +2017,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "backup_service",
@@ -1695,7 +2028,51 @@
           "evidence_id": "evidence_93",
           "observed_at": "2026-09-16T08:37:39Z",
           "captured_at": "2026-09-16T08:37:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "customer_email"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_3960",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_93",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_3960",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "backup_service",
+          "resource_id": "backup_4978",
+          "category": "BACKUP_ARCHIVE",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_93",
+          "violation": true,
+          "remedy": "BLOCK_RESTORE",
+          "verify": "VERIFY_RESTORE_BLOCKED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -1703,11 +2080,34 @@
         "security_service/audit_record_4902"
       ],
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "unavailable_state"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_10": {
@@ -1735,6 +2135,7 @@
           "evidence_61"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_10",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -1749,16 +2150,55 @@
           "evidence_id": "evidence_61",
           "observed_at": "2026-09-17T22:00:05Z",
           "captured_at": "2026-09-17T22:00:19Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_002",
+          "category": "SECONDARY_IDENTIFIER",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_61",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_11": {
@@ -1779,7 +2219,8 @@
       },
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
-        "policy_condition_unconfirmed:shared_support_context"
+        "policy_condition_unconfirmed:shared_support_context",
+        "policy_or_state_unknown:security_service/audit_record_9394"
       ],
       "pending_artifacts": [],
       "ownership_links": {
@@ -1806,6 +2247,7 @@
           "evidence_03"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_32",
       "workflow_links": [
         {
@@ -1845,7 +2287,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "account_service",
@@ -1855,7 +2300,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "analytics_platform",
@@ -1865,7 +2311,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "analytics_platform",
@@ -1875,7 +2324,8 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "integration_service",
@@ -1885,7 +2335,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "search_service",
@@ -1895,7 +2348,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "security_service",
@@ -1905,7 +2361,8 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "support_platform",
@@ -1915,7 +2372,116 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4248",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4248",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_2034",
+          "category": "ANALYTICS_PROFILE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": true,
+          "remedy": "ANONYMIZE_RECORD",
+          "verify": "VERIFY_RECORD_ANONYMIZED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_9447",
+          "category": "ANALYTICS_PROFILE",
+          "state": "ANONYMIZED",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": false,
+          "remedy": "ANONYMIZE_RECORD",
+          "verify": "VERIFY_RECORD_ANONYMIZED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_9522",
+          "category": "DATA_FLOW",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": true,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_052",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_9394",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_864",
+          "category": "SUPPORT_MESSAGE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": true,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -1946,7 +2512,8 @@
       "uncertainty": [
         "artifact_semantics_deferred:evidence_27",
         "intent_disagreement",
-        "policy_condition_unconfirmed:retention_period"
+        "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_2945"
       ],
       "pending_artifacts": [
         "evidence_27"
@@ -1963,6 +2530,7 @@
           "evidence_01"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_12",
       "workflow_links": [
         {
@@ -1989,7 +2557,8 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:56:57Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -1999,7 +2568,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "analytics_platform",
@@ -2009,7 +2579,10 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:58:26Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "correlation_key"
+          ]
         },
         {
           "system_id": "security_service",
@@ -2019,7 +2592,62 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:55:40Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_9797",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_9797",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_9914",
+          "category": "SECONDARY_IDENTIFIER",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_2945",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -2037,6 +2665,12 @@
           "quote": "Please check that nothing tied to the old address was left behind"
         },
         "notes": "Intent disagreement resolved; no factual evidence required.",
+        "execution": {
+          "llm_investigator_ran": true,
+          "core_model_responses": 2,
+          "all_model_responses": 2,
+          "http_attempts": 0
+        },
         "accepted_facts": 0,
         "rejected_facts": [],
         "intent_accepted": true
@@ -2060,6 +2694,7 @@
       },
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_4816",
         "workflow_ownership_ambiguous"
       ],
       "pending_artifacts": [],
@@ -2078,6 +2713,7 @@
           "evidence_03"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_33",
       "workflow_links": [
         {
@@ -2122,7 +2758,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "account_service",
@@ -2132,7 +2771,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "search_service",
@@ -2142,7 +2782,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "security_service",
@@ -2152,7 +2795,8 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "support_platform",
@@ -2162,7 +2806,77 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_9335",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_9335",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_1308",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_4816",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_4218",
+          "category": "SUPPORT_ATTACHMENT",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -2192,6 +2906,7 @@
       },
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_987",
         "workflow_ownership_ambiguous"
       ],
       "pending_artifacts": [],
@@ -2207,6 +2922,7 @@
           "evidence_03"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_37",
       "workflow_links": [
         {
@@ -2256,7 +2972,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "account_service",
@@ -2266,7 +2985,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "backup_service",
@@ -2276,7 +2996,10 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "subject_reference"
+          ]
         },
         {
           "system_id": "security_service",
@@ -2286,7 +3009,62 @@
           "evidence_id": "evidence_03",
           "observed_at": "2026-10-01T12:00:00Z",
           "captured_at": "2026-10-01T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_3677",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_3677",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "backup_service",
+          "resource_id": "backup_3870",
+          "category": "BACKUP_ARCHIVE",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": true,
+          "remedy": "BLOCK_RESTORE",
+          "verify": "VERIFY_RESTORE_BLOCKED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_987",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_03",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -2315,7 +3093,8 @@
         "authorized": true
       },
       "uncertainty": [
-        "policy_condition_unconfirmed:retention_period"
+        "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_1596"
       ],
       "pending_artifacts": [],
       "ownership_links": {
@@ -2331,6 +3110,7 @@
           "evidence_01"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_15",
       "workflow_links": [
         {
@@ -2357,7 +3137,10 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:51:20Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "correlation_key"
+          ]
         },
         {
           "system_id": "account_service",
@@ -2367,7 +3150,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "integration_service",
@@ -2377,7 +3161,8 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:58:11Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "security_service",
@@ -2387,7 +3172,62 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:59:37Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4745",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4745",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_9846",
+          "category": "DATA_FLOW",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": true,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_1596",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -2417,6 +3257,7 @@
       },
       "uncertainty": [
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_9528",
         "workflow_ownership_ambiguous"
       ],
       "pending_artifacts": [],
@@ -2432,6 +3273,7 @@
           "evidence_05"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_53",
       "workflow_links": [
         {
@@ -2501,7 +3343,8 @@
           "evidence_id": "evidence_93",
           "observed_at": "2026-09-16T08:37:39Z",
           "captured_at": "2026-09-16T08:37:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -2511,7 +3354,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -2521,7 +3365,12 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "customer_data_read_replica"
+          "copy": "customer_data_read_replica",
+          "exposed_identifier_fields": [
+            "email",
+            "full_name",
+            "phone"
+          ]
         },
         {
           "system_id": "search_service",
@@ -2531,7 +3380,13 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "display_name",
+            "document.display_name",
+            "document.email",
+            "email"
+          ]
         },
         {
           "system_id": "search_service",
@@ -2541,7 +3396,13 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "customer_data_read_replica"
+          "copy": "customer_data_read_replica",
+          "exposed_identifier_fields": [
+            "display_name",
+            "document.display_name",
+            "document.email",
+            "email"
+          ]
         },
         {
           "system_id": "security_service",
@@ -2551,7 +3412,10 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "integrity_seal"
+          ]
         },
         {
           "system_id": "security_service",
@@ -2561,7 +3425,103 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "customer_data_read_replica"
+          "copy": "customer_data_read_replica",
+          "exposed_identifier_fields": [
+            "integrity_seal"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_994",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_93",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_994",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_994",
+          "category": "USER_PROFILE",
+          "state": "PRESENT",
+          "copy": "customer_data_read_replica",
+          "evidence_id": "evidence_05",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_1007",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_05",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_1007",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "customer_data_read_replica",
+          "evidence_id": "evidence_05",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_9528",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_05",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_9528",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "customer_data_read_replica",
+          "evidence_id": "evidence_05",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -2593,6 +3553,7 @@
         "artifact_semantics_deferred:evidence_27",
         "artifact_semantics_deferred:evidence_42",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_1797",
         "state_unavailable:identity_service/tombstone_17",
         "workflow_ownership_ambiguous"
       ],
@@ -2617,6 +3578,7 @@
           "evidence_01"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_17",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -2660,7 +3622,8 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:51:19Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -2670,7 +3633,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -2680,7 +3644,8 @@
           "evidence_id": "evidence_90",
           "observed_at": "2026-09-05T07:18:01Z",
           "captured_at": "2026-09-05T07:18:01Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -2690,7 +3655,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "backup_service",
@@ -2700,7 +3666,8 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:54:41Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "security_service",
@@ -2710,16 +3677,120 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:53:53Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4092",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4092",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_6523",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_90",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_6523",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "backup_service",
+          "resource_id": "backup_3245",
+          "category": "BACKUP_ARCHIVE",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": true,
+          "remedy": "BLOCK_RESTORE",
+          "verify": "VERIFY_RESTORE_BLOCKED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_1797",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "unavailable_state"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_18": {
@@ -2758,6 +3829,7 @@
           "evidence_94"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_50",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -2833,7 +3905,10 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T08:57:49Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email"
+          ]
         },
         {
           "system_id": "integration_service",
@@ -2843,7 +3918,10 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T09:05:11Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "customer_email"
+          ]
         },
         {
           "system_id": "search_service",
@@ -2853,7 +3931,10 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T10:23:12Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email"
+          ]
         },
         {
           "system_id": "support_platform",
@@ -2863,16 +3944,96 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T07:59:44Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "requester_email"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_037",
+          "category": "ANALYTICS_PROFILE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": true,
+          "remedy": "ANONYMIZE_RECORD",
+          "verify": "VERIFY_RECORD_ANONYMIZED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_4890",
+          "category": "DATA_FLOW",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": true,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_4013",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_5569",
+          "category": "SUPPORT_MESSAGE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": true,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_19": {
@@ -2895,6 +4056,7 @@
         "intent_disagreement",
         "policy_condition_unconfirmed:retention_period",
         "policy_condition_unconfirmed:shared_support_context",
+        "policy_or_state_unknown:security_service/audit_record_6793",
         "workflow_ownership_ambiguous"
       ],
       "pending_artifacts": [],
@@ -2913,6 +4075,7 @@
           "evidence_01"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_19",
       "workflow_links": [
         {
@@ -2975,7 +4138,8 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:56:47Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -2985,7 +4149,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "search_service",
@@ -2995,7 +4160,10 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:54:07Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "correlation_key"
+          ]
         },
         {
           "system_id": "security_service",
@@ -3005,7 +4173,8 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:54:34Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "support_platform",
@@ -3015,7 +4184,77 @@
           "evidence_id": "evidence_01",
           "observed_at": "2026-09-15T11:51:08Z",
           "captured_at": "2026-09-15T11:59:39Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "matched_value"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_9102",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_9102",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_6083",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_6793",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_9553",
+          "category": "SUPPORT_MESSAGE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_01",
+          "violation": true,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -3038,6 +4277,12 @@
           "quote": "Please remove my profile and clean my personal details"
         },
         "scope_review": true,
+        "execution": {
+          "llm_investigator_ran": true,
+          "core_model_responses": 4,
+          "all_model_responses": 4,
+          "http_attempts": 0
+        },
         "accepted_facts": 0,
         "rejected_facts": [],
         "intent_accepted": true
@@ -3072,6 +4317,7 @@
           "evidence_94"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_48",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -3130,7 +4376,10 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T09:52:54Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "customer_email"
+          ]
         },
         {
           "system_id": "search_service",
@@ -3140,16 +4389,70 @@
           "evidence_id": "evidence_94",
           "observed_at": "2026-09-26T07:57:13Z",
           "captured_at": "2026-09-26T10:38:56Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_1770",
+          "category": "DATA_FLOW",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": true,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_4262",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_94",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_21": {
@@ -3180,6 +4483,7 @@
           "evidence_92"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_21",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -3313,18 +4617,35 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:59:10Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_3737",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": "2034-09-30T23:59:59Z",
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
       "has_violation": false,
       "needs_investigation": true,
       "investigation_reasons": [
-        "intent_disagreement"
+        "intent_disagreement",
+        "missing_account_attribution"
       ],
       "investigation": {
         "status": "finished",
-        "tool_calls": 2,
+        "tool_calls": 5,
         "facts": [],
         "intent": {
           "authorized": true,
@@ -3336,6 +4657,23 @@
           "quote": "Could you verify that the profile is gone"
         },
         "scope_review": true,
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": true,
+          "core_model_responses": 4,
+          "all_model_responses": 4,
+          "http_attempts": 0
+        },
         "accepted_facts": 0,
         "rejected_facts": [],
         "intent_accepted": true
@@ -3360,6 +4698,7 @@
       "uncertainty": [
         "account_resource_unattributed",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_3482",
         "workflow_ownership_ambiguous"
       ],
       "pending_artifacts": [],
@@ -3374,6 +4713,7 @@
           "evidence_05"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_51",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -3415,7 +4755,13 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email",
+            "email_hash",
+            "phone",
+            "user_id"
+          ]
         },
         {
           "system_id": "analytics_platform",
@@ -3425,7 +4771,13 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "customer_data_read_replica"
+          "copy": "customer_data_read_replica",
+          "exposed_identifier_fields": [
+            "email",
+            "email_hash",
+            "phone",
+            "user_id"
+          ]
         },
         {
           "system_id": "search_service",
@@ -3435,7 +4787,13 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "display_name",
+            "document.display_name",
+            "document.email",
+            "email"
+          ]
         },
         {
           "system_id": "search_service",
@@ -3445,7 +4803,13 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "customer_data_read_replica"
+          "copy": "customer_data_read_replica",
+          "exposed_identifier_fields": [
+            "display_name",
+            "document.display_name",
+            "document.email",
+            "email"
+          ]
         },
         {
           "system_id": "security_service",
@@ -3455,7 +4819,10 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "integrity_seal"
+          ]
         },
         {
           "system_id": "security_service",
@@ -3465,16 +4832,122 @@
           "evidence_id": "evidence_05",
           "observed_at": "2026-09-21T10:00:00Z",
           "captured_at": "2026-09-21T10:00:00Z",
-          "copy": "customer_data_read_replica"
+          "copy": "customer_data_read_replica",
+          "exposed_identifier_fields": [
+            "integrity_seal"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_4440",
+          "category": "ANALYTICS_PROFILE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_05",
+          "violation": true,
+          "remedy": "ANONYMIZE_RECORD",
+          "verify": "VERIFY_RECORD_ANONYMIZED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_4440",
+          "category": "ANALYTICS_PROFILE",
+          "state": "PRESENT",
+          "copy": "customer_data_read_replica",
+          "evidence_id": "evidence_05",
+          "violation": true,
+          "remedy": "ANONYMIZE_RECORD",
+          "verify": "VERIFY_RECORD_ANONYMIZED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_8911",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_05",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_8911",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "customer_data_read_replica",
+          "evidence_id": "evidence_05",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_3482",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_05",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_3482",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "customer_data_read_replica",
+          "evidence_id": "evidence_05",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_23": {
@@ -3512,6 +4985,7 @@
           "evidence_02"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_23",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -3685,7 +5159,10 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:39:19Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "owner_email"
+          ]
         },
         {
           "system_id": "search_service",
@@ -3695,7 +5172,39 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:08:28Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "hits.documents[0].email",
+            "query"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "export_service",
+          "resource_id": "export_7364",
+          "category": "USER_EXPORT",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_898",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -3703,11 +5212,35 @@
         "security_service/audit_record_4128"
       ],
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution",
+        "unavailable_state"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_24": {
@@ -3748,6 +5281,7 @@
           "evidence_02"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_24",
       "workflow_links": [
         {
@@ -3813,7 +5347,11 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:41:33Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email",
+            "profile.email"
+          ]
         },
         {
           "system_id": "account_service",
@@ -3823,7 +5361,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "search_service",
@@ -3833,7 +5372,52 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:01:51Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "hits.documents[0].email",
+            "query"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_5334",
+          "category": "USER_PROFILE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_5334",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_5577",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -3841,11 +5425,34 @@
         "security_service/audit_record_7095"
       ],
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "unavailable_state"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_invalid_response",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 1,
+          "budget_tokens": 0,
+          "model_response_used": true,
+          "model_responses": 1,
+          "http_attempts": 0,
+          "cache_hits": 1
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 1,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_25": {
@@ -3876,6 +5483,7 @@
           "evidence_92"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_25",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -3985,24 +5593,58 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:07:33Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_451",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": "2031-12-31T23:59:59Z",
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
       "has_violation": false,
       "needs_investigation": true,
       "investigation_reasons": [
-        "intent_disagreement"
+        "intent_disagreement",
+        "missing_account_attribution"
       ],
       "investigation": {
         "status": "finished",
-        "tool_calls": 1,
+        "tool_calls": 4,
         "facts": [],
         "intent": {
           "authorized": true,
           "quote": "account and identifiable analytics"
         },
         "notes": "Intent disagreement resolved; no factual evidence required.",
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": true,
+          "core_model_responses": 2,
+          "all_model_responses": 2,
+          "http_attempts": 0
+        },
         "accepted_facts": 0,
         "rejected_facts": [],
         "intent_accepted": true
@@ -4055,6 +5697,7 @@
           "evidence_92"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_26",
       "workflow_links": [
         {
@@ -4153,7 +5796,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:01:48Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -4163,7 +5807,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "backup_service",
@@ -4173,7 +5818,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:58:35Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "integration_service",
@@ -4183,7 +5829,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:15:29Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "security_service",
@@ -4193,7 +5840,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:56:58Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "support_platform",
@@ -4203,7 +5851,88 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:00:05Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_5684",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_5684",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "backup_service",
+          "resource_id": "backup_3120",
+          "category": "BACKUP_ARCHIVE",
+          "state": "BLOCKED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "BLOCK_RESTORE",
+          "verify": "VERIFY_RESTORE_BLOCKED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_6244",
+          "category": "DATA_FLOW",
+          "state": "DISABLED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_5416",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": "2032-06-30T23:59:59Z",
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_4715",
+          "category": "SUPPORT_MESSAGE",
+          "state": "REDACTED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
@@ -4221,6 +5950,12 @@
           "quote": "Please check the latest state and confirm that the profile is gone"
         },
         "notes": "Intent disagreement resolved; no factual evidence required.",
+        "execution": {
+          "llm_investigator_ran": true,
+          "core_model_responses": 2,
+          "all_model_responses": 2,
+          "http_attempts": 0
+        },
         "accepted_facts": 0,
         "rejected_facts": [],
         "intent_accepted": true
@@ -4273,6 +6008,7 @@
           "evidence_92"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_27",
       "workflow_links": [
         {
@@ -4375,7 +6111,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:59:48Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -4385,7 +6122,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "backup_service",
@@ -4395,7 +6133,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:39:37Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "integration_service",
@@ -4405,7 +6144,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T08:48:09Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "security_service",
@@ -4415,7 +6155,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:31:23Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "support_platform",
@@ -4425,7 +6166,88 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:48:30Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_3866",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_3866",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "backup_service",
+          "resource_id": "backup_5970",
+          "category": "BACKUP_ARCHIVE",
+          "state": "BLOCKED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "BLOCK_RESTORE",
+          "verify": "VERIFY_RESTORE_BLOCKED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_2295",
+          "category": "DATA_FLOW",
+          "state": "DISABLED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_3830",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": "2034-09-30T23:59:59Z",
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_4707",
+          "category": "SUPPORT_MESSAGE",
+          "state": "REDACTED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
@@ -4448,6 +6270,12 @@
           "quote": "audit the deletion as it stood"
         },
         "scope_review": true,
+        "execution": {
+          "llm_investigator_ran": true,
+          "core_model_responses": 4,
+          "all_model_responses": 4,
+          "http_attempts": 0
+        },
         "accepted_facts": 0,
         "rejected_facts": [],
         "intent_accepted": true
@@ -4494,6 +6322,7 @@
           "evidence_92"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_28",
       "workflow_links": [
         {
@@ -4665,7 +6494,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:04:41Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "integration_service",
@@ -4675,7 +6505,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:35:32Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "security_service",
@@ -4685,7 +6516,8 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:52:37Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "support_platform",
@@ -4695,18 +6527,74 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:51:49Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "backup_service",
+          "resource_id": "backup_838",
+          "category": "BACKUP_ARCHIVE",
+          "state": "BLOCKED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "BLOCK_RESTORE",
+          "verify": "VERIFY_RESTORE_BLOCKED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_2337",
+          "category": "DATA_FLOW",
+          "state": "DISABLED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_9265",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_2351",
+          "category": "SUPPORT_MESSAGE",
+          "state": "REDACTED",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": false,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
       "has_violation": false,
       "needs_investigation": true,
       "investigation_reasons": [
-        "intent_disagreement"
+        "intent_disagreement",
+        "missing_account_attribution"
       ],
       "investigation": {
         "status": "finished",
-        "tool_calls": 2,
+        "tool_calls": 5,
         "facts": [],
         "intent": {
           "authorized": true,
@@ -4718,6 +6606,23 @@
           "quote": "verify that my account was deleted"
         },
         "scope_review": true,
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": true,
+          "core_model_responses": 4,
+          "all_model_responses": 4,
+          "http_attempts": 0
+        },
         "accepted_facts": 0,
         "rejected_facts": [],
         "intent_accepted": true
@@ -4770,6 +6675,7 @@
           "evidence_92"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_29",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -4907,7 +6813,10 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T11:38:32Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email"
+          ]
         },
         {
           "system_id": "integration_service",
@@ -4917,7 +6826,10 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T08:56:38Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "customer_email"
+          ]
         },
         {
           "system_id": "search_service",
@@ -4927,7 +6839,11 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:14:18Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "hits.documents[0].email",
+            "query"
+          ]
         },
         {
           "system_id": "support_platform",
@@ -4937,7 +6853,64 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:48:45Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "requester_email"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_5208",
+          "category": "ANALYTICS_PROFILE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "ANONYMIZE_RECORD",
+          "verify": "VERIFY_RECORD_ANONYMIZED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_3827",
+          "category": "DATA_FLOW",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_1993",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_5281",
+          "category": "SUPPORT_MESSAGE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -4945,11 +6918,35 @@
         "security_service/audit_record_3954"
       ],
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution",
+        "unavailable_state"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_30": {
@@ -4998,6 +6995,7 @@
           "evidence_92"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_30",
       "workflow_links": [
         {
@@ -5041,7 +7039,8 @@
           "evidence_id": "evidence_90",
           "observed_at": "2026-09-05T07:18:01Z",
           "captured_at": "2026-09-05T07:18:01Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "account_service",
@@ -5051,7 +7050,8 @@
           "evidence_id": "evidence_54",
           "observed_at": "2026-09-02T23:00:00Z",
           "captured_at": "2026-09-02T23:00:00Z",
-          "copy": "customer_profiles_failover_replica"
+          "copy": "customer_profiles_failover_replica",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "analytics_platform",
@@ -5061,7 +7061,10 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T10:36:41Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email"
+          ]
         },
         {
           "system_id": "integration_service",
@@ -5071,7 +7074,10 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:38:44Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "customer_email"
+          ]
         },
         {
           "system_id": "search_service",
@@ -5081,7 +7087,11 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T11:43:39Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "hits.documents[0].email",
+            "query"
+          ]
         },
         {
           "system_id": "support_platform",
@@ -5091,7 +7101,90 @@
           "evidence_id": "evidence_92",
           "observed_at": "2026-09-15T09:03:40Z",
           "captured_at": "2026-09-15T11:44:55Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "requester_email"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4163",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "service",
+          "evidence_id": "evidence_90",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "account_service",
+          "resource_id": "account_4163",
+          "category": "USER_PROFILE",
+          "state": "ABSENT",
+          "copy": "customer_profiles_failover_replica",
+          "evidence_id": "evidence_54",
+          "violation": false,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "analytics_platform",
+          "resource_id": "analytics_3697",
+          "category": "ANALYTICS_PROFILE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "ANONYMIZE_RECORD",
+          "verify": "VERIFY_RECORD_ANONYMIZED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "integration_service",
+          "resource_id": "data_flow_8524",
+          "category": "DATA_FLOW",
+          "state": "ACTIVE",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DISABLE_DATA_FLOW",
+          "verify": "VERIFY_DATA_FLOW_DISABLED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "search_service",
+          "resource_id": "search_9359",
+          "category": "SEARCH_INDEX_ENTRY",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "DELETE_RECORD",
+          "verify": "VERIFY_RECORD_ABSENT",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "support_platform",
+          "resource_id": "support_6477",
+          "category": "SUPPORT_MESSAGE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_92",
+          "violation": true,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
@@ -5099,11 +7192,34 @@
         "security_service/audit_record_1707"
       ],
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "unavailable_state"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_31": {
@@ -5125,6 +7241,7 @@
       "uncertainty": [
         "account_resource_unattributed",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_6909",
         "workflow_ownership_ambiguous"
       ],
       "pending_artifacts": [],
@@ -5137,6 +7254,7 @@
           "evidence_51"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_541",
       "workflow_links": [
         {
@@ -5212,7 +7330,8 @@
           "evidence_id": "evidence_51",
           "observed_at": "2026-09-15T12:00:00Z",
           "captured_at": "2026-09-15T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": []
         },
         {
           "system_id": "security_service",
@@ -5222,16 +7341,70 @@
           "evidence_id": "evidence_51",
           "observed_at": "2026-09-15T12:00:00Z",
           "captured_at": "2026-09-15T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "integrity_seal"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "identity_service",
+          "resource_id": "tombstone_440",
+          "category": "ACCOUNT_TOMBSTONE",
+          "state": "REDACTED",
+          "copy": "service",
+          "evidence_id": "evidence_51",
+          "violation": false,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_6909",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_51",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "no_observed_violation_with_verification",
       "has_violation": false,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     },
     "case_32": {
@@ -5253,6 +7426,7 @@
       "uncertainty": [
         "account_resource_unattributed",
         "policy_condition_unconfirmed:retention_period",
+        "policy_or_state_unknown:security_service/audit_record_7068",
         "workflow_ownership_ambiguous"
       ],
       "pending_artifacts": [],
@@ -5264,6 +7438,7 @@
           "evidence_51"
         ]
       },
+      "authorization_resolved": true,
       "user_id": "user_542",
       "workflow_links": [],
       "workflow_new_resources": [],
@@ -5348,7 +7523,13 @@
           "evidence_id": "evidence_51",
           "observed_at": "2026-09-15T12:00:00Z",
           "captured_at": "2026-09-15T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "email",
+            "email_hash",
+            "name",
+            "phone"
+          ]
         },
         {
           "system_id": "security_service",
@@ -5358,16 +7539,70 @@
           "evidence_id": "evidence_51",
           "observed_at": "2026-09-15T12:00:00Z",
           "captured_at": "2026-09-15T12:00:00Z",
-          "copy": "service"
+          "copy": "service",
+          "exposed_identifier_fields": [
+            "integrity_seal"
+          ]
+        }
+      ],
+      "policy_assessments": [
+        {
+          "system_id": "identity_service",
+          "resource_id": "tombstone_9178",
+          "category": "ACCOUNT_TOMBSTONE",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_51",
+          "violation": true,
+          "remedy": "REDACT_RECORD",
+          "verify": "VERIFY_RECORD_REDACTED",
+          "retention_until": null,
+          "legal_hold_active": null
+        },
+        {
+          "system_id": "security_service",
+          "resource_id": "audit_record_7068",
+          "category": "SECURITY_AUDIT_LOG",
+          "state": "PRESENT",
+          "copy": "service",
+          "evidence_id": "evidence_51",
+          "violation": null,
+          "remedy": null,
+          "verify": "VERIFY_RECORD_PRESENT",
+          "retention_until": null,
+          "legal_hold_active": null
         }
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": false,
-      "investigation_reasons": [],
+      "needs_investigation": true,
+      "investigation_reasons": [
+        "missing_account_attribution"
+      ],
       "investigation": {
-        "status": "not_needed",
-        "tool_calls": 0
+        "status": "alias_only",
+        "tool_calls": 3,
+        "facts": [],
+        "alias_search": {
+          "status": "alias_search_no_new_candidate",
+          "tool_calls": 3,
+          "queries": 3,
+          "candidate_passages": 0,
+          "budget_tokens": 0,
+          "model_response_used": false,
+          "model_responses": 0,
+          "http_attempts": 0,
+          "cache_hits": 0
+        },
+        "execution": {
+          "llm_investigator_ran": false,
+          "core_model_responses": 0,
+          "all_model_responses": 0,
+          "http_attempts": 0
+        },
+        "accepted_facts": 0,
+        "rejected_facts": [],
+        "intent_accepted": false
       }
     }
   }

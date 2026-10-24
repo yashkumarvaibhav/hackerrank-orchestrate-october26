@@ -138,6 +138,20 @@ class EvidenceIndex:
     def ingest_candidate(self, fact, row, text, location, cutoff=None, aliases=None, mode='strict'):
         from .semantic import validated_fact
         valid, reason = validated_fact(fact, text, row, self.identity, cutoff, aliases, mode, getattr(self,'known_resources',None))
+        if (not valid and row.get('file_path','').lower().endswith('.png')
+                and reason in {'resource_not_grounded','image_subject_resource_not_paired','no_identifiers'}
+                and hasattr(self,'config')):
+            # A second OCR layout is independent corroboration from the same pixels,
+            # not permission to combine a resource in one pass with a subject in another.
+            try:
+                alternate = self._extract_text(evidence_path(self.config.dataset,row['file_path']),psm=6)
+                alternate_valid, alternate_reason = validated_fact(fact,alternate,row,self.identity,cutoff,aliases,mode,
+                                                                   getattr(self,'known_resources',None))
+                if alternate_valid:
+                    valid, reason = alternate_valid, None
+                    valid['data']['grounding']['ocr_mode'] = 'psm6'
+            except (OSError, subprocess.SubprocessError):
+                pass  # Preserve the primary rejection if optional local OCR fails.
         if not valid:
             return False, reason
         if valid['kind']=='context':
@@ -198,12 +212,17 @@ class EvidenceIndex:
         elif isinstance(value,list):
             for i,child in enumerate(value):self._direct_reference_links(child,row,location+'/'+str(i))
 
-    def _extract_text(self, path):
+    def _extract_text(self, path, psm=None):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        target = self.config.cache_dir / "extracted" / (digest + ".txt")
+        if psm is not None and (path.suffix != ".png" or psm != 6):
+            raise ValueError("Only PNG psm6 is supported as secondary OCR")
+        suffix = ".psm6.txt" if psm == 6 else ".txt"
+        target = self.config.cache_dir / "extracted" / (digest + suffix)
         if target.exists():
             return target.read_text()
         command = ["pdftotext", "-layout", str(path), "-"] if path.suffix == ".pdf" else ["tesseract", str(path), "stdout"]
+        if psm is not None:
+            command += ["--psm", str(psm)]
         run = subprocess.run(command, check=True, capture_output=True, text=True, timeout=90)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(run.stdout, encoding="utf8")
