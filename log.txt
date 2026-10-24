@@ -179,3 +179,74 @@ branch=main
 repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 parent_agent=none
+
+## [2026-10-24T17:15:58.136345+00:00] SESSION START
+
+tool=Codex Desktop
+model=gpt-6.1-sol
+Repo Root: /home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+Branch: main
+Worktree: /home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+Parent Agent: none
+Language: py
+Time Remaining: not configured
+
+## [2026-10-24T17:26:28.696046+00:00] LangGraph A/B experiment isolated from main
+
+User Prompt (verbatim, secrets redacted):
+Read README.md and code/evaluation/evaluation_report.md first to get the current state; main is clean at commit 0939eac.
+I want an A/B experiment: does LangGraph improve our orchestration? Do it without touching main:
+1. git worktree add ../ghost-langgraph -b exp/langgraph, copy .cache into it (copy, not symlink), and make a .venv at the worktree root with langgraph pinned in code/requirements.txt.
+2. Wrap our existing pipeline in a thin LangGraph StateGraph: nodes call our current stage functions (intent, identity, evidence, state, policy, plan, validate), with a conditional edge to the investigator. Keep providers.py, the cache and our investigator loop as they are; no LangChain model wrappers.
+3. Guards, all must pass: running without API keys (cache-only), output.csv is byte-identical to main's, sample metrics are identical, all tests pass, and zero new HTTP calls.
+4. Generate the graph as a mermaid diagram for the README.
+Keep logging to the main checkout's log.txt, not a copy in the worktree. Don't merge. Report the guard results, lines changed, dependencies added, and runtime vs main, then give me your honest recommendation: merge or drop.
+
+Agent Response Summary:
+Created the requested worktree and independent cache copy, installed a root virtual environment with LangGraph 1.2.17 pinned, extracted shared pipeline stages and added a thin StateGraph with conditional investigation. All guards passed: fifteen 518-case replays were byte-identical, strict/relaxed sample scoring matched, baseline 69 and experiment 74 tests passed, and guarded runs plus the cache-only CLI attempted zero HTTP/DNS/socket connections or new provider calls without credentials. Median benchmark time was 20.634 seconds for original main and 21.791 seconds for LangGraph, a 5.61 percent slowdown; the recommendation is to drop for now because the wrapper adds dependencies without an observed capability or accuracy gain. Committed only exp/langgraph as cd89990 with 628 insertions and 15 deletions across 11 files; main remains at 0939eac and no merge was performed.
+
+Actions:
+* Read README.md, code/evaluation/evaluation_report.md and AGENTS.md; verified harness/model from runtime session metadata.
+* Ran git worktree add ../ghost-langgraph -b exp/langgraph, copied .cache using shutil.copytree without symlinks, and created .venv.
+* Edited experiment README, shared stage methods, CLI/config, graph wrapper, pinned dependency files, tests and guarded A/B harness/report.
+* Replayed original main, shared Python runner and graph five times each; compared exact output bytes and all sample scoring fields; ran tests under a network guard.
+* Ran the documented cache-only CLI without provider keys or .env, confirmed live cache replay without fallback, and preserved historical evaluation reports.
+* Generated README Mermaid locally from the compiled graph; committed experiment cd89990; kept all new conversation logging in the original checkout.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=exp/langgraph
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/ghost-langgraph
+parent_agent=none
+
+## [2026-10-24T18:08:11.313409+00:00] Retain Python stages, add knowledge and empty-evidence rule
+
+User Prompt (verbatim, secrets redacted):
+A/B verdict: drop LangGraph (no accuracy change, 37 extra deps, slower), but keep what it taught us. On main, in this order, committing after each step:
+1. Bring over only the plain-Python stage runner from exp/langgraph: the stage_* split in engine.py and the routing/replan tests that don't need langgraph. Add a hand-written mermaid diagram of the stages and the two routing rules to the README, and copy langgraph_ab_report.md into code/docs/. No langgraph dependency on main. Guard: output.csv byte-identical and all tests pass. Then remove the ghost-langgraph worktree folder but keep the exp/langgraph branch.
+2. Add a small OKF-style knowledge bundle in code/knowledge/: one Markdown file per policy concept (each deletion rule, account tombstones, retention/legal hold, restore risk, step ordering) with YAML frontmatter (type, sources) and an index.md, exposed to the investigator through a read-only knowledge tool. deletion_rules.csv stays the source of truth: add a test that fails if the bundle disagrees with it.
+3. Follow the official samples on empty-evidence cases: case_02 and case_04 are COMPLETE in sample_output.csv, but we output INCOMPLETE with no steps because nothing verifiable was found. When there's no violation and nothing to verify, output COMPLETE with [] instead (3 rows on the 518).
+4. Write code/docs/decisions.md: one short entry per major decision so far (status rule, relaxed attribution, workflow-window attribution, provider roles and fallbacks, media validation, no vector RAG, LangGraph A/B, OKF, empty-evidence rule), each with the alternatives considered and the measured numbers.
+Re-run live after steps 2-3, then show before/after metrics and the 518 diff, and update the eval report.
+
+
+Agent Response Summary:
+Completed the requested changes sequentially on main: plain Python stages and archived A/B report (b056c6b), source-linked read-only knowledge (e963b1f), and general empty-evidence completion (0254408), followed by the decision/evaluation record in this commit. Step 1 preserved all 518 output bytes and passed 73 tests; the experiment worktree folder was removed while exp/langgraph remains, with no LangGraph dependency added to main. The knowledge bundle has 20 Markdown files and exact CSV agreement checks; its live rerun changed no predictions, and three new successful Cerebras calls used 2,929 tokens without a live knowledge-tool retrieval. After the empty-evidence rule, strict and relaxed sample status accuracy rose from 93.75 to 100 percent, other metrics stayed unchanged, and exactly two full-dataset rows (case_61 and case_63), not the anticipated three, changed status while keeping empty steps. All 81 tests pass, final cache-only replay matches live output with zero network attempts, and nine decision entries plus self-contained before/after metrics, the 518-row diff and refreshed evaluation/usage reports document the remaining missing checks and coverage limitations.
+
+Actions:
+* Retained only engine.py stage methods and four Python routing/replan tests; added a hand-written Mermaid diagram and copied the archived A/B report into code/docs/.
+* Verified byte-identical cache-only output, committed step 1, then removed ../ghost-langgraph while retaining exp/langgraph.
+* Added code/knowledge/, audit/knowledge.py, read_knowledge and four consistency/read-only tests; ran python3 code/main.py --live and python3 code/evaluation/main.py --live; committed step 2.
+* Changed planner, serializer, diagnostics and contract documentation for empty-evidence COMPLETE with []; added general regression tests, reran live full/sample evaluation and committed step 3.
+* Added code/docs/decisions.md, reproducible workflow ablation and baseline comparison reporting; refreshed the required evaluation report and usage report.
+* Ran 81 tests, a final no-credentials/no-network full replay, exact 518-row comparison, report validation and Git diff checks; kept provider transport, investigator loop, role settings and dataset unchanged.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none

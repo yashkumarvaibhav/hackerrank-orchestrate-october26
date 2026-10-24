@@ -88,7 +88,7 @@ def main():
             lines += [f"- {mode.capitalize()}: **{full['uncertain_cases']}/{full['requests']}** routed to investigation; "
                 f"{full.get('cases_with_diagnostics', 'unavailable')} retain diagnostics; "
                 f"{full.get('incomplete_without_findings', 'unavailable')} INCOMPLETE rows without findings, "
-                f"{full.get('no_verification_cases', 'unavailable')} covered by the no-verification guard. "
+                f"{full.get('no_verification_cases', 'unavailable')} have no available verification under the explicit empty-evidence status convention. "
                 "Reasons: " + "; ".join(f"{k}: {v}" for k, v in full.get("investigation_reason_counts", {}).items()) + "."]
     lines += ["", "Reducing the queue is not equivalent to resolving all missing evidence. Workflow ambiguity and missing participant records stay diagnostic. "
         "Groq remains stubbed, so live calls and tokens are zero. The compact case prompt excludes full workflow/observation dumps. "
@@ -105,8 +105,8 @@ def main():
         "Typed resource IDs absent from all eligible subject links cannot be recovered safely by guessing. "
         "Detailed source selection and historical snapshots can differ from the public canonical citation. "
         "PDF/screenshot semantic extraction and uncertain-case tool investigation remain deferred to the requested Groq stubs; local text/OCR extraction is cached.", "",
-        "Status now follows observed violations, with a no-verification guard; missing proof remains a diagnostic rather than a violation. "
-        "Cases with no available verification can still be INCOMPLETE without findings, explicitly marked status_basis=no_verification_available. "
+        "Status follows observed violations; missing proof remains a diagnostic rather than a violation. "
+        "Applicable cases with no observed violation and no available verification are COMPLETE with [], explicitly marked status_basis=no_observed_violation_no_verification. "
         "Workflow timing is an inference and remains ambiguous where independent evidence cannot resolve owners. "
         "Public samples have no NOT_APPLICABLE labels; intent coverage is separately tested with synthetic negative and multilingual requests.", "",
         "Structured business-category labels are used as the provisional policy condition when shared-context/retention details are absent; "
@@ -138,6 +138,8 @@ def main():
     (directory / "evaluation_report.md").write_text("\n".join(lines))
     from evaluation.accuracy_report import write_report as write_accuracy_report
     if config.live: write_accuracy_report(config,reports)
+    from evaluation.evolution_report import write_report as write_evolution_report
+    if config.live: write_evolution_report(config, reports)
     if not all(x["passed"] for x in custom):
         raise SystemExit("Custom scenario failure")
 

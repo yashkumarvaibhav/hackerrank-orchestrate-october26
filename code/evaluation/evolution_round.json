@@ -1,0 +1,78 @@
+{
+  "baseline_commit": "0939eac",
+  "cases": 518,
+  "changed_rows": 2,
+  "unchanged_rows": 516,
+  "changes": [
+    {
+      "case_id": "case_61",
+      "before_status": "INCOMPLETE",
+      "after_status": "COMPLETE",
+      "before_steps": [],
+      "after_steps": []
+    },
+    {
+      "case_id": "case_63",
+      "before_status": "INCOMPLETE",
+      "after_status": "COMPLETE",
+      "before_steps": [],
+      "after_steps": []
+    }
+  ],
+  "before_mix": {
+    "COMPLETE": 155,
+    "INCOMPLETE": 353,
+    "NOT_APPLICABLE": 10
+  },
+  "after_mix": {
+    "COMPLETE": 157,
+    "INCOMPLETE": 351,
+    "NOT_APPLICABLE": 10
+  },
+  "metrics": {
+    "strict": {
+      "status_accuracy": {
+        "before": 0.9375,
+        "after": 1.0
+      },
+      "step_accuracy": {
+        "before": 0.6153846153846154,
+        "after": 0.6153846153846154
+      },
+      "field_accuracy": {
+        "before": 0.7194139194139194,
+        "after": 0.7194139194139194
+      },
+      "sequence_accuracy": {
+        "before": 0.3125,
+        "after": 0.3125
+      },
+      "unordered_step_f1": {
+        "before": 0.907563025210084,
+        "after": 0.907563025210084
+      }
+    },
+    "relaxed": {
+      "status_accuracy": {
+        "before": 0.9375,
+        "after": 1.0
+      },
+      "step_accuracy": {
+        "before": 0.6871794871794872,
+        "after": 0.6871794871794872
+      },
+      "field_accuracy": {
+        "before": 0.778021978021978,
+        "after": 0.778021978021978
+      },
+      "sequence_accuracy": {
+        "before": 0.40625,
+        "after": 0.40625
+      },
+      "unordered_step_f1": {
+        "before": 0.9315068493150684,
+        "after": 0.9315068493150684
+      }
+    }
+  }
+}

@@ -22,6 +22,10 @@ needed and this is the first pass. The existing investigator can accept grounded
 facts or a quoted intent correction and re-run the stages once with
 `_investigated=True`; that pass cannot re-enter the investigator.
 
+The [decision record](code/docs/decisions.md) lists alternatives and measured results.
+The [retained-change evaluation](code/evaluation/evolution_report.md) compares all
+518 predictions and both sample modes against `0939eac`.
+
 The [archived LangGraph A/B report](code/docs/langgraph_ab_report.md) records why
 we retained the plain Python stage split and dropped the graph dependency.
 
