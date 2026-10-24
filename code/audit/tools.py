@@ -14,6 +14,7 @@ class AuditTools:
             ("list_resources", "List resources attributed to this subject", {}),
             ("get_resource", "Read eligible observations for a subject resource", {"system_id": {"type": "string"}, "resource_id": {"type": "string"}}),
             ("search_evidence", "Search participant evidence; later passages are ownership-only", {"query": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 20}}),
+            ("read_knowledge", "Read a source-linked policy concept by topic ID (index lists topics). Interpretation only, never case evidence; get_policy reads the authoritative CSV rule.", {"topic": {"type": "string"}}),
             ("get_policy", "Read the supplied category rule", {"category": {"type": "string"}}),
         ]
         return [{"type": "function", "function": {"name": name, "description": description,
@@ -41,6 +42,12 @@ class AuditTools:
             return {"user_id": user, "aliases": sorted(aliases), "issues": issues}
         if name == "list_resources":
             return {"resources": [{"system_id": k[0], "resource_id": k[1]} for k in sorted(self.keys)][:100]}
+        if name == "read_knowledge":
+            from .knowledge import KnowledgeBundle
+            if not hasattr(self, "_knowledge"):
+                self._knowledge = KnowledgeBundle(self.engine.config.root / "code/knowledge",
+                                                  self.engine.inputs["deletion_rules"])
+            return self._knowledge.read(arguments["topic"])
         if name == "get_policy":
             return self.engine.policy.rules.get(arguments["category"], {"error": "Unknown category"})
         if name == "get_resource":

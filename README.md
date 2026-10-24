@@ -45,6 +45,18 @@ python3 code/main.py --cache-only
 
 The evaluator scores the 32 public requests in both attribution modes, writes the required evaluation/usage reports, and creates `code/evaluation/accuracy_report.md` with per-file media acceptance, the diff of all 518 predictions against local baseline commit `d89eee4`, and the remaining coverage limitations. Expected public steps and baseline predictions are read by evaluation code only, after engine initialization; prediction modules cannot load them.
 
+## Source-linked policy knowledge
+
+`code/knowledge/index.md` links 15 policy-rule notes and four cross-cutting concepts.
+Each Markdown file has YAML frontmatter with a type and participant-source links.
+The read-only investigator tool `read_knowledge(topic)` reads allowlisted topics;
+`index` lists them. Rules returned alongside a note come from
+`dataset/deletion_rules.csv`, which remains authoritative. Rule snapshots and the
+index are checked against the CSV when the bundle loads and in tests. Notes are
+policy interpretation, never evidence of a person's data. JSON-valued YAML
+frontmatter keeps this bundle dependency-free. Intent-only reviews still use
+only the identity tool; they do not need policy retrieval.
+
 ## Provider roles and media
 
 Default role settings are in `code/llm_config.json`; `--llm-config PATH` selects another configuration. Each role has an ordered provider/model list:
