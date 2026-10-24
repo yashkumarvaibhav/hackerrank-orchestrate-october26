@@ -345,6 +345,7 @@ class OrchestrationTests(unittest.TestCase):
             fact={'evidence_id':'fixture_source','kind':'observation','resource_id':'account_900001',
                 'category':'USER_PROFILE','state':'PRESENT','identifiers':[case['email']],'visible_text_span':text}
             fake=SimpleNamespace(prepare_intents=lambda cases:None,
+                review_plan=lambda *args:{'flags':[], 'handoff':[], 'status':'abstained'},
                 classify_intent=lambda text:{'authorized':True,'disagreement':True},
                 investigate=lambda *args:{'facts':[fact],'tool_calls':1,'status':'finished'})
             with patch('audit.engine.load_inputs',return_value=inputs),patch('audit.live.LiveLLM',return_value=fake):

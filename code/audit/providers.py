@@ -23,6 +23,7 @@ DEFAULT_ROLES = {
     'intent': ['mistral:ministral-14b-latest', 'groq:openai/gpt-oss-20b'],
     'comparison': ['groq:openai/gpt-oss-20b', 'cerebras:gpt-oss-120b'],
     'investigator': ['cerebras:gpt-oss-120b', 'groq:openai/gpt-oss-120b'],
+    'reviewer': ['mistral:ministral-14b-latest', 'cerebras:gpt-oss-120b'],
 }
 # USD per million tokens; configuration may override these dated estimates.
 RATES = {'gemini:gemini-3.8-flash': [0.75, 3.75], 'mistral:ministral-14b-latest': [0.2, 0.2],
@@ -124,20 +125,30 @@ class ProviderClient:
             f.write(json.dumps(entry, sort_keys=True) + '\n')
         self.events.append(entry)
 
-    def reserve(self, amount):
+    def reserve(self, amount, limits=()):
+        scopes = self.budget.setdefault('scopes', {})
+        for name, cap in limits:
+            if scopes.get(name, 0) + amount > cap:
+                raise BudgetExceeded(f'{name}: hard token cap {cap} reached before next attempt')
         if self.budget['charged'] + amount > self.config.token_cap:
             self.budget.setdefault('stops',[]).append({'cap':self.config.token_cap,'charged':self.budget['charged'],
                 'requested_reservation':amount,'time':datetime.now(timezone.utc).isoformat()})
             atomic_json(self.state_path,self.budget)
             raise BudgetExceeded(f'Token cap {self.config.token_cap} reached; resume run {self.config.run_id} with a larger explicit cap')
         self.budget['charged'] += amount
+        for name, _ in limits:
+            scopes[name] = scopes.get(name, 0) + amount
         atomic_json(self.state_path, self.budget)
 
-    def settle(self, reservation, actual):
+    def settle(self, reservation, actual, limits=()):
         self.budget['charged'] += actual - reservation
+        for name, _ in limits:
+            self.budget['scopes'][name] += actual - reservation
         atomic_json(self.state_path, self.budget)
         if self.budget['charged'] > self.config.token_cap:
             raise BudgetExceeded('Provider reported more tokens than reserved; stopped immediately')
+        if any(self.budget['scopes'][name] > cap for name, cap in limits):
+            raise BudgetExceeded('Provider exceeded scoped reservation; stopped immediately')
 
     def throttle(self, provider, amount):
         if amount > self.tpm[provider]:
@@ -167,7 +178,7 @@ class ProviderClient:
             total += len(json.dumps(msg.get('tool_calls', []), ensure_ascii=False).encode()) + 32
         return total
 
-    def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None):
+    def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None, token_limits=()):
         last = None
         prepared = []
         for target in self.roles[role]:
@@ -231,7 +242,7 @@ class ProviderClient:
             # Text reservation also keeps Groq below the user-supplied 8K TPM.
             for attempt in range(self.retries + 1):
                 self.throttle(provider, estimate)
-                self.reserve(estimate)
+                self.reserve(estimate, token_limits)
                 start = time.monotonic()
                 attempt_id = uuid.uuid4().hex
                 self.event(provider=provider,model=model,role=role,cache_key=key,cache_hit=False,status='started',
@@ -323,7 +334,7 @@ class ProviderClient:
                     if self.windows.get(provider):
                         self.windows[provider][-1][1] = inp+out
                         atomic_json(self.rate_path,self.windows)
-                    self.settle(estimate, inp+out)
+                    self.settle(estimate, inp+out, token_limits)
                 return result
         raise last or ProviderError(f'{role}: all providers unavailable')
 

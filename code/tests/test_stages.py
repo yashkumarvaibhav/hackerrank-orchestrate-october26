@@ -26,6 +26,7 @@ class StageRoutingTests(unittest.TestCase):
             engine.calls.append('plan')
             s['decision']=Decision('fixture_1','INCOMPLETE',[],s['diagnostics'])
         engine.stage_plan=plan
+        engine.stage_plan_reviewer=lambda s: engine.calls.append('plan_reviewer')
         engine.stage_validate=lambda s: engine.calls.append('validate')
         engine.stage_investigator=lambda s: engine.calls.append('investigator')
         return engine
@@ -39,7 +40,7 @@ class StageRoutingTests(unittest.TestCase):
         for needed in (False,True):
             engine=self.engine(investigate=needed)
             engine.audit({})
-            self.assertEqual(engine.calls,['intent','identity','evidence','state','policy','plan','validate']+
+            self.assertEqual(engine.calls,['intent','identity','evidence','state','policy','plan','plan_reviewer','validate']+
                              (['investigator'] if needed else []))
 
     def test_replanned_case_never_reenters_investigator(self):

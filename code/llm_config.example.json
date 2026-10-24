@@ -16,6 +16,10 @@
     "investigator": [
       "cerebras:gpt-oss-120b",
       "groq:openai/gpt-oss-120b"
+    ],
+    "reviewer": [
+      "mistral:ministral-14b-latest",
+      "cerebras:gpt-oss-120b"
     ]
   },
   "tokens_per_minute": {

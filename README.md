@@ -9,18 +9,27 @@ caching and the bounded investigator remain behind the same interfaces.
 flowchart TD
     intent -->|Applicable or unresolved| identity
     intent -->|Resolved non-deletion| validate
-    identity --> evidence --> state --> policy --> plan --> validate
+    identity --> evidence --> state --> policy --> plan --> plan_reviewer --> validate
     validate -->|Needs investigation and first pass| investigator
     validate -->|Otherwise| result[Return decision]
-    investigator --> result
+    plan_reviewer -->|Evidence-linked flags: explicit handoff| investigator
+    investigator -->|Validated facts, one code replan| replan[State → policy → plan → validate]
+    replan --> result
 ```
 
-There are two routing rules. Intent skips identity, evidence and planning only
-when non-deletion is resolved without an unresolved disagreement, or after
-investigation. Validation enters the investigator only when investigation is
-needed and this is the first pass. The existing investigator can accept grounded
-facts or a quoted intent correction and re-run the stages once with
-`_investigated=True`; that pass cannot re-enter the investigator.
+Every authorized case enters `plan_reviewer` after code drafts the plan. The
+reviewer sees identity aliases, draft steps and eligible observations, with the
+same bounded read-only tools as the investigator. It returns evidence-linked
+`possible_missing_resource`, `policy_mismatch`, `unsupported_step` or `ok` flags.
+Validated concern flags create an explicit `reviewer_handoff` to the existing
+investigator. Its new candidate facts pass source, identity and cutoff validation
+before code reconstructs state and replans once. Reviewers cannot write facts,
+steps, status or intent. An unsupported flag never creates an output step.
+
+Non-deletion skips review; unresolved intent enters investigation first. A replan
+retains its original review and cannot loop into investigation again. If the
+investigator first resolves authorization positively, the authorized replan is
+reviewed too. Flags on that bounded final pass remain diagnostic.
 
 The [decision record](code/docs/decisions.md) lists alternatives and measured results.
 The [retained-change evaluation](code/evaluation/evolution_report.md) archives the earlier comparison of all
@@ -68,6 +77,7 @@ Default role settings are in `code/llm_config.json`; `--llm-config PATH` selects
 - Media: Gemini `gemini-3.8-flash`, then Gemini `gemini-3.1-flash-lite`, then Mistral `ministral-14b-latest`.
 - Intent: Mistral `ministral-14b-latest`, with Groq fallback.
 - Comparison: Groq `openai/gpt-oss-20b`, with Cerebras fallback.
+- Plan reviewer: Mistral `ministral-14b-latest`, then Cerebras `gpt-oss-120b`.
 - Investigator: Cerebras `gpt-oss-120b`, with Groq `openai/gpt-oss-120b` fallback.
 
 Production uses OpenAI-compatible chat requests. The controlled diagnostic also tests Gemini's native route, isolated by a distinct cache key. Gemini 3.8 text inference succeeded, but tested PNG requests returned 503/timeouts; Flash-Lite read the same original 1800×1150 PNG in seconds and recovered `areed1433@gmail.com`. Removing JSON mode, changing reasoning options, and testing the native route did not establish a unique cause for the 3.8 image failures. The request controls and latency/token measurements are recorded in the accuracy report. Reproduce the optional controlled check with `python3 code/evaluation/probe_media.py --file-id evidence_32 --ignore-cooldown`; successful variants reuse their caches, and failed variants make one attempt each.
@@ -108,6 +118,24 @@ Current public-sample results:
 The relaxed choice retains more grounded resource associations and produces the higher sample sequence/F1 scores. These scores do not measure hidden-label full-dataset accuracy. Missing mappings, ambiguous workflow windows and unavailable pre-cutoff snapshots remain explicit diagnostics. A coverage gap alone does not turn COMPLETE into INCOMPLETE. The accuracy report lists every COMPLETE row still carrying the requested flags, the account links recovered from unused local references/log traces, and any status changes supported by newly observed violations.
 
 The latest [correctness review](code/evaluation/review_report.md) records the regression tests, before/after scores, per-row causes and measured tokens.
+
+## Reviewer budgets and replay
+
+The reviewer uses at most two read-only dispatches and 600 output tokens per
+response. Persisted conservative reservations enforce 45,000 tokens per case and
+attribution mode, and 1,500,000 reviewer tokens per logical run; retries and fallback
+attempts count, while cache hits cost zero new tokens. These limits are inside the
+global run cap. Failure or exhaustion stops live execution visibly, never labels an
+unreviewed case `ok`. `flags=[]` is a recorded abstention, never proof of completeness.
+A brief includes at most 36 draft steps, 18 eligible observations and 12 aliases;
+omission counts tell the reviewer to use tools. Every flag cites inspected,
+pre-cutoff evidence; code rejects fabricated fields, resource IDs and citations.
+
+A fresh all-case reviewer experiment requires a larger explicit global budget than
+the earlier selective agent. Use `python3 code/main.py --live --run-id reviewer-design
+--token-cap 2500000` to run or resume it, then the same flags with `--cache-only` to
+replay. The ordinary 200,000-token default is unchanged. The execution report counts
+reviewer, investigator and alias interpretation separately from routed cases.
 
 ## Caching, limits and usage
 

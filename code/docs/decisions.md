@@ -152,3 +152,17 @@ mistaken for a personal name. Actual image-row guards and synthetic tests protec
 both corrections. Instrumentation separately reports core model-loop execution,
 read-only alias searches, optional alias interpretation, and fresh HTTP attempts;
 316 routed flags must not be presented as 316 model-investigated cases.
+
+## 11. Review every authorized draft with an explicit investigator handoff
+
+Mistral Ministral 14B reviews every authorized plan, with Cerebras 120B fallback.
+The alternative was only investigating code-flagged uncertainty, which touched
+14/518 cases with a model response in the previous run. Review is a named stage;
+its capability is evidence-linked flags only. A separate investigator gets those
+flags, retrieves supported candidates, and code validates facts and replans once.
+Reviewer output cannot enter the evidence index or serializer. Missing proof alone
+cannot justify extra steps. Every inspected citation and tool read is recorded.
+Bounded context, two tool dispatches, 600 output tokens, durable per-case/run caps
+and content caching limit cost. Unreviewed cases fail visibly; abstention remains
+diagnostic. The original sample scores and 518-row baseline are preserved for the
+final non-regression report against `838bd2e`.

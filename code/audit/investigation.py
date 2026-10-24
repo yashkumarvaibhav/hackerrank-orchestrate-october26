@@ -16,6 +16,8 @@ def investigation_reasons(diagnostics, include_gaps=True):
             reasons.add("conflicting_ownership")
     if diagnostics.get("artifact_only_evidence"):
         reasons.add("artifact_only_evidence")
+    if diagnostics.get('reviewer_handoff'):
+        reasons.add('plan_review_flag')
     return sorted(reasons)
 
 
@@ -24,9 +26,19 @@ def execution_counts(decisions):
     counts = {name: 0 for name in (
         'routed_cases', 'llm_investigator_cases', 'alias_search_cases',
         'alias_interpretation_cases', 'any_llm_investigation_cases', 'new_http_cases',
-        'core_model_responses', 'alias_model_responses', 'alias_tool_dispatches')}
+        'core_model_responses', 'alias_model_responses', 'alias_tool_dispatches',
+        'reviewer_cases', 'reviewer_flagged_cases', 'reviewer_abstained_cases', 'reviewer_model_responses',
+        'reviewer_tool_dispatches', 'reviewer_input_tokens', 'reviewer_output_tokens')}
     for decision in decisions:
         inv = decision.diagnostics.get('investigation', {})
+        review = decision.diagnostics.get('plan_review', {})
+        review_run = review.get('execution', {})
+        counts['reviewer_cases'] += bool(review_run.get('model_responses'))
+        counts['reviewer_flagged_cases'] += bool(review.get('handoff'))
+        counts['reviewer_abstained_cases'] += review.get('status') == 'abstained'
+        for field, value in (('model_responses','model_responses'), ('tool_dispatches','tool_calls'),
+                             ('input_tokens','input_tokens'), ('output_tokens','output_tokens')):
+            counts['reviewer_'+field] += review.get(value, 0) if field == 'tool_dispatches' else review_run.get(value, 0)
         run = inv.get('execution', {})
         alias = inv.get('alias_search', {})
         counts['routed_cases'] += inv.get('status') not in {None, 'not_needed', 'already_investigated'}

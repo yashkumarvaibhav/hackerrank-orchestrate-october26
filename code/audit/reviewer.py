@@ -1,0 +1,125 @@
+"""Bounded plan review. Its only capability is to hand evidence-linked flags off."""
+import json
+from .models import timestamp
+from .providers import parse_json
+
+KINDS = {'possible_missing_resource', 'policy_mismatch', 'unsupported_step', 'ok'}
+FLAG_FIELDS = {'kind', 'system_id', 'resource_id', 'evidence_ids', 'reason'}
+
+
+def compact_brief(case, tools, diagnostics, steps):
+    """Deterministic bounded view; omitted observations remain accessible via tools."""
+    observations = diagnostics.get('observations', [])
+    return {
+        'case_id': case['case_id'], 'audit_at': case['audit_at'],
+        'attribution_mode': tools.mode,
+        'identity': {'user_id': diagnostics.get('user_id'), 'aliases': sorted(tools.aliases)[:12]},
+        'draft_steps': [{k: v for k, v in step.items() if k != 'step_no'} for step in steps[:36]],
+        'eligible_observations': observations[:18],
+        'omitted_steps': max(0, len(steps)-36), 'omitted_observations': max(0, len(observations)-18),
+    }
+
+
+def validate_flags(value, inspected, cutoff, citation_times):
+    """Reject output injection, unread/future citations and unsupported resource IDs."""
+    if not isinstance(value, dict) or set(value) != {'flags'} or not isinstance(value['flags'], list) or len(value['flags']) > 4:
+        return [], ['invalid_output_shape']
+    flags, rejected = [], []
+    for flag in value['flags']:
+        if not isinstance(flag, dict) or set(flag) != FLAG_FIELDS:
+            rejected.append('invalid_flag_shape'); continue
+        kind, eids = flag['kind'], flag['evidence_ids']
+        if (not isinstance(kind, str) or kind not in KINDS or not isinstance(eids, list) or not eids or len(eids)>6
+                or any(not isinstance(e, str) for e in eids)
+                or any(not isinstance(flag[k], str) for k in ('system_id','resource_id','reason'))
+                or not 1 <= len(flag['reason']) <= 300):
+            rejected.append('invalid_flag'); continue
+        if any(e not in inspected or e not in citation_times or timestamp(citation_times[e])>timestamp(cutoff) for e in eids):
+            rejected.append('unread_or_ineligible_evidence'); continue
+        if kind != 'ok':
+            rid, system = flag['resource_id'], flag['system_id']
+            from .models import RESOURCE
+            from .evidence_index import resource_system
+            if (not RESOURCE.fullmatch(rid) or resource_system(rid) != system
+                    or not any(rid in inspected[e] for e in eids)):
+                rejected.append('resource_not_inspected'); continue
+        elif flag['system_id'] or flag['resource_id']:
+            rejected.append('ok_has_resource'); continue
+        if flag not in flags:
+            flags.append(flag)
+    if any(f['kind'] != 'ok' for f in flags):
+        flags = [f for f in flags if f['kind'] != 'ok']
+    return flags, rejected
+
+
+def review_plan(llm, case, tools, diagnostics, steps):
+    config, client = llm.config, llm.client
+    brief = compact_brief(case, tools, diagnostics, steps)
+    inspected = {}
+    for obs in brief['eligible_observations']:
+        inspected.setdefault(obs['evidence_id'], '')
+        inspected[obs['evidence_id']] += json.dumps(obs, sort_keys=True)
+    messages = [{'role': 'system', 'content': llm.prompt('plan_reviewer')},
+                {'role': 'user', 'content': json.dumps(brief, ensure_ascii=False, separators=(',', ':'))}]
+    limits = (('reviewer', config.reviewer_token_cap),
+              ('reviewer:'+case['case_id']+':'+tools.mode, config.reviewer_case_token_cap))
+    count, reads = 0, []
+    event_start = len(client.events)
+    for _ in range(config.reviewer_max_tool_calls+1):
+        response = client.complete('reviewer', messages, tools.schemas(), max_tokens=config.reviewer_max_tokens,
+            tool_choice='none' if count >= config.reviewer_max_tool_calls else 'auto', token_limits=limits)
+        message = response['choices'][0]['message']
+        calls = message.get('tool_calls') or []
+        if not calls:
+            try:
+                flags, rejected = validate_flags(parse_json(message.get('content')), inspected, case['audit_at'], tools.engine.citation_times)
+            except (ValueError, TypeError):
+                flags, rejected = [], ['invalid_json']
+            break
+        messages.append({k: message[k] for k in ('role','content','tool_calls') if k in message})
+        for call in calls:
+            fn = call.get('function', {})
+            try:
+                args = json.loads(fn.get('arguments', '{}'))
+            except (ValueError, TypeError):
+                args = None
+            if count >= config.reviewer_max_tool_calls:
+                result = {'error': 'Tool budget exhausted; abstain on unsupported flags'}
+            else:
+                result = tools.dispatch(fn.get('name'), args)
+                count += 1
+            # Future hits are not exposed to the reviewer, even in relaxed mode.
+            if isinstance(result, list):
+                result = [h for h in result if h.get('use') != 'ownership_only']
+            content = json.dumps(result, ensure_ascii=False, sort_keys=True)
+            if len(content)>config.max_tool_chars:
+                content = json.dumps({'truncated': True, 'excerpt': content[:config.max_tool_chars]}, ensure_ascii=False)
+            # Bind each complete returned item to its own citation. Another hit
+            # in the same response cannot lend its resource to this source.
+            def remember(value):
+                if isinstance(value, list):
+                    for item in value:
+                        remember(item)
+                elif isinstance(value, dict) and not value.get('truncated'):
+                    eid = value.get('evidence_id')
+                    at = tools.engine.citation_times.get(eid)
+                    if at and timestamp(at)<=timestamp(case['audit_at']):
+                        inspected[eid] = inspected.get(eid, '') + json.dumps(value, sort_keys=True)
+                    else:
+                        for child in value.values():
+                            remember(child)
+            remember(json.loads(content))
+            reads.append({'tool': fn.get('name'), 'arguments': args,
+                          'evidence_ids': sorted(e for e in inspected if '"'+e+'"' in content)})
+            messages.append({'role':'tool', 'tool_call_id':call['id'], 'content':content})
+    else:
+        flags, rejected = [], ['round_limit']
+    events = client.events[event_start:]
+    return {'status': 'finished' if flags else 'abstained', 'flags': flags, 'rejected_flags': rejected,
+            'handoff': [f for f in flags if f['kind'] != 'ok'], 'tool_calls':count, 'reads':reads,
+            'inspected_evidence_ids': sorted(inspected),
+            'execution': {'model_responses':sum(e['status'] in {'cached','success'} for e in events),
+                          'http_attempts':sum(e['status']=='started' for e in events),
+                          'cache_hits':sum(e['status']=='cached' for e in events),
+                          'input_tokens':sum(e.get('input_tokens') or 0 for e in events if e['status']=='success'),
+                          'output_tokens':sum(e.get('output_tokens') or 0 for e in events if e['status']=='success')}}

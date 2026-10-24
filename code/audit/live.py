@@ -75,6 +75,10 @@ class LiveLLM:
             self.prepare_intents([{'request_text':text}])
         return self.intents[text]
 
+    def review_plan(self, case, tools, diagnostics, steps):
+        from .reviewer import review_plan
+        return review_plan(self, case, tools, diagnostics, steps)
+
     def read_artifact(self, path, manifest, extracted_text):
         """One image request per PNG; PDFs use their clean text, without rendering."""
         image = path.suffix == '.png'
@@ -137,6 +141,10 @@ class LiveLLM:
         messages = [{'role':'system','content':system}, {'role':'user','content':json.dumps({
             'case':case,'user_id':diagnostics.get('user_id'),'reasons':diagnostics.get('investigation_reasons',[]),
             'artifacts':diagnostics.get('artifact_only_evidence',[]),'intent':self.intents.get(case['request_text'])},ensure_ascii=False)}]
+        if diagnostics.get('reviewer_handoff'):
+            messages.append({'role':'user','content':json.dumps({'handoff_from':'plan_reviewer',
+                'flags':diagnostics['reviewer_handoff'],
+                'task':'Investigate these flags with read-only tools; return new grounded facts only. Flags are leads, not facts.'})})
         count = 0
         reasons = set(diagnostics.get('investigation_reasons',[]))
         intent_only = bool(reasons) and reasons <= {'intent_disagreement','unclear_intent'}

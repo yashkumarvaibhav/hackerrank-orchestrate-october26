@@ -35,13 +35,15 @@ class AuditEngine:
                 self.token_owners[alias].add(uid)
         self.workflow = WorkflowAttribution(self.inputs, self.identity, self.index, self.token_owners)
 
-    def audit(self, case, mode=None, _investigated=False, intent_override=None):
+    def audit(self, case, mode=None, _investigated=False, intent_override=None, reviewer_result=None):
         s = self.audit_state(case, mode, _investigated, intent_override)
         self.stage_intent(s)
         if s.get("decision") is None:
             for stage in (self.stage_identity, self.stage_evidence, self.stage_state,
                           self.stage_policy, self.stage_plan):
                 stage(s)
+            s['reviewer_result'] = reviewer_result
+            self.stage_plan_reviewer(s)
         self.stage_validate(s)
         if self.should_investigate(s):
             self.stage_investigator(s)
@@ -58,7 +60,7 @@ class AuditEngine:
 
     @staticmethod
     def should_investigate(s):
-        return s["diagnostics"]["needs_investigation"] and not s["investigated"]
+        return s["diagnostics"]["needs_investigation"] and (not s["investigated"] or s.get('reviewer_handoff_pending', False))
 
     def stage_intent(self, s):
         case, mode = s["case"], s["mode"]
@@ -193,11 +195,24 @@ class AuditEngine:
         if diagnostics["authorization_resolved"]:
             validate(decision, case, self.citation_times)
 
+    def stage_plan_reviewer(self, s):
+        if s.get('authorized') is not True or not self.config.live:
+            return
+        review = s.get('reviewer_result')
+        if review is None:
+            review = self.llm.review_plan(s['case'], AuditTools(self, s['case'], s['aliases'], s['keys'], s['mode']),
+                                          s['diagnostics'], s['decision'].steps)
+            # Authorization can first resolve inside the intent investigator.
+            # Allow its newly created review one handoff, then retain it on replan.
+            s['reviewer_handoff_pending'] = bool(review['handoff'])
+        s['diagnostics']['plan_review'] = review
+        s['diagnostics']['reviewer_handoff'] = review['handoff']
+
     def stage_investigator(self, s):
         case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
         aliases, keys = s["aliases"], s["keys"]
         authorized, _investigated = s["authorized"], s["investigated"]
-        if diagnostics["needs_investigation"] and not _investigated:
+        if self.should_investigate(s):
             result = self.llm.investigate(case, AuditTools(self, case, aliases, keys, mode), diagnostics)
             diagnostics['investigation'] = result
             if self.config.live:
@@ -219,10 +234,12 @@ class AuditEngine:
                 if isinstance(proposal,dict) and type(proposal.get('authorized')) is bool and isinstance(proposal.get('quote'),str) and proposal['quote'] and proposal['quote'] in case['request_text']:
                     override = proposal['authorized']
                 result.update(accepted_facts=accepted,rejected_facts=rejected,intent_accepted=override is not None)
-                if accepted or override is not None or authorized is False:
+                if accepted or override is not None or authorized is False or diagnostics.get('reviewer_handoff'):
                     self.index.refresh_links()
                     self.workflow = WorkflowAttribution(self.inputs,self.identity,self.index,self.token_owners)
-                    updated = self.audit(case,mode,_investigated=True,intent_override=override)
+                    updated = self.audit(case,mode,_investigated=True,intent_override=override,
+                                         reviewer_result=diagnostics.get('plan_review'))
+                    result['replanned'] = True
                     updated.diagnostics['investigation'] = result
                     s["decision"] = updated
                     return

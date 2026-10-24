@@ -101,6 +101,7 @@ class MoreReviewRegressions(unittest.TestCase):
                 return {'facts':[],'intent':None if override is None else {'authorized':True,'quote':'request'}}
             fake=SimpleNamespace(prepare_intents=lambda c:None,classify_intent=lambda t:{'authorized':None,'disagreement':True},investigate=investigate)
             with patch('audit.engine.load_inputs',return_value=inputs),patch('audit.live.LiveLLM',return_value=fake):
+                fake.review_plan=lambda *args: {'flags':[], 'handoff':[], 'status':'abstained'}
                 d=AuditEngine(Config(live=True,workflow_attribution=False)).audit(case)
             self.assertEqual(len(calls),1)
             self.assertEqual(d.deletion_status,'INCOMPLETE' if override is None else 'COMPLETE')

@@ -22,12 +22,20 @@ class Config:
     runtime_fallback: str = ""
     alias_investigation: bool = True
     alias_token_cap: int = 12000
+    reviewer_token_cap: int = 1500000
+    reviewer_case_token_cap: int = 45000
+    reviewer_max_tool_calls: int = 2
+    reviewer_max_tokens: int = 600
     workflow_attribution: bool = True
     retained_verification_obligations: bool = True
 
     def __post_init__(self):
         if self.alias_token_cap < 0:
             raise ValueError("alias token cap must be nonnegative")
+        if min(self.reviewer_token_cap, self.reviewer_case_token_cap, self.reviewer_max_tokens) <= 0:
+            raise ValueError("reviewer token limits must be positive")
+        if not 0 <= self.reviewer_max_tool_calls <= 2:
+            raise ValueError("reviewer allows at most two tool dispatches")
         if self.attribution not in {"strict", "relaxed"}:
             raise ValueError("attribution must be strict or relaxed")
         if self.cache_dir is None:
