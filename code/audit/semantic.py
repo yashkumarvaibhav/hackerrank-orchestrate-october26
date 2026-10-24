@@ -1,7 +1,7 @@
 """Ground model candidates in participant identifiers, OCR or clean document text."""
 import re
 from datetime import datetime, timezone
-from .models import tokens, RESOURCE, USER, timestamp
+from .models import tokens, RESOURCE, USER, EMAIL, PHONE, HASH, timestamp
 
 CATEGORIES = {'USER_PROFILE','SECONDARY_IDENTIFIER','SEARCH_INDEX_ENTRY','CACHE_ENTRY','SUPPORT_MESSAGE',
     'SUPPORT_ATTACHMENT','ANALYTICS_PROFILE','PRODUCT_TELEMETRY','USER_EXPORT','MARKETING_PROFILE',
@@ -76,7 +76,7 @@ def artifact_context(fact, document_text):
             and set(RESOURCE.findall(document_text)) == {rid}
             and re.search(r'attachment properties',document_text,re.I)
             and re.search(r'uploader\s+customer',document_text,re.I)):
-        return {**fact,'category':'SUPPORT_ATTACHMENT'}
+        return {**fact,'category':'SUPPORT_ATTACHMENT','kind':'observation','state':'PRESENT'}
     return fact
 
 
@@ -86,6 +86,16 @@ def normalize_candidate(fact,text,image=False):
     fact=dict(fact)
     if isinstance(fact.get('identifiers'),dict):
         fact['identifiers']=[value for value in fact['identifiers'].values() if isinstance(value,str)]
+    # The array is advisory: recover exact typed identifiers already quoted in
+    # the local span. Source/OCR pair validation still independently proves them;
+    # no catalog value or neighboring panel supplies a missing identifier.
+    span=fact.get('visible_text_span')
+    if isinstance(span,str) and isinstance(fact.get('identifiers'),list):
+        identifiers=list(fact['identifiers'])
+        for pattern in (EMAIL,USER,PHONE,HASH):
+            for match in pattern.finditer(span):
+                if match.group() not in identifiers: identifiers.append(match.group())
+        fact['identifiers']=identifiers
     if fact.get('category') in {'RETENTION_CONTEXT','BUSINESS_CONTEXT'}:
         fact.update(kind='context',reference_id=fact.get('reference_id') or fact.get('resource_id',''),resource_id='')
     elif re.fullmatch(r'user_\d+',str(fact.get('resource_id',''))) and fact.get('reference_id'):

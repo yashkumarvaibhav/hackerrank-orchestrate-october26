@@ -11,12 +11,27 @@ FLAG_FIELDS = {'kind', 'system_id', 'resource_id', 'evidence_ids', 'reason'}
 def compact_brief(case, tools, diagnostics, steps):
     """Deterministic bounded view; omitted observations remain accessible via tools."""
     observations = diagnostics.get('observations', [])
+    categories = sorted({o['category'] for o in observations[:18]})
+    rules = getattr(getattr(tools.engine, 'policy', None), 'rules', {}) if hasattr(tools, 'engine') else {}
+    future_plan = any(s['phase'] in {'FINDING','REMEDIATION'} for s in steps)
+    draft = []
+    for step in steps[:36]:
+        item = {k:v for k,v in step.items() if k != 'step_no'}
+        if future_plan and step['phase'] in {'REMEDIATION','VERIFICATION'}:
+            # Avoid asking a small reviewer to infer temporal semantics from an
+            # empty citation: a proposed target is explicitly not an observation.
+            item['target_state'] = item.pop('state')
+            item['timing'] = 'FUTURE_AFTER_REMEDIATION'
+        draft.append(item)
     return {
         'case_id': case['case_id'], 'audit_at': case['audit_at'],
         'attribution_mode': tools.mode,
         'identity': {'user_id': diagnostics.get('user_id'), 'aliases': sorted(tools.aliases)[:12]},
-        'draft_steps': [{k: v for k, v in step.items() if k != 'step_no'} for step in steps[:36]],
+        'plan_context': 'Proposed remediation and future checks; target_state is not observed state' if future_plan else 'Current evidence-backed verification',
+        'draft_steps': draft,
         'eligible_observations': observations[:18],
+        'policy_rules': [rules[c] for c in categories[:8] if c in rules],
+        'omitted_policy_categories': categories[8:],
         'omitted_steps': max(0, len(steps)-36), 'omitted_observations': max(0, len(observations)-18),
     }
 
@@ -124,6 +139,7 @@ def review_plan(llm, case, tools, diagnostics, steps):
     events = client.events[event_start:]
     return {'status': 'finished' if flags else 'abstained', 'flags': flags, 'rejected_flags': rejected,
             'handoff': [f for f in flags if f['kind'] != 'ok'], 'tool_calls':count, 'reads':reads,
+            'brief': brief if any(f['kind'] != 'ok' for f in flags) else None,
             'inspected_evidence_ids': sorted(inspected),
             'execution': {'model_responses':sum(e['status'] in {'cached','success'} for e in events),
                           'http_attempts':sum(e['status']=='started' for e in events),

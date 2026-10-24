@@ -29,7 +29,15 @@ def execution_counts(decisions):
         'core_model_responses', 'alias_model_responses', 'alias_tool_dispatches',
         'reviewer_cases', 'reviewer_flagged_cases', 'reviewer_abstained_cases', 'reviewer_model_responses',
         'reviewer_tool_dispatches', 'reviewer_input_tokens', 'reviewer_output_tokens')}
+    counts.update(intent_stage_cases=0, intent_valid_response_cases=0,
+                  comparison_valid_response_cases=0, any_postplan_model_cases=0,
+                  reviewer_valid_flags=0, reviewer_rejected_flags=0)
     for decision in decisions:
+        intake = decision.diagnostics.get('llm_intent')
+        counts['intent_stage_cases'] += isinstance(intake, dict)
+        if isinstance(intake, dict):
+            counts['intent_valid_response_cases'] += intake.get('primary') is not None
+            counts['comparison_valid_response_cases'] += intake.get('comparison') is not None
         inv = decision.diagnostics.get('investigation', {})
         history = decision.diagnostics.get('investigation_history', [inv])
         review = decision.diagnostics.get('plan_review', {})
@@ -37,6 +45,8 @@ def execution_counts(decisions):
         counts['reviewer_cases'] += bool(review_run.get('model_responses'))
         counts['reviewer_flagged_cases'] += bool(review.get('handoff'))
         counts['reviewer_abstained_cases'] += review.get('status') == 'abstained'
+        counts['reviewer_valid_flags'] += len(review.get('flags', []))
+        counts['reviewer_rejected_flags'] += len(review.get('rejected_flags', []))
         for field, value in (('model_responses','model_responses'), ('tool_dispatches','tool_calls'),
                              ('input_tokens','input_tokens'), ('output_tokens','output_tokens')):
             counts['reviewer_'+field] += review.get(value, 0) if field == 'tool_dispatches' else review_run.get(value, 0)
@@ -49,7 +59,8 @@ def execution_counts(decisions):
         counts['alias_search_cases'] += alias.get('tool_calls', 0) > 0
         counts['alias_interpretation_cases'] += bool(alias.get('model_response_used'))
         counts['any_llm_investigation_cases'] += bool(run.get('llm_investigator_ran') or alias.get('model_response_used'))
-        counts['new_http_cases'] += run.get('http_attempts', 0) > 0
+        counts['any_postplan_model_cases'] += bool(review_run.get('model_responses') or run.get('llm_investigator_ran') or alias.get('model_response_used'))
+        counts['new_http_cases'] += run.get('http_attempts', 0) + review_run.get('http_attempts', 0) > 0
         counts['core_model_responses'] += run.get('core_model_responses', 0)
         counts['alias_model_responses'] += alias.get('model_responses', 0)
         counts['alias_tool_dispatches'] += alias.get('tool_calls', 0)

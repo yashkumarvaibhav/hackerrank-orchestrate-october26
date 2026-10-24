@@ -153,6 +153,7 @@ class AuditEngine:
         diagnostics["observations"] = [{"system_id": o.system_id, "resource_id": o.resource_id,
             "category": o.category, "state": o.state, "evidence_id": o.evidence_id,
             "observed_at": o.observed_at, "captured_at": o.captured_at, "copy": o.copy,
+            "retention_until": o.data.get('retention_until'), "legal_hold_active":o.data.get('legal_hold_active'),
             "exposed_identifier_fields": exposed_identifier_fields(o.data, linking=o.category in {"ANALYTICS_PROFILE","PRODUCT_TELEMETRY"})} for o in observations]
         s["observations"] = observations
 
@@ -207,6 +208,7 @@ class AuditEngine:
             s['reviewer_handoff_pending'] = bool(review['handoff'])
         s['diagnostics']['plan_review'] = review
         s['diagnostics']['reviewer_handoff'] = review['handoff']
+        s['diagnostics']['reviewer_handoff_brief'] = review.get('brief')
 
     def stage_investigator(self, s):
         case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
@@ -231,7 +233,8 @@ class AuditEngine:
                         rejected.append(reason)
                 override = None
                 proposal = result.get('intent')
-                if isinstance(proposal,dict) and type(proposal.get('authorized')) is bool and isinstance(proposal.get('quote'),str) and proposal['quote'] and proposal['quote'] in case['request_text']:
+                intent_review = set(diagnostics.get('investigation_reasons',[])) & {'intent_disagreement','unclear_intent'}
+                if intent_review and isinstance(proposal,dict) and type(proposal.get('authorized')) is bool and isinstance(proposal.get('quote'),str) and proposal['quote'] and proposal['quote'] in case['request_text']:
                     override = proposal['authorized']
                 result.update(accepted_facts=accepted,rejected_facts=rejected,intent_accepted=override is not None)
                 if accepted or override is not None or authorized is False or diagnostics.get('reviewer_handoff'):

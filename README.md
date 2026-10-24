@@ -10,10 +10,10 @@ flowchart TD
     intent -->|Applicable or unresolved| identity
     intent -->|Resolved non-deletion| validate
     identity --> evidence --> state --> policy --> plan --> plan_reviewer --> validate
-    validate -->|Needs investigation and first pass| investigator
+    validate -->|Review flags or unresolved evidence: handoff| investigator
     validate -->|Otherwise| result[Return decision]
-    plan_reviewer -->|Evidence-linked flags: explicit handoff| investigator
-    investigator -->|Validated facts, one code replan| replan[State → policy → plan → validate]
+    investigator -->|Validated facts or quoted intent| replan[Code replan and validate]
+    investigator -->|No accepted changes| result
     replan --> result
 ```
 
@@ -29,7 +29,8 @@ steps, status or intent. An unsupported flag never creates an output step.
 Non-deletion skips review; unresolved intent enters investigation first. A replan
 retains its original review and cannot loop into investigation again. If the
 investigator first resolves authorization positively, the authorized replan is
-reviewed too. Flags on that bounded final pass remain diagnostic.
+reviewed too. Its new review may hand off once, retaining the accepted intent
+correction; the resulting code replan cannot create another review loop.
 
 The [decision record](code/docs/decisions.md) lists alternatives and measured results.
 The [retained-change evaluation](code/evaluation/evolution_report.md) archives the earlier comparison of all
@@ -44,7 +45,7 @@ we retained the plain Python stage split and dropped the graph dependency.
 python3 code/main.py
 ```
 
-This exact command generated the root `output.csv` for the accuracy round. The default runs the complete agent: it loads the ignored root `.env`, replays matching live responses from disk, and calls providers for cache misses when credentials exist. Without keys it tries the live cache; if a complete agent replay is unavailable, it prints **WARNING: DETERMINISTIC FALLBACK** and labels the run accordingly. Provider and budget failures remain visible. The explicit `--deterministic` flag runs the deterministic ablation.
+The explicit reviewer command below generates the current root `output.csv`; the unflagged command retains the smaller historical default cap. The default runs the complete agent: it loads the ignored root `.env`, replays matching live responses from disk, and calls providers for cache misses when credentials exist. Without keys it tries the live cache; if a complete agent replay is unavailable, it prints **WARNING: DETERMINISTIC FALLBACK** and labels the run accordingly. Provider and budget failures remain visible. The explicit `--deterministic` flag runs the deterministic ablation.
 
 Requirements: Python 3.10+, SQLite JSON support, Poppler's `pdftotext`, and Tesseract. All Python code uses the standard library; no dotenv or provider SDK installation is required. On Debian/Ubuntu the external programs are in `poppler-utils` and `tesseract-ocr`.
 
@@ -142,19 +143,20 @@ The latest [correctness review](code/evaluation/review_report.md) records the re
 
 ## Reviewer budgets and replay
 
-The reviewer uses at most two read-only dispatches and 600 output tokens per
+The reviewer uses one optional read-only dispatch by default (configuration allows at most two) and 600 output tokens per
 response. Persisted conservative reservations enforce 45,000 tokens per case and
-attribution mode, and 1,500,000 reviewer tokens per logical run; retries and fallback
+attribution mode, and 4,000,000 reviewer tokens per logical run; retries and fallback
 attempts count, while cache hits cost zero new tokens. These limits are inside the
 global run cap. Failure or exhaustion stops live execution visibly, never labels an
 unreviewed case `ok`. `flags=[]` is a recorded abstention, never proof of completeness.
 A brief includes at most 36 draft steps, 18 eligible observations and 12 aliases;
+future actions use explicit target_state and FUTURE_AFTER_REMEDIATION labels;
 omission counts tell the reviewer to use tools. Every flag cites inspected,
 pre-cutoff evidence; code rejects fabricated fields, resource IDs and citations.
 
 A fresh all-case reviewer experiment requires a larger explicit global budget than
-the earlier selective agent. Use `python3 code/main.py --live --run-id reviewer-design
---token-cap 2500000` to run or resume it, then the same flags with `--cache-only` to
+the earlier selective agent. Use `python3 code/main.py --live --run-id reviewer-contract-v1
+--token-cap 6000000` to run or resume it, then the same run ID and token cap with `--cache-only` to
 replay. The ordinary 200,000-token default is unchanged. The execution report counts
 reviewer, investigator and alias interpretation separately from routed cases.
 
@@ -162,7 +164,7 @@ reviewer, investigator and alias interpretation separately from routed cases.
 
 The default logical run ID is `audit-agent`, with a persistent **200,000-token** ceiling; configure `--run-id` and `--token-cap` explicitly for another experiment. Repeat the same command to resume. Successful responses are atomically cached by provider, endpoint/API style, model, purpose, full prompt/input, images, tools and generation settings. `--cache-only` requires every needed response to exist and makes no network calls. One process at a time should write a run/cache directory.
 
-HTTP 429, 5xx and transport errors receive bounded backoff and configured fallback. A repeated transient failure creates a ten-minute provider/model cooldown. Groq defaults to **8,000 TPM**; in-flight reservations are settled to measured usage after completion. A hard reservation is persisted before each request. Failed/interrupted calls with no reported usage keep their conservative reservation; the cap stops before the next call, and successful cached responses remain replayable at the cap.
+HTTP 429 advances immediately to the configured fallback and persists Retry-After as a cooldown. Only allowlisted numeric quota headers are retained; exhausted buckets are skipped proactively. HTTP 5xx and transport errors receive bounded backoff and fallback. A repeated transient failure creates a ten-minute provider/model cooldown. Groq defaults to **8,000 TPM**. Its admission estimate uses one quarter of the text byte bound plus the output limit; provider 429s enforce the actual quota, and in-flight windows settle to measured usage. Durable token budgets always reserve the full conservative byte bound. A hard reservation is persisted before each request. Failed/interrupted calls with no reported usage keep their conservative reservation; the cap stops before the next call, and successful cached responses remain replayable at the cap.
 
 `code/evaluation/usage_report.md` comes from the append-only `.cache/audit/runs/<run-id>/calls.jsonl` ledger. It records each real attempt, latency, cache hit, provider/model and reported tokens. Thinking tokens are included through provider total-token usage. Accounting corrections share the original attempt ID and do not add a call. Actual API cost is shown as $0 under the supplied free-tier assumption; configured paid-equivalent estimates cover measured tokens. Unknown error usage and its budget reservation remain separate.
 

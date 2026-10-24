@@ -110,6 +110,13 @@ class ProviderClient:
         self.unavailable = set()
         self.cooldown_path = config.cache_dir / 'provider_cooldowns.json'
         self.cooldowns = json.loads(self.cooldown_path.read_text()) if self.cooldown_path.exists() else {}
+        self.quota_path = config.cache_dir / 'provider_quotas.json'
+        self.quotas = json.loads(self.quota_path.read_text()) if self.quota_path.exists() else {}
+        for target, quota in self.quotas.items():
+            provider=target.split(':',1)[0]
+            limit=quota.get('limit_tokens_minute')
+            if provider in self.tpm and type(limit) is int and limit>0:
+                self.tpm[provider]=min(self.tpm[provider],limit)
         for name, chain in self.roles.items():
             if not isinstance(chain, list) or not chain:
                 raise ValueError('Each role needs at least one provider:model')
@@ -124,6 +131,28 @@ class ProviderClient:
         with self.ledger.open('a', encoding='utf-8') as f:
             f.write(json.dumps(entry, sort_keys=True) + '\n')
         self.events.append(entry)
+
+    def observe_quota(self, target, headers):
+        """Persist only allowlisted numeric limits; never headers or error bodies."""
+        headers={k.lower():v for k,v in (headers or {}).items()}
+        values={}
+        for kind in ('remaining','limit'):
+            for unit in ('requests','tokens'):
+                for period in ('minute','hour','day'):
+                    value=str(headers.get(f'x-ratelimit-{kind}-{unit}-{period}',''))
+                    if value.isdigit(): values[f'{kind}_{unit}_{period}']=int(value)
+        if not values: return
+        values['observed_at']=self.now()
+        self.quotas[target]=values
+        atomic_json(self.quota_path,self.quotas)
+        provider=target.split(':',1)[0]
+        if values.get('limit_tokens_minute',0)>0:
+            self.tpm[provider]=min(self.tpm[provider],values['limit_tokens_minute'])
+        if any(value==0 for key,value in values.items() if key.startswith('remaining_')):
+            # A short proactive cooldown prevents a known exhausted bucket from
+            # being hit again. A 429 supplies the authoritative Retry-After.
+            self.cooldowns[target]=max(self.cooldowns.get(target,0),self.now()+61)
+            atomic_json(self.cooldown_path,self.cooldowns)
 
     def reserve(self, amount, limits=()):
         scopes = self.budget.setdefault('scopes', {})
@@ -178,6 +207,14 @@ class ProviderClient:
             total += len(json.dumps(msg.get('tool_calls', []), ensure_ascii=False).encode()) + 32
         return total
 
+    @staticmethod
+    def admission_estimate(provider, input_bound, max_tokens):
+        # Budget reservations keep the full byte upper bound. TPM admission is
+        # a separate estimate; English schemas/prose average several bytes/token.
+        # Groq enforces its real quota via 429; settle windows to reported usage.
+        text = (input_bound+3)//4 if provider == 'groq' else input_bound
+        return text+max_tokens
+
     def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None, token_limits=(), response_schema=None):
         last = None
         prepared = []
@@ -189,7 +226,7 @@ class ProviderClient:
                 provider_messages = json.loads(json.dumps(messages))
                 # Keep tool-call IDs/arguments intact while bounding source excerpts
                 # to the free-tier admission window. Full sources stay in code's index.
-                while self.estimate(provider_messages,tools)+max_tokens > self.tpm[provider]:
+                while self.admission_estimate(provider,self.estimate(provider_messages,tools),max_tokens) > self.tpm[provider]:
                     candidates = [m for m in provider_messages if m.get('role') == 'tool' and isinstance(m.get('content'),str) and len(m['content']) > 160]
                     if not candidates:
                         break
@@ -247,9 +284,15 @@ class ProviderClient:
             estimate = self.estimate(body['messages'], tools) + max_tokens
             if response_schema is not None:
                 estimate += len(json.dumps(body.get('response_format',{})).encode())
+            admission = self.admission_estimate(provider, estimate-max_tokens, max_tokens)
+            if provider=='cerebras' and len(prepared)>1:
+                active=[x for x in self.windows.get(provider,[]) if self.now()-x[0]<61]
+                if sum(x[1] for x in active)+admission>self.tpm[provider]:
+                    last=ProviderError('cerebras: local quota window full; advancing fallback')
+                    continue
             # Text reservation also keeps Groq below the user-supplied 8K TPM.
             for attempt in range(self.retries + 1):
-                self.throttle(provider, estimate)
+                self.throttle(provider, admission)
                 self.reserve(estimate, token_limits)
                 start = time.monotonic()
                 attempt_id = uuid.uuid4().hex
@@ -268,6 +311,7 @@ class ProviderClient:
                 request = urllib.request.Request(url,data=json.dumps(payload).encode(),headers=headers,method='POST')
                 try:
                     with self.opener(request, timeout=timeout) as response:
+                        self.observe_quota(target,getattr(response,'headers',{}))
                         payload = response.read()
                         try:
                             result = json.loads(payload)
@@ -278,12 +322,19 @@ class ProviderClient:
                             raise TargetResponseError(f'{provider}: response was not JSON') from None
                 except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
                     status = getattr(exc, 'code', 0)
+                    self.observe_quota(target,getattr(exc,'headers',{}) or {})
                     retryable = status == 429 or status >= 500 or status == 0
                     # Never include provider bodies, headers or exception strings: they may echo credentials.
                     self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False, attempt_id=attempt_id,
                         status='error', http_status=status, input_tokens=None, output_tokens=None,
                         reserved_tokens=estimate, latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=0)
                     last = ProviderError(f'{provider}/{model}: HTTP {status or "transport_error"}')
+                    if status==429:
+                        retry_after=str((getattr(exc,'headers',{}) or {}).get('Retry-After',''))
+                        delay=float(retry_after) if re.fullmatch(r'\d+(?:\.\d+)?',retry_after) else 61
+                        self.cooldowns[target]=max(self.cooldowns.get(target,0),self.now()+max(1,delay))
+                        atomic_json(self.cooldown_path,self.cooldowns)
+                        break  # Use another configured target, without retrying a full bucket.
                     if not retryable:
                         self.unavailable.add(target)
                         # Auth, entitlement, missing/unsupported models and context limits

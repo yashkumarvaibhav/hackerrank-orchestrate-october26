@@ -2,6 +2,8 @@
 from copy import deepcopy
 import json
 from .semantic import CATEGORIES
+from .models import RESOURCE
+import re
 
 
 def obj(properties, required=None):
@@ -14,7 +16,7 @@ INTENT_VALUE = obj({'authorized':{'type':['boolean','null']}, 'quote':STRING})
 INTENT_SCHEMA = obj({'items':{'type':'array','items':obj({'id':STRING, **INTENT_VALUE['properties']})}})
 FACT = obj({
     'kind':{'type':'string','enum':['observation','ownership','context']},
-    'resource_id':STRING, 'reference_id':STRING,
+    'resource_id':{'type':'string','pattern':'^(?:'+RESOURCE.pattern.replace(r'\b','')+')?$','description':'Exact typed deletion resource ID, or empty only for context; user IDs, ticket labels, filenames and order IDs are not resources.'}, 'reference_id':STRING,
     'category':{'type':'string','enum':sorted(CATEGORIES|{'RETENTION_CONTEXT','BUSINESS_CONTEXT'})},
     'state':{'type':'string','enum':['PRESENT','ABSENT','REDACTED','ANONYMIZED','ACTIVE','DISABLED','BLOCKED','UNKNOWN']},
     'identifiers':{'type':'array','items':STRING}, 'visible_text_span':STRING,
@@ -53,6 +55,7 @@ def validate_shape(value, schema):
                'number':type(value) in (int,float), 'integer':type(value) is int}
     if kinds and not any(matches[k] for k in kinds): return False
     if 'enum' in schema and value not in schema['enum']: return False
+    if 'pattern' in schema and (not isinstance(value,str) or not re.search(schema['pattern'],value)): return False
     if isinstance(value, dict):
         props = schema.get('properties',{})
         if set(schema.get('required',[]))-set(value): return False

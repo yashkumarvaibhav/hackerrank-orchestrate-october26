@@ -136,10 +136,21 @@ def main():
             'Sample metrics do not estimate hidden-label full-dataset accuracy. See usage_report.md for measured calls, token accounting, free-tier cost assumptions and paid-equivalent estimates.', '']
         engine.llm.client.write_report(directory/'usage_report.md')
     (directory / "evaluation_report.md").write_text("\n".join(lines))
-    from evaluation.accuracy_report import write_report as write_accuracy_report
-    if config.live: write_accuracy_report(config,reports)
-    from evaluation.review_report import write_report as write_review_report
-    if config.live: write_review_report(config, reports)
+    full_path=directory/'full_run.json'
+    full=json.loads(full_path.read_text()) if full_path.exists() else {}
+    if (config.live and full.get('investigation_execution',{}).get('reviewer_cases')
+            and full.get('usage',{}).get('run_id')==config.run_id):
+        from evaluation.agent_design_report import make_report
+        import subprocess
+        try:
+            make_report(config,reports)
+        except subprocess.CalledProcessError:
+            print('Current public scores saved; design comparison requires local 838bd2e Git history.')
+    else:
+        from evaluation.accuracy_report import write_report as write_accuracy_report
+        if config.live: write_accuracy_report(config,reports)
+        from evaluation.review_report import write_report as write_review_report
+        if config.live: write_review_report(config, reports)
     if not all(x["passed"] for x in custom):
         raise SystemExit("Custom scenario failure")
 

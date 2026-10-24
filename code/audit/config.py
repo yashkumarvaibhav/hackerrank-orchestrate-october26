@@ -22,9 +22,9 @@ class Config:
     runtime_fallback: str = ""
     alias_investigation: bool = True
     alias_token_cap: int = 12000
-    reviewer_token_cap: int = 1500000
+    reviewer_token_cap: int = 4000000
     reviewer_case_token_cap: int = 45000
-    reviewer_max_tool_calls: int = 2
+    reviewer_max_tool_calls: int = 1
     reviewer_max_tokens: int = 600
     workflow_attribution: bool = True
     retained_verification_obligations: bool = True

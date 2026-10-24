@@ -179,3 +179,42 @@ shape and evidence validation remain authoritative. Schema changes invalidate
 cache identity and their bytes participate in conservative budget reservations.
 Preserve an accepted intent correction across a newly authorized review handoff,
 and count both investigator passes when this bounded path occurs.
+
+## 13. Complete read-only tool contracts and guarded final comparison
+
+Document when each tool applies, exact argument meanings, result fields, bounds,
+errors and strict/relaxed cutoff behavior. Raw resource reads can contain older or
+conflicting copies; bounded search cannot prove absence. Policy notes do not prove
+case state or a retention condition. Complete descriptions travel with the tools.
+Preserve 8,000-TPM Groq pacing using an admission estimate separate from the full
+byte upper bound reserved by hard token budgets; provider 429s remain bounded and
+windows settle to measured usage. The reviewer has a 4,000,000-token role cap in
+this larger experiment, inside an explicit 6,000,000-token run ceiling; the smaller
+unflagged global default is unchanged. The per-case cap and two-dispatch limit are
+unchanged. Proposed future steps use target_state and FUTURE_AFTER_REMEDIATION in
+the compact brief so the reviewer does not confuse planned treatment with current
+observations. The serialized code-owned plan is untouched by this presentation.
+
+`evaluation/agent_design_report.py` guards every public metric in both modes,
+requires review participation for every authorized case, lists every changed row
+against `838bd2e` with evidence and step deltas, and separates final-invocation,
+cache-response and development token totals. See agent_design_report.md for the
+measured result; no full-dataset hidden-label accuracy is inferred from the diff.
+
+The finalized reviewer uses one focused optional lookup by default (the configured
+ceiling remains two), and its evidence-linked handoff carries the same compact
+brief to the investigator. Review-only investigation uses up to three dispatches;
+combined retrieval remains bounded to six. This avoids repeating identity and
+resource enumeration while preserving independent tool/source checks. Reviewer
+flags cannot change authorization through a review-only investigator response.
+
+Integration exposed an extraction regression after prompt/schema rewriting.
+Typed resource-ID constraints, explicit subject-ID rules, and recovering exact
+identifiers already quoted in a local span preserve the prior observations. Every
+recovered identifier still passes independent source/OCR subject-resource pairing.
+A physically present customer-uploaded attachment with the required document
+structure is normalized to an attachment observation. Invalid facts/items are
+rejected individually so independently valid candidates survive. No source/time
+check is relaxed. HTTP 429 now advances to the configured fallback with persisted
+Retry-After; only allowlisted numeric quota headers are retained. Actual Cerebras
+request quotas, rather than the earlier token-only estimate, explained the waits.

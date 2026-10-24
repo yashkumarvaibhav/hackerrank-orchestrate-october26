@@ -114,6 +114,37 @@ class TransportTests(unittest.TestCase):
         c.complete('intent',[{'role':'user','content':'retry'}])
         self.assertEqual(sleeps,[3])
         self.assertEqual(len(http.bodies),2)
+
+    def test_429_advances_fallback_without_waiting_and_retains_cooldown(self):
+        self.settings.write_text(json.dumps({'retries':2}))
+        http=FakeHTTP([urllib.error.HTTPError('https://example.test',429,'redacted',{'Retry-After':'120'},None),completion()])
+        sleeps=[];c=ProviderClient(self.config,opener=http,sleep=sleeps.append,now=lambda:100)
+        c.complete('intent',[{'role':'user','content':'limited'}])
+        self.assertEqual(sleeps,[])
+        self.assertEqual([b['model'] for b in http.bodies],['ministral-14b-latest','openai/gpt-oss-20b'])
+        self.assertEqual(c.cooldowns['mistral:ministral-14b-latest'],220)
+        resumed_http=FakeHTTP([completion()])
+        resumed=ProviderClient(self.config,opener=resumed_http,now=lambda:101)
+        resumed.complete('intent',[{'role':'user','content':'next'}])
+        self.assertEqual(resumed_http.bodies[0]['model'],'openai/gpt-oss-20b')
+
+    def test_numeric_quota_headers_skip_exhausted_target_but_keep_cache_replay(self):
+        http=FakeHTTP([completion(),completion()])
+        def opener(request,**kwargs):
+            response=http(request,**kwargs)
+            if len(http.bodies)==1:
+                response.headers={'x-ratelimit-remaining-requests-minute':'0',
+                    'x-ratelimit-limit-tokens-minute':'30000','X-Secret':'never-save-this'}
+            return response
+        c=ProviderClient(self.config,opener=opener,now=lambda:100)
+        messages=[{'role':'user','content':'first'}]
+        c.complete('investigator',messages)
+        c.complete('investigator',[{'role':'user','content':'second'}])
+        c.complete('investigator',messages)
+        self.assertEqual(len(http.bodies),2)
+        self.assertEqual(http.bodies[1]['model'],'openai/gpt-oss-120b')
+        self.assertEqual(c.tpm['cerebras'],30000)
+        self.assertNotIn('never-save-this',c.quota_path.read_text())
     def test_target_errors_fall_back_without_leaking_body(self):
         http = FakeHTTP([urllib.error.HTTPError('https://example.test',401,'secret-test',{},None),
                          urllib.error.HTTPError('https://example.test',403,'secret-test',{},None)])
@@ -138,7 +169,9 @@ class TransportTests(unittest.TestCase):
         c.complete('investigator',messages,tools)
         sent=http.bodies[0]['messages']
         self.assertEqual(sent[-1]['tool_call_id'],'call-1')
-        self.assertLessEqual(c.estimate(sent,tools)+1600,8000)
+        self.assertLessEqual(c.admission_estimate('groq',c.estimate(sent,tools),1600),8000)
+        started=next(e for e in c.events if e['status']=='started')
+        self.assertEqual(started['reserved_tokens'],c.estimate(sent,tools)+1600)
         self.assertEqual(len(messages[-1]['content']),20000)
     def test_completed_tpm_uses_measured_usage(self):
         c=ProviderClient(self.config,opener=FakeHTTP([completion()]))

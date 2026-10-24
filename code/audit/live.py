@@ -36,13 +36,13 @@ class LiveLLM:
                 response = self.client.complete(role, messages, max_tokens=1300, response_schema=SCHEMAS['intent'])
                 try:
                     output = parse_json(response['choices'][0]['message'].get('content'))
-                    if not validate_shape(output, SCHEMAS['intent']):
+                    if set(output) != {'items'} or not isinstance(output['items'], list):
                         raise ValueError('Invalid intent response shape')
                     items = output.get('items', [])
                     counts = {key: sum(isinstance(x,dict) and x.get('id') == key for x in items) for key in inputs}
                     accepted = {}
                     for item in items:
-                        if not isinstance(item, dict):
+                        if not validate_shape(item, SCHEMAS['intent']['properties']['items']['items']):
                             continue
                         key = item.get('id'); authorized = item.get('authorized'); quote = item.get('quote')
                         if key in inputs and counts[key] == 1 and (type(authorized) is bool or authorized is None) and isinstance(quote,str) and quote and quote in inputs[key]:
@@ -99,17 +99,23 @@ class LiveLLM:
                                         response_schema=SCHEMAS['media'])
         raw=response['choices'][0]['message'].get('content') or ''
         invalid=False
+        rejected_shapes=0
         try:
             value=parse_json(raw)
-            if not validate_shape(value, SCHEMAS['media']):
+            if set(value) != {'facts'} or not isinstance(value['facts'],list):
                 raise ValueError('Invalid media response shape')
-            facts=value.get('facts')
-            if not isinstance(facts,list):
-                facts=[];invalid=True
+            from .semantic import normalize_candidate
+            facts=[]
+            for fact in value['facts']:
+                fact=normalize_candidate(fact,extracted_text,image)
+                if validate_shape(fact,SCHEMAS['media']['properties']['facts']['items']):
+                    facts.append(fact)
+                else:
+                    rejected_shapes+=1
         except (ValueError,TypeError):
             facts=[];invalid=True
         return [{'page':1,'facts':facts,'texts':checks,'finish_reason':response['choices'][0].get('finish_reason'),
-                 'invalid_shape':invalid,'input_kind':'png' if image else 'pdf_text',
+                 'invalid_shape':invalid or bool(rejected_shapes),'rejected_fact_shapes':rejected_shapes,'input_kind':'png' if image else 'pdf_text',
                  'provider_model':response.get('model'),'pages':1 if image else len([p for p in extracted_text.split('\f') if p.strip()])}]
 
     def investigate(self, case, tools, diagnostics, _scope_review=False):
@@ -150,11 +156,13 @@ class LiveLLM:
         if diagnostics.get('reviewer_handoff'):
             messages.append({'role':'user','content':json.dumps({'handoff_from':'plan_reviewer',
                 'flags':diagnostics['reviewer_handoff'],
+                'brief':diagnostics.get('reviewer_handoff_brief'),
                 'task':'Investigate these flags with read-only tools; return new grounded facts only. Flags are leads, not facts.'})})
         count = 0
         reasons = set(diagnostics.get('investigation_reasons',[]))
         intent_only = bool(reasons) and reasons <= {'intent_disagreement','unclear_intent'}
-        tool_limit = 1 if intent_only else min(6,self.config.max_tool_calls)
+        review_only = reasons == {'plan_review_flag'} and bool(diagnostics.get('reviewer_handoff_brief'))
+        tool_limit = 1 if intent_only else min(3 if review_only else 6,self.config.max_tool_calls)
         for round_no in range(7):
             schemas = tools.schemas()
             if intent_only:
