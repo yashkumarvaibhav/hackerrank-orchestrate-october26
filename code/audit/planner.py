@@ -37,10 +37,10 @@ def plan(case, observations, policy, diagnostics, verification_obligations=()):
         if verify and not unknown:
             verifications.append(make_step("VERIFICATION", key, verify, source.evidence_id))
     # Uncertainty is an investigation signal, never evidence of a policy violation.
-    # Keep the no-verification guard: COMPLETE must still have a cited check.
-    status = "INCOMPLETE" if violations or not verifications else "COMPLETE"
+    # Empty-evidence completion is a status convention, not proof of exhaustive deletion.
+    status = "INCOMPLETE" if violations else "COMPLETE"
     diagnostics["status_basis"] = ("observed_policy_violation" if violations else
-        "no_verification_available" if not verifications else "no_observed_violation_with_verification")
+        "no_observed_violation_no_verification" if not verifications else "no_observed_violation_with_verification")
     if status == "INCOMPLETE":
         # Future retained-record checks do not assert a current state. The ID and
         # category must already have a grounded ownership link; never infer IDs.

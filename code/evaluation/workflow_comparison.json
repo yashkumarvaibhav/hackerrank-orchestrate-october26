@@ -4,8 +4,8 @@
       "metrics": {
         "status_accuracy": {
           "before": 0.71875,
-          "after": 0.9375,
-          "delta": 0.21875
+          "after": 1.0,
+          "delta": 0.28125
         },
         "step_accuracy": {
           "before": 0.5876288659793815,
@@ -65,7 +65,7 @@
         },
         "status_mismatch": {
           "before": 9,
-          "after": 2
+          "after": 0
         }
       },
       "investigations": {
@@ -77,8 +77,8 @@
       "metrics": {
         "status_accuracy": {
           "before": 0.78125,
-          "after": 0.9375,
-          "delta": 0.15625
+          "after": 1.0,
+          "delta": 0.21875
         },
         "step_accuracy": {
           "before": 0.6237113402061856,
@@ -138,7 +138,7 @@
         },
         "status_mismatch": {
           "before": 7,
-          "after": 2
+          "after": 0
         }
       },
       "investigations": {
@@ -150,8 +150,8 @@
   "status_only": {
     "strict": {
       "cases": 32,
-      "status_correct": 29,
-      "status_accuracy": 0.90625,
+      "status_correct": 31,
+      "status_accuracy": 0.96875,
       "sequence_correct": 9,
       "sequence_accuracy": 0.28125,
       "combined_exact_correct": 9,
@@ -175,27 +175,26 @@
       "expected_steps": 193,
       "predicted_steps": 157,
       "confusion": {
-        "COMPLETE -> INCOMPLETE": 3,
-        "COMPLETE -> COMPLETE": 7,
-        "INCOMPLETE -> INCOMPLETE": 22
+        "COMPLETE -> COMPLETE": 10,
+        "INCOMPLETE -> INCOMPLETE": 21,
+        "INCOMPLETE -> COMPLETE": 1
       },
       "failure_groups": {
         "missing_resources_or_attribution": 22,
         "artifact_semantics_stub_pending": 6,
-        "status_mismatch": 3,
         "state_evidence_unavailable_at_cutoff": 2,
+        "status_mismatch": 1,
         "extra_resources_or_policy_scope": 1
       },
       "case_details": [
         {
           "case_id": "case_01",
           "expected_status": "COMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": false,
+          "actual_status": "COMPLETE",
+          "status_correct": true,
           "sequence_correct": false,
           "groups": [
-            "missing_resources_or_attribution",
-            "status_mismatch"
+            "missing_resources_or_attribution"
           ],
           "missing_steps": [
             {
@@ -216,12 +215,11 @@
         {
           "case_id": "case_02",
           "expected_status": "COMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": false,
+          "actual_status": "COMPLETE",
+          "status_correct": true,
           "sequence_correct": false,
           "groups": [
-            "missing_resources_or_attribution",
-            "status_mismatch"
+            "missing_resources_or_attribution"
           ],
           "missing_steps": [
             {
@@ -265,12 +263,11 @@
         {
           "case_id": "case_04",
           "expected_status": "COMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": false,
+          "actual_status": "COMPLETE",
+          "status_correct": true,
           "sequence_correct": false,
           "groups": [
-            "missing_resources_or_attribution",
-            "status_mismatch"
+            "missing_resources_or_attribution"
           ],
           "missing_steps": [
             {
@@ -322,13 +319,14 @@
         {
           "case_id": "case_07",
           "expected_status": "INCOMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": true,
+          "actual_status": "COMPLETE",
+          "status_correct": false,
           "sequence_correct": false,
           "groups": [
             "artifact_semantics_stub_pending",
             "missing_resources_or_attribution",
-            "state_evidence_unavailable_at_cutoff"
+            "state_evidence_unavailable_at_cutoff",
+            "status_mismatch"
           ],
           "missing_steps": [
             {
@@ -1044,8 +1042,8 @@
     },
     "relaxed": {
       "cases": 32,
-      "status_correct": 29,
-      "status_accuracy": 0.90625,
+      "status_correct": 31,
+      "status_accuracy": 0.96875,
       "sequence_correct": 9,
       "sequence_accuracy": 0.28125,
       "combined_exact_correct": 9,
@@ -1069,27 +1067,26 @@
       "expected_steps": 193,
       "predicted_steps": 160,
       "confusion": {
-        "COMPLETE -> INCOMPLETE": 3,
-        "COMPLETE -> COMPLETE": 7,
-        "INCOMPLETE -> INCOMPLETE": 22
+        "COMPLETE -> COMPLETE": 10,
+        "INCOMPLETE -> INCOMPLETE": 21,
+        "INCOMPLETE -> COMPLETE": 1
       },
       "failure_groups": {
         "missing_resources_or_attribution": 22,
         "state_evidence_unavailable_at_cutoff": 7,
         "artifact_semantics_stub_pending": 6,
-        "status_mismatch": 3,
+        "status_mismatch": 1,
         "extra_resources_or_policy_scope": 1
       },
       "case_details": [
         {
           "case_id": "case_01",
           "expected_status": "COMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": false,
+          "actual_status": "COMPLETE",
+          "status_correct": true,
           "sequence_correct": false,
           "groups": [
-            "missing_resources_or_attribution",
-            "status_mismatch"
+            "missing_resources_or_attribution"
           ],
           "missing_steps": [
             {
@@ -1110,12 +1107,11 @@
         {
           "case_id": "case_02",
           "expected_status": "COMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": false,
+          "actual_status": "COMPLETE",
+          "status_correct": true,
           "sequence_correct": false,
           "groups": [
-            "missing_resources_or_attribution",
-            "status_mismatch"
+            "missing_resources_or_attribution"
           ],
           "missing_steps": [
             {
@@ -1159,12 +1155,11 @@
         {
           "case_id": "case_04",
           "expected_status": "COMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": false,
+          "actual_status": "COMPLETE",
+          "status_correct": true,
           "sequence_correct": false,
           "groups": [
-            "missing_resources_or_attribution",
-            "status_mismatch"
+            "missing_resources_or_attribution"
           ],
           "missing_steps": [
             {
@@ -1216,13 +1211,14 @@
         {
           "case_id": "case_07",
           "expected_status": "INCOMPLETE",
-          "actual_status": "INCOMPLETE",
-          "status_correct": true,
+          "actual_status": "COMPLETE",
+          "status_correct": false,
           "sequence_correct": false,
           "groups": [
             "artifact_semantics_stub_pending",
             "missing_resources_or_attribution",
-            "state_evidence_unavailable_at_cutoff"
+            "state_evidence_unavailable_at_cutoff",
+            "status_mismatch"
           ],
           "missing_steps": [
             {

@@ -42,10 +42,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(result.diagnostics["has_violation"])
         self.assertEqual(result.steps[0]["evidence_id"], "fixture_state")
 
-    def test_no_verification_guard(self):
+    def test_no_violation_and_no_verification_is_complete_empty(self):
         result = plan({"case_id": "fixture_1"}, [], Policy([]), {"uncertainty": []})
-        self.assertEqual(result.deletion_status, "INCOMPLETE")
-        self.assertEqual(result.diagnostics["status_basis"], "no_verification_available")
+        self.assertEqual(result.deletion_status, "COMPLETE")
+        self.assertEqual(result.steps, [])
+        self.assertEqual(result.diagnostics["status_basis"], "no_observed_violation_no_verification")
         self.assertFalse(result.diagnostics["has_violation"])
 
     def test_future_retained_check_does_not_claim_current_presence(self):

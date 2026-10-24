@@ -755,6 +755,24 @@
       ]
     },
     {
+      "case_id": "case_61",
+      "before_status": "INCOMPLETE",
+      "after_status": "COMPLETE",
+      "before_steps": 0,
+      "after_steps": 0,
+      "added_steps": [],
+      "removed_steps": []
+    },
+    {
+      "case_id": "case_63",
+      "before_status": "INCOMPLETE",
+      "after_status": "COMPLETE",
+      "before_steps": 0,
+      "after_steps": 0,
+      "added_steps": [],
+      "removed_steps": []
+    },
+    {
       "case_id": "case_234",
       "before_status": "INCOMPLETE",
       "after_status": "INCOMPLETE",
@@ -1317,26 +1335,26 @@
       "removed_steps": []
     }
   ],
-  "changed_rows": 30,
-  "unchanged_rows": 488,
-  "status_changes": 4,
+  "changed_rows": 32,
+  "unchanged_rows": 486,
+  "status_changes": 6,
   "before_mix": {
     "COMPLETE": 159,
     "INCOMPLETE": 349,
     "NOT_APPLICABLE": 10
   },
   "after_mix": {
-    "COMPLETE": 155,
-    "INCOMPLETE": 353,
+    "COMPLETE": 157,
+    "INCOMPLETE": 351,
     "NOT_APPLICABLE": 10
   },
   "before_complete_gap_count": 81,
   "after_coverage": {
-    "complete": 155,
-    "with_gaps": 68,
-    "account_unattributed": 65,
-    "state_unavailable": 3,
-    "both": 0,
+    "complete": 157,
+    "with_gaps": 70,
+    "account_unattributed": 67,
+    "state_unavailable": 5,
+    "both": 2,
     "details": [
       {
         "case_id": "case_33",
@@ -1460,6 +1478,25 @@
         "case_id": "case_60",
         "issues": [
           "account_resource_unattributed"
+        ],
+        "account_links": {},
+        "known_account_observations": []
+      },
+      {
+        "case_id": "case_61",
+        "issues": [
+          "account_resource_unattributed",
+          "state_unavailable:object_storage/object_19",
+          "state_unavailable:support_platform/support_001"
+        ],
+        "account_links": {},
+        "known_account_observations": []
+      },
+      {
+        "case_id": "case_63",
+        "issues": [
+          "account_resource_unattributed",
+          "state_unavailable:marketing_platform/marketing_001"
         ],
         "account_links": {},
         "known_account_observations": []

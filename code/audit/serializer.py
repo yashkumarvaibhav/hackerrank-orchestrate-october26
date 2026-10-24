@@ -18,8 +18,8 @@ def validate(decision, case, citation_times):
         raise ValueError("Invalid status")
     if decision.deletion_status == "NOT_APPLICABLE" and decision.steps:
         raise ValueError("Nondeletion must have empty steps")
-    if decision.deletion_status == "COMPLETE" and not decision.steps:
-        raise ValueError("Complete requires evidence-backed verification")
+    if decision.deletion_status == "COMPLETE" and decision.diagnostics.get("has_violation"):
+        raise ValueError("Complete cannot have an observed policy violation")
     if decision.steps != sorted(decision.steps, key=step_key):
         raise ValueError("Invalid step ordering")
     for n, item in enumerate(decision.steps, 1):

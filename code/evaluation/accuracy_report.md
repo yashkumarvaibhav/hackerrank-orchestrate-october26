@@ -24,12 +24,12 @@ Counts are accepted/candidate facts. PNGs now use vision with participant-catalo
 
 ## Sample metrics against this baseline
 
-- strict status_accuracy: 93.75% → **93.75%**.
+- strict status_accuracy: 93.75% → **100.00%**.
 - strict step_accuracy: 61.54% → **61.54%**.
 - strict field_accuracy: 71.94% → **71.94%**.
 - strict sequence_accuracy: 31.25% → **31.25%**.
 - strict unordered_step_f1: 90.76% → **90.76%**.
-- relaxed status_accuracy: 93.75% → **93.75%**.
+- relaxed status_accuracy: 93.75% → **100.00%**.
 - relaxed step_accuracy: 68.72% → **68.72%**.
 - relaxed field_accuracy: 77.80% → **77.80%**.
 - relaxed sequence_accuracy: 40.62% → **40.62%**.
@@ -37,15 +37,17 @@ Counts are accepted/candidate facts. PNGs now use vision with participant-catalo
 
 ## Full 518-row prediction diff
 
-- Changed rows: **30**; unchanged rows: **488**; status changes: **4**.
+- Changed rows: **32**; unchanged rows: **486**; status changes: **6**.
 - Before mix: {"COMPLETE": 159, "INCOMPLETE": 349, "NOT_APPLICABLE": 10}.
-- After mix: {"COMPLETE": 155, "INCOMPLETE": 353, "NOT_APPLICABLE": 10}.
+- After mix: {"COMPLETE": 157, "INCOMPLETE": 351, "NOT_APPLICABLE": 10}.
 
 - case_35: COMPLETE → INCOMPLETE; steps 2 → 5; added 5, removed 2.
 - case_39: COMPLETE → INCOMPLETE; steps 2 → 6; added 6, removed 2.
 - case_45: COMPLETE → COMPLETE; steps 1 → 6; added 6, removed 1.
 - case_52: COMPLETE → INCOMPLETE; steps 3 → 6; added 6, removed 3.
 - case_53: COMPLETE → INCOMPLETE; steps 1 → 5; added 5, removed 1.
+- case_61: INCOMPLETE → COMPLETE; steps 0 → 0; added 0, removed 0.
+- case_63: INCOMPLETE → COMPLETE; steps 0 → 0; added 0, removed 0.
 - case_234: INCOMPLETE → INCOMPLETE; steps 7 → 8; added 1, removed 0.
 - case_236: INCOMPLETE → INCOMPLETE; steps 7 → 8; added 1, removed 0.
 - case_237: INCOMPLETE → INCOMPLETE; steps 6 → 7; added 1, removed 0.
@@ -81,7 +83,7 @@ Status-change evidence:
 
 ## COMPLETE coverage limitation and ownership search
 
-The committed snapshot reproduces **81/159 COMPLETE** rows with the specified account_resource_unattributed or state_unavailable flags. The current run has **68/155 COMPLETE** rows with those flags: 65 lack an attributed account and 3 lack an eligible state for at least one known resource (overlap 0).
+The committed snapshot reproduces **81/159 COMPLETE** rows with the specified account_resource_unattributed or state_unavailable flags. The current run has **70/157 COMPLETE** rows with those flags: 67 lack an attributed account and 5 lack an eligible state for at least one known resource (overlap 2).
 
 The additional search inspects exact subject/resource references in local JSON objects and identity/resource pairs joined within a log trace, including failed operations and starts. Operational-history rows now use their own logical system, record type and event time, rather than the parent storage service and snapshot time; a later manifest capture still prevents earlier state use. Such events establish ownership only, never deletion state. Whole-file proximity, neighboring customers, shared report windows without an independent anchor, and resource-ID suffixes are not used to resolve ownership. Clean PDF order/retention references were also searched across the remaining participant text/SQL/JSON/log evidence; those references have no matching resource records.
 
@@ -101,6 +103,8 @@ Remaining COMPLETE coverage gaps:
 - case_58: account_resource_unattributed.
 - case_59: account_resource_unattributed.
 - case_60: account_resource_unattributed.
+- case_61: account_resource_unattributed; state_unavailable:object_storage/object_19; state_unavailable:support_platform/support_001.
+- case_63: account_resource_unattributed; state_unavailable:marketing_platform/marketing_001.
 - case_97: account_resource_unattributed.
 - case_107: account_resource_unattributed.
 - case_108: account_resource_unattributed.

@@ -46,7 +46,7 @@ def main():
         "workflow_new_resources": sum(len(d.diagnostics.get("workflow_new_resources", [])) for d in decisions),
         "workflow_ambiguous_cases": sum(bool(d.diagnostics.get("workflow_ambiguous")) for d in decisions),
         "incomplete_without_findings": sum(d.deletion_status == "INCOMPLETE" and not any(s["phase"] == "FINDING" for s in d.steps) for d in decisions),
-        "no_verification_cases": sum(d.diagnostics.get("status_basis") == "no_verification_available" for d in decisions),
+        "no_verification_cases": sum(d.diagnostics.get("status_basis") == "no_observed_violation_no_verification" for d in decisions),
         "attribution_mode": args.attribution, "seconds": round(time.monotonic() - start, 3),
         "usage": engine.llm.stats, "extraction_errors": engine.index.extraction_errors,
         "live": config.live, "execution_mode": config.execution_mode, "runtime_fallback":config.runtime_fallback,

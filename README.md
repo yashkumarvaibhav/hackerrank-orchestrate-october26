@@ -74,14 +74,23 @@ PDFs use one request containing clean `pdftotext -layout` output for the entire 
 
 All unique public request texts are classified in batches using Ministral and compared with Groq and the regex. Only flagged cases enter real read-only tool investigation, with at most six dispatches. Negative intent overrides receive a focused scope check when they conflict with explicit intake; deletion-audit confirmation and scoped identity removal remain applicable. Accepted candidate facts feed the index and code replans the affected case. Models cannot choose final status or serialize steps.
 
+## Empty-evidence status convention
+
+An applicable request with no observed policy violation is `COMPLETE`. If nothing
+can be verified, its steps are `[]` and diagnostics retain
+`no_observed_violation_no_verification` plus unresolved evidence/ownership gaps.
+This is a status convention and does not prove exhaustive deletion. Any observed
+violation still requires `INCOMPLETE`; all emitted current checks need eligible
+citations. Non-deletion requests remain `NOT_APPLICABLE` with `[]`.
+
 ## Attribution choice and measured limitations
 
 Default `--attribution relaxed` permits later evidence to establish ownership of an earlier resource; **every state assertion and citation still requires both capture and observation at or before `audit_at`**. Use `--attribution strict` to time-filter ownership as well. Relaxed ownership is the previously selected experiment and differs from the original strict availability contract.
 
 Current public-sample results:
 
-- Strict: status **93.75%**, sequence **31.25%**, unordered step F1 **90.76%**.
-- Relaxed: status **93.75%**, sequence **40.62%**, unordered step F1 **93.15%**.
+- Strict: status **100.00%**, sequence **31.25%**, unordered step F1 **90.76%**.
+- Relaxed: status **100.00%**, sequence **40.62%**, unordered step F1 **93.15%**.
 
 The relaxed choice retains more grounded resource associations and produces the higher sample sequence/F1 scores. These scores do not measure hidden-label full-dataset accuracy. Missing mappings, ambiguous workflow windows and unavailable pre-cutoff snapshots remain explicit diagnostics. A coverage gap alone does not turn COMPLETE into INCOMPLETE. The accuracy report lists every COMPLETE row still carrying the requested flags, the account links recovered from unused local references/log traces, and any status changes supported by newly observed violations.
 

@@ -1,7 +1,7 @@
 {
   "cases": 32,
-  "status_correct": 30,
-  "status_accuracy": 0.9375,
+  "status_correct": 32,
+  "status_accuracy": 1.0,
   "sequence_correct": 13,
   "sequence_accuracy": 0.40625,
   "combined_exact_correct": 13,
@@ -25,15 +25,13 @@
   "expected_steps": 193,
   "predicted_steps": 172,
   "confusion": {
-    "COMPLETE -> COMPLETE": 8,
-    "COMPLETE -> INCOMPLETE": 2,
+    "COMPLETE -> COMPLETE": 10,
     "INCOMPLETE -> INCOMPLETE": 22
   },
   "failure_groups": {
     "missing_resources_or_attribution": 17,
     "artifact_semantics_pending": 4,
     "state_evidence_unavailable_at_cutoff": 3,
-    "status_mismatch": 2,
     "extra_resources_or_policy_scope": 2
   },
   "case_details": [
@@ -53,12 +51,11 @@
     {
       "case_id": "case_02",
       "expected_status": "COMPLETE",
-      "actual_status": "INCOMPLETE",
-      "status_correct": false,
+      "actual_status": "COMPLETE",
+      "status_correct": true,
       "sequence_correct": false,
       "groups": [
-        "missing_resources_or_attribution",
-        "status_mismatch"
+        "missing_resources_or_attribution"
       ],
       "missing_steps": [
         {
@@ -104,12 +101,11 @@
     {
       "case_id": "case_04",
       "expected_status": "COMPLETE",
-      "actual_status": "INCOMPLETE",
-      "status_correct": false,
+      "actual_status": "COMPLETE",
+      "status_correct": true,
       "sequence_correct": false,
       "groups": [
-        "missing_resources_or_attribution",
-        "status_mismatch"
+        "missing_resources_or_attribution"
       ],
       "missing_steps": [
         {
@@ -916,7 +912,7 @@
       "workflow_ambiguous": [],
       "artifact_only_evidence": [],
       "observations": [],
-      "status_basis": "no_verification_available",
+      "status_basis": "no_observed_violation_no_verification",
       "has_violation": false,
       "needs_investigation": false,
       "investigation_reasons": [],
@@ -1101,7 +1097,7 @@
       ],
       "artifact_only_evidence": [],
       "observations": [],
-      "status_basis": "no_verification_available",
+      "status_basis": "no_observed_violation_no_verification",
       "has_violation": false,
       "needs_investigation": false,
       "investigation_reasons": [],

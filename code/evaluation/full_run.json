@@ -1,8 +1,8 @@
 {
   "requests": 518,
   "statuses": {
-    "COMPLETE": 155,
-    "INCOMPLETE": 353,
+    "COMPLETE": 157,
+    "INCOMPLETE": 351,
     "NOT_APPLICABLE": 10
   },
   "uncertain_cases": 7,
@@ -13,10 +13,10 @@
   },
   "workflow_new_resources": 35,
   "workflow_ambiguous_cases": 412,
-  "incomplete_without_findings": 2,
+  "incomplete_without_findings": 0,
   "no_verification_cases": 2,
   "attribution_mode": "relaxed",
-  "seconds": 23.141,
+  "seconds": 20.523,
   "usage": {
     "per_scope": {
       "media-diagnostic": {
@@ -30,7 +30,7 @@
         "calls": 33,
         "input_tokens": 41892,
         "output_tokens": 10788,
-        "cache_hits": 950,
+        "cache_hits": 1048,
         "paid_equivalent_usd": 0.026812399999999993
       },
       "inspect-media": {
@@ -44,7 +44,7 @@
         "calls": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "cache_hits": 508,
+        "cache_hits": 635,
         "paid_equivalent_usd": 0
       }
     },
@@ -53,7 +53,7 @@
         "calls": 33,
         "successes": 29,
         "errors": 4,
-        "cache_hits": 195,
+        "cache_hits": 225,
         "input_tokens": 39708,
         "output_tokens": 10879,
         "paid_equivalent_usd": 0.026458749999999996
@@ -62,7 +62,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 476,
+        "cache_hits": 544,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
@@ -71,7 +71,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 476,
+        "cache_hits": 544,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
@@ -80,7 +80,7 @@
         "calls": 5,
         "successes": 5,
         "errors": 0,
-        "cache_hits": 322,
+        "cache_hits": 381,
         "input_tokens": 4364,
         "output_tokens": 372,
         "paid_equivalent_usd": 0.0018064
@@ -88,7 +88,7 @@
     },
     "run_id": "audit-agent",
     "live_calls": 38,
-    "cache_hits": 1469,
+    "cache_hits": 1694,
     "input_tokens": 44072,
     "output_tokens": 11251,
     "actual_cost_usd": 0,
@@ -110,7 +110,7 @@
         "calls": 28,
         "successes": 28,
         "errors": 0,
-        "cache_hits": 195,
+        "cache_hits": 225,
         "input_tokens": 39700,
         "output_tokens": 10786,
         "paid_equivalent_usd": 0.026103999999999995
@@ -119,7 +119,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 476,
+        "cache_hits": 544,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
@@ -128,7 +128,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 476,
+        "cache_hits": 544,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0
@@ -137,7 +137,7 @@
         "calls": 5,
         "successes": 5,
         "errors": 0,
-        "cache_hits": 322,
+        "cache_hits": 381,
         "input_tokens": 4364,
         "output_tokens": 372,
         "paid_equivalent_usd": 0.0018064

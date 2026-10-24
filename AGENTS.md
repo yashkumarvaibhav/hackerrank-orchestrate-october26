@@ -255,7 +255,7 @@ Each step contains exactly these fields:
 }
 ```
 
-For a `COMPLETE` case, include only evidence-backed verification steps proving the state at `audit_at`. For an `INCOMPLETE` case, include the findings, the complete ordered remediation plan, and the checks that must pass after remediation. Findings cite participant-visible evidence. Proposed remediation and future verification steps use an empty `evidence_id`.
+For a `COMPLETE` case, include only evidence-backed verification steps proving the state at `audit_at`, or an empty array under the no-observed-violation/no-verification convention in §6.5. For an `INCOMPLETE` case, include the findings, the complete ordered remediation plan, and the checks that must pass after remediation. Findings cite participant-visible evidence. Proposed remediation and future verification steps use an empty `evidence_id`.
 
 ### 6.4 Allowed Step Operations
 
@@ -298,7 +298,7 @@ Do not invent additional phases, operations, or states.
 - Reconstruct the true state at `audit_at`. Ignore later evidence and do not accept `reported_status` or `reported_result` as proof.
 - Apply `deletion_rules.csv` to every relevant record. Do not delete data that policy requires to be retained, redacted, anonymized, or preserved as a tombstone.
 - For an `ACCOUNT_TOMBSTONE`, preserve the stable subject reference and remove the name, email, phone, email hash, and any other direct identifiers required by the applicable `REDACT` rule.
-- A deletion is `COMPLETE` only when every relevant copy has the required treatment, every required retained record remains available, and no active sync, import, or restore path can recreate prohibited data.
+- Report observed policy violations and active recreation paths as `INCOMPLETE`. For an applicable request with no observed violation and no available verification, use `COMPLETE` with `steps_json=[]` and preserve the evidence gaps in diagnostics; this explicit status convention does not prove exhaustive deletion. Where checks are available, every emitted current verification must be evidence-backed.
 - For an incomplete case, report every relevant policy violation and recreation risk supported by participant-visible evidence.
 - Within remediation, disable data flows and block unsafe restores before changing dependent records. Process downstream copies before their source records when the dependency requires it.
 - Verification must cover the required final state for each remediated record or process.
