@@ -31,6 +31,7 @@
   },
   "failure_groups": {
     "missing_resources_or_attribution": 17,
+    "artifact_semantics_pending": 4,
     "state_evidence_unavailable_at_cutoff": 3,
     "status_mismatch": 2,
     "extra_resources_or_policy_scope": 2
@@ -170,6 +171,7 @@
       "missing_steps": [],
       "extra_steps": [],
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_58",
         "state_unavailable:object_storage/object_19",
         "workflow_ownership_ambiguous"
       ]
@@ -181,6 +183,7 @@
       "status_correct": true,
       "sequence_correct": false,
       "groups": [
+        "artifact_semantics_pending",
         "missing_resources_or_attribution"
       ],
       "missing_steps": [
@@ -197,6 +200,7 @@
       "extra_steps": [],
       "uncertainty": [
         "account_resource_unattributed",
+        "artifact_semantics_deferred:evidence_27",
         "workflow_ownership_ambiguous"
       ]
     },
@@ -275,6 +279,7 @@
       "missing_steps": [],
       "extra_steps": [],
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_27",
         "intent_disagreement",
         "policy_condition_unconfirmed:retention_period"
       ]
@@ -317,7 +322,6 @@
       "missing_steps": [],
       "extra_steps": [],
       "uncertainty": [
-        "artifact_semantics_deferred:evidence_14",
         "policy_condition_unconfirmed:retention_period"
       ]
     },
@@ -342,6 +346,7 @@
       "status_correct": true,
       "sequence_correct": false,
       "groups": [
+        "artifact_semantics_pending",
         "extra_resources_or_policy_scope",
         "state_evidence_unavailable_at_cutoff"
       ],
@@ -358,6 +363,8 @@
         }
       ],
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_27",
+        "artifact_semantics_deferred:evidence_42",
         "policy_condition_unconfirmed:retention_period",
         "state_unavailable:identity_service/tombstone_17",
         "workflow_ownership_ambiguous"
@@ -457,6 +464,7 @@
       "status_correct": true,
       "sequence_correct": false,
       "groups": [
+        "artifact_semantics_pending",
         "missing_resources_or_attribution"
       ],
       "missing_steps": [
@@ -482,6 +490,7 @@
       "extra_steps": [],
       "uncertainty": [
         "account_resource_unattributed",
+        "artifact_semantics_deferred:evidence_27",
         "intent_disagreement",
         "workflow_ownership_ambiguous"
       ]
@@ -551,6 +560,7 @@
       "missing_steps": [],
       "extra_steps": [],
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_27",
         "state_unavailable:security_service/audit_record_7095",
         "workflow_ownership_ambiguous"
       ]
@@ -689,6 +699,7 @@
       "status_correct": true,
       "sequence_correct": false,
       "groups": [
+        "artifact_semantics_pending",
         "missing_resources_or_attribution",
         "state_evidence_unavailable_at_cutoff"
       ],
@@ -706,6 +717,7 @@
       "extra_steps": [],
       "uncertainty": [
         "account_resource_unattributed",
+        "artifact_semantics_deferred:evidence_27",
         "policy_condition_unconfirmed:shared_support_context",
         "state_unavailable:security_service/audit_record_3954",
         "workflow_ownership_ambiguous"
@@ -781,7 +793,7 @@
       ]
     }
   ],
-  "uncertain_cases": 8,
+  "uncertain_cases": 7,
   "diagnostics": {
     "case_01": {
       "attribution_mode": "relaxed",
@@ -1340,10 +1352,13 @@
         "authorized": true
       },
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_58",
         "state_unavailable:object_storage/object_19",
         "workflow_ownership_ambiguous"
       ],
-      "pending_artifacts": [],
+      "pending_artifacts": [
+        "evidence_58"
+      ],
       "ownership_links": {
         "account_service/account_007": [
           "activity_3590"
@@ -1484,9 +1499,12 @@
       },
       "uncertainty": [
         "account_resource_unattributed",
+        "artifact_semantics_deferred:evidence_27",
         "workflow_ownership_ambiguous"
       ],
-      "pending_artifacts": [],
+      "pending_artifacts": [
+        "evidence_27"
+      ],
       "ownership_links": {
         "export_service/export_001": [
           "evidence_59"
@@ -1930,10 +1948,13 @@
         "authorized": true
       },
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_27",
         "intent_disagreement",
         "policy_condition_unconfirmed:retention_period"
       ],
-      "pending_artifacts": [],
+      "pending_artifacts": [
+        "evidence_27"
+      ],
       "ownership_links": {
         "account_service/account_9797": [
           "activity_3432",
@@ -2298,19 +2319,17 @@
         "authorized": true
       },
       "uncertainty": [
-        "artifact_semantics_deferred:evidence_14",
         "policy_condition_unconfirmed:retention_period"
       ],
-      "pending_artifacts": [
-        "evidence_14"
-      ],
+      "pending_artifacts": [],
       "ownership_links": {
         "account_service/account_4745": [
           "activity_3382",
           "evidence_01"
         ],
         "integration_service/data_flow_9846": [
-          "evidence_01"
+          "evidence_01",
+          "evidence_14"
         ],
         "security_service/audit_record_1596": [
           "evidence_01"
@@ -2332,9 +2351,7 @@
       ],
       "workflow_new_resources": [],
       "workflow_ambiguous": [],
-      "artifact_only_evidence": [
-        "evidence_14"
-      ],
+      "artifact_only_evidence": [],
       "observations": [
         {
           "system_id": "account_service",
@@ -2379,17 +2396,11 @@
       ],
       "status_basis": "observed_policy_violation",
       "has_violation": true,
-      "needs_investigation": true,
-      "investigation_reasons": [
-        "artifact_only_evidence"
-      ],
+      "needs_investigation": false,
+      "investigation_reasons": [],
       "investigation": {
-        "status": "invalid_json",
-        "tool_calls": 6,
-        "facts": [],
-        "accepted_facts": 0,
-        "rejected_facts": [],
-        "intent_accepted": false
+        "status": "not_needed",
+        "tool_calls": 0
       }
     },
     "case_16": {
@@ -2583,11 +2594,16 @@
         "authorized": true
       },
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_27",
+        "artifact_semantics_deferred:evidence_42",
         "policy_condition_unconfirmed:retention_period",
         "state_unavailable:identity_service/tombstone_17",
         "workflow_ownership_ambiguous"
       ],
-      "pending_artifacts": [],
+      "pending_artifacts": [
+        "evidence_27",
+        "evidence_42"
+      ],
       "ownership_links": {
         "account_service/account_4092": [
           "evidence_01"
@@ -3155,10 +3171,13 @@
       },
       "uncertainty": [
         "account_resource_unattributed",
+        "artifact_semantics_deferred:evidence_27",
         "intent_disagreement",
         "workflow_ownership_ambiguous"
       ],
-      "pending_artifacts": [],
+      "pending_artifacts": [
+        "evidence_27"
+      ],
       "ownership_links": {
         "security_service/audit_record_3737": [
           "evidence_02",
@@ -3712,10 +3731,13 @@
         "authorized": true
       },
       "uncertainty": [
+        "artifact_semantics_deferred:evidence_27",
         "state_unavailable:security_service/audit_record_7095",
         "workflow_ownership_ambiguous"
       ],
-      "pending_artifacts": [],
+      "pending_artifacts": [
+        "evidence_27"
+      ],
       "ownership_links": {
         "account_service/account_5334": [
           "activity_3599",
@@ -4723,11 +4745,14 @@
       },
       "uncertainty": [
         "account_resource_unattributed",
+        "artifact_semantics_deferred:evidence_27",
         "policy_condition_unconfirmed:shared_support_context",
         "state_unavailable:security_service/audit_record_3954",
         "workflow_ownership_ambiguous"
       ],
-      "pending_artifacts": [],
+      "pending_artifacts": [
+        "evidence_27"
+      ],
       "ownership_links": {
         "analytics_platform/analytics_5208": [
           "evidence_02",

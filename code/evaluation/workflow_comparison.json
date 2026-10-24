@@ -39,6 +39,10 @@
         }
       },
       "failure_groups": {
+        "artifact_semantics_pending": {
+          "before": 0,
+          "after": 5
+        },
         "artifact_semantics_stub_pending": {
           "before": 6,
           "after": 0
@@ -66,7 +70,7 @@
       },
       "investigations": {
         "before": 29,
-        "after": 8
+        "after": 7
       }
     },
     "relaxed": {
@@ -108,6 +112,10 @@
         }
       },
       "failure_groups": {
+        "artifact_semantics_pending": {
+          "before": 0,
+          "after": 4
+        },
         "artifact_semantics_stub_pending": {
           "before": 6,
           "after": 0
@@ -135,7 +143,7 @@
       },
       "investigations": {
         "before": 29,
-        "after": 8
+        "after": 7
       }
     }
   },

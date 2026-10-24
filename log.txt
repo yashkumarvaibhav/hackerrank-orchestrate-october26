@@ -151,3 +151,31 @@ branch=main
 repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 parent_agent=none
+
+## [2026-10-24T17:04:13.640839+00:00] Improve media accuracy and reproducible full-agent defaults
+
+User Prompt (verbatim, secrets redacted):
+First, commit everything as it is now on main as a local baseline commit (no push; .env and .cache stay ignored). Then this round is accuracy and reproducibility:
+1. Media: 37 candidate facts, only 4 accepted, and Gemini never succeeded (Ministral did everything). Gemini 3.8 Flash answered fine for me on one PNG (~1.1K tokens, a few seconds) and read areed1433@gmail.com correctly where tesseract didn't, so check what's different in your request (timeout, image size, response_format) and put gemini-3.1-flash-lite before the Ministral fallback.
+2. The validator rejects good reads: 27 rejections are span_not_in_extraction because the span must appear in noisy tesseract text. For PNGs, accept a fact when its identifiers exactly match known participant identifiers/resource IDs, or are within a small edit distance of an OCR token; still reject anything ungrounded. For PDFs use the pdftotext text (it's clean) instead of rendered images; the legal retention register and security extract produced zero facts.
+3. 82 of the 159 COMPLETE rows still carry account_resource_unattributed or state_unavailable. Don't flip them to INCOMPLETE (samples show COMPLETE is usually right), but check whether any of those accounts can be attributed from evidence we're not using yet, and report the rest honestly as a known limitation in the eval report.
+4. `python3 code/main.py` with no flags should run the full agent: replay the cache if present, call live if keys exist, deterministic only as a loud fallback. README's first command must be the one that produced output.csv, and the README should explain the relaxed-attribution choice with the strict vs relaxed numbers.
+When done, commit again. Re-run live first, then show per-file media acceptance before/after, sample metrics, and the 518 diff vs the current output.
+
+Agent Response Summary:
+Saved the untouched starting state as local main baseline commit d89eee4, then revised media extraction/validation and full-agent defaults without pushing. Controlled Gemini checks found successful text inference but failing 3.8 image requests; the 3.1 Flash-Lite fallback read the original PNG correctly, and clean PDF text plus bounded identifier grounding raised accepted facts from 4/37 to 28/50, including seven context facts that cannot invent output resources. Fixed logical-system/event-time handling in operational-history bundles and recovered three account mappings; 68 of the final 155 COMPLETE rows still have explicit coverage gaps. All 69 tests passed, default/cache-only replays produced identical full/sample predictions with zero new HTTP calls, and relaxed sample status/sequence/F1 remained 93.75%/40.62%/93.15%. Against the baseline, 30 of 518 rows changed, including four COMPLETE-to-INCOMPLETE changes supported by new cited PNG violations rather than missing-proof flags; all updated reports and this turn log are prepared for the second local commit.
+
+Actions:
+* Committed the initial repository state on main as d89eee4; no push.
+* Compared Gemini compatibility/native, PNG/text and JSON/reasoning variants; added a reproducible probe driver and thinking-token accounting.
+* Added Flash-Lite before Ministral, PNG catalog/OCR grounding, PDF text/context extraction, logical history rows, default auto/live/cache mode, and mocked regression tests.
+* Ran python3 code/main.py live before replay, scored both sample attribution modes, validated the 518-row contract and citation cutoffs, and verified byte-identical default/cache-only replay.
+* Updated README, per-file accuracy comparison, 518-row diff, known coverage limitations and usage reports; verified credentials and caches remain ignored.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none

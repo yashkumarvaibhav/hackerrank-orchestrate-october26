@@ -56,6 +56,13 @@ class EvidenceIndex:
         self.config = config
         self.identity = identity
         self.semantic_diagnostics = []
+        self.context_facts = []
+        self.new_ownership_sources = []
+        self.known_resources = {r["resource_id"] for r in inputs["system_activity"]}
+        for record in inputs["evidence_files"]:
+            source = evidence_path(config.dataset,record["file_path"])
+            if source.suffix in {".json",".sql",".log",".txt"}:
+                self.known_resources.update(RESOURCE.findall(source.read_text()))
         self.by_resource = defaultdict(list)
         self.links = []
         self.scopes = []
@@ -68,7 +75,9 @@ class EvidenceIndex:
             path = evidence_path(config.dataset, row["file_path"])
             try:
                 if path.suffix == ".json":
-                    self._json(json.loads(path.read_text()), row)
+                    doc=json.loads(path.read_text())
+                    self._json(doc,row)
+                    self._direct_reference_links(doc,row)
                 elif path.suffix == ".sql":
                     self._sql(path, row)
                 elif path.suffix == ".log":
@@ -82,21 +91,26 @@ class EvidenceIndex:
                     if config.live:
                         for page in result:
                             accepted = 0
+                            accepted_types = {}
                             for fact in page['facts']:
-                                from .semantic import artifact_context
-                                fact = artifact_context(fact,text)
+                                from .semantic import normalize_candidate
+                                fact = normalize_candidate(fact,text,path.suffix=='.png')
                                 errors = []
                                 for check in page['texts']:
                                     valid, reason = self.ingest_candidate(fact, row, check, f"page:{page['page']}")
                                     if valid:
                                         accepted += 1
+                                        accepted_types[fact['kind']]=accepted_types.get(fact['kind'],0)+1
+                                        self.semantic_diagnostics.append({'file_id':row['file_id'],'page':page['page'],'accepted':True,
+                                            'kind':fact['kind'],'resource_id':fact.get('resource_id',''),'reference_id':fact.get('reference_id','')})
                                         break
                                     errors.append(reason)
                                 if errors and not valid:
                                     self.semantic_diagnostics.append({'file_id':row['file_id'], 'page':page['page'],
                                         'accepted':False, 'reason':errors[0], 'resource_id':fact.get('resource_id') if isinstance(fact,dict) else None})
                             self.semantic_diagnostics.append({'file_id':row['file_id'],'page':page['page'],
-                                'accepted_facts':accepted,'candidate_facts':len(page['facts']),'finish_reason':page['finish_reason'], 'invalid_shape':page.get('invalid_shape',False)})
+                                'accepted_facts':accepted,'accepted_by_kind':accepted_types,'candidate_facts':len(page['facts']),'finish_reason':page['finish_reason'], 'invalid_shape':page.get('invalid_shape',False),
+                                'input_kind':page.get('input_kind'),'provider_model':page.get('provider_model'),'pages':page.get('pages',1)})
                             if accepted < len(page['facts']) or page['finish_reason'] == 'length' or page.get('invalid_shape') or (not accepted and any(RESOURCE.search(t) for t in page['texts'])):
                                 self.artifact_pending.append(row['file_id'])
                     else:
@@ -123,9 +137,13 @@ class EvidenceIndex:
 
     def ingest_candidate(self, fact, row, text, location, cutoff=None, aliases=None, mode='strict'):
         from .semantic import validated_fact
-        valid, reason = validated_fact(fact, text, row, self.identity, cutoff, aliases, mode)
+        valid, reason = validated_fact(fact, text, row, self.identity, cutoff, aliases, mode, getattr(self,'known_resources',None))
         if not valid:
             return False, reason
+        if valid['kind']=='context':
+            self.context_facts.append({**valid,'subjects':sorted(valid['subjects']),
+                'file_id':row['file_id'],'captured_at':row['captured_at'],'location':location})
+            return True,None
         system = resource_system(valid['resource_id'])
         if system == 'unknown_service':
             return False, 'unknown_system'
@@ -148,6 +166,37 @@ class EvidenceIndex:
         else:
             self.add(valid['data'],system,valid['category'],row,location,at=at,state=valid['state'],subject=subjects)
         return True, None
+
+    def _ownership_link(self,key,values,at,row,location,method):
+        if not values or key[0]=='unknown_service':
+            return
+        identity=getattr(self,'identity',None)
+        if identity and len(identity.owners(values))!=1:
+            return
+        if any(link.key==key and link.subject_tokens==values and link.evidence_id==row['file_id'] for link in self.links):
+            return
+        self.links.append(Link(key,values,at,row['captured_at'],row['file_id'],location))
+        if hasattr(self,'new_ownership_sources'):
+            self.new_ownership_sources.append({'system_id':key[0],'resource_id':key[1],'evidence_id':row['file_id'],
+                'location':location,'method':method,'observed_at':at,'captured_at':row['captured_at']})
+
+    def _direct_reference_links(self,value,row,location='$'):
+        """Only local scalar identifiers and explicit ID/reference fields share scope.
+
+        Never spread one customer's identifiers across a file, sibling rows or arrays.
+        These are ownership assertions only, independent of any operation outcome.
+        """
+        if isinstance(value,dict):
+            scalars={k:v for k,v in value.items() if isinstance(v,str)}
+            subjects=set().union(*(tokens(v) for v in scalars.values())) if scalars else set()
+            resources={rid for key,text in scalars.items() if key.endswith(('_id','_reference')) or key=='resource_id'
+                       for rid in RESOURCE.findall(text)}
+            for rid in sorted(resources):
+                self._ownership_link((resource_system(rid),rid),subjects,row['captured_at'],row,location,'local_explicit_reference')
+            for key,child in value.items():
+                if isinstance(child,(dict,list)):self._direct_reference_links(child,row,location+'/'+key)
+        elif isinstance(value,list):
+            for i,child in enumerate(value):self._direct_reference_links(child,row,location+'/'+str(i))
 
     def _extract_text(self, path):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -196,7 +245,12 @@ class EvidenceIndex:
                 if not rs:
                     self.scope(system, cat, [], row, f"snapshots/{i}/{collection}", observed_at=snap.get("captured_at"), subject_tokens=tokens(json.dumps(doc)))
                 for j, record in enumerate(rs):
-                    self.add(record, system, cat, row, f"snapshots/{i}/records/{j}", at=snap.get("captured_at"))
+                    # History bundles name their physical storage service at the
+                    # parent, but each row declares its logical system and event time.
+                    logical_system = record.get('system') or system
+                    record_category = category_for(logical_system,collection,record)
+                    observed = record.get('observed_at') or record.get('recorded_at') or snap.get('captured_at')
+                    self.add(record,logical_system,record_category,row,f"snapshots/{i}/records/{j}",at=observed)
         elif "service_exports" in doc:
             for system, collections in doc["service_exports"].items():
                 for collection, rs in collections.items():
@@ -302,6 +356,10 @@ class EvidenceIndex:
             parsed.append((no, at, data, key))
         for no, at, data, key in parsed:
             event = data.get("event", "")
+            if data.get('resource_id') and RESOURCE.fullmatch(data['resource_id']):
+                values=traces[key] if data['trace_id'] else tokens(json.dumps(data))
+                self._ownership_link((resource_system(data['resource_id']),data['resource_id']),values,at,row,
+                    f'line:{no}:ownership','same_trace_identity')
             # Auxiliary retries, starts, operation claims and errors aren't state proof.
             if not data.get("resource_id") or not any(s in event for s in ("completed", "scan", "heartbeat", "config_loaded", "record_lookup", "profile_read", "message_read", "restore_candidate")):
                 continue

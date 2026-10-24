@@ -19,7 +19,7 @@ ENDPOINTS = {
     'gemini': ('https://generativelanguage.googleapis.com/v1beta/openai', 'GEMINI_API_KEY'),
 }
 DEFAULT_ROLES = {
-    'media': ['gemini:gemini-3.8-flash', 'mistral:ministral-14b-latest'],
+    'media': ['gemini:gemini-3.8-flash', 'gemini:gemini-3.1-flash-lite', 'mistral:ministral-14b-latest'],
     'intent': ['mistral:ministral-14b-latest', 'groq:openai/gpt-oss-20b'],
     'comparison': ['groq:openai/gpt-oss-20b', 'cerebras:gpt-oss-120b'],
     'investigator': ['cerebras:gpt-oss-120b', 'groq:openai/gpt-oss-120b'],
@@ -27,7 +27,7 @@ DEFAULT_ROLES = {
 # USD per million tokens; configuration may override these dated estimates.
 RATES = {'gemini:gemini-3.8-flash': [0.75, 3.75], 'mistral:ministral-14b-latest': [0.2, 0.2],
          'groq:openai/gpt-oss-20b': [0.075, 0.30], 'groq:openai/gpt-oss-120b': [0.15, 0.60],
-         'cerebras:gpt-oss-120b': [0.35, 0.75]}
+         'cerebras:gpt-oss-120b': [0.35, 0.75], 'gemini:gemini-3.1-flash-lite':[0.25,1.5]}
 
 
 class BudgetExceeded(RuntimeError):
@@ -91,6 +91,8 @@ class ProviderClient:
         self.tpm.update(settings.get('tokens_per_minute', {}))
         self.retries = settings.get('retries', 2)
         self.timeout = settings.get('timeout_seconds', 90)
+        self.request_options = {'gemini:media':{'response_format':None,'reasoning_effort':None,'temperature':1,'timeout_seconds':60}}
+        self.request_options.update(settings.get('request_options',{}))
         if not re.fullmatch(r'[\w.-]{1,100}', config.run_id):
             raise ValueError('Invalid run id')
         self.run_dir = config.cache_dir / 'runs' / config.run_id
@@ -161,7 +163,7 @@ class ProviderClient:
             total += len(json.dumps(msg.get('tool_calls', []), ensure_ascii=False).encode()) + 32
         return total
 
-    def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto'):
+    def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None):
         last = None
         prepared = []
         for target in self.roles[role]:
@@ -185,13 +187,25 @@ class ProviderClient:
                 body['response_format'] = {'type': 'json_object'}
             if 'gpt-oss' in model or provider == 'gemini':
                 body['reasoning_effort'] = 'low'
+            options = dict(self.request_options.get(provider+':'+role,{}))
+            options.update(request_options or {})
+            if set(options) - {'response_format','reasoning_effort','temperature','timeout_seconds','api_style'}:
+                raise ValueError('Unsupported request option')
+            timeout = options.pop('timeout_seconds',self.timeout)
+            api_style = options.pop('api_style','openai')
+            if api_style not in {'openai','gemini_native'} or (api_style=='gemini_native' and (provider!='gemini' or tools)):
+                raise ValueError('Unsupported API style for this role')
+            for option,value in options.items():
+                if value is None: body.pop(option,None)
+                else: body[option] = value
             identity = {'version':2,'provider':provider,'endpoint':endpoint,'role':role,'body':body}
+            if api_style != 'openai': identity['api_style']=api_style
             if provider_messages != messages:
                 identity['full_input_sha256'] = hashlib.sha256(json.dumps(messages,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
             canonical = json.dumps(identity,sort_keys=True,ensure_ascii=False).encode()
             key = hashlib.sha256(canonical).hexdigest()
             path = self.config.cache_dir / 'live' / (key + '.json')
-            prepared.append((target,provider,model,endpoint,key_name,body,key,path))
+            prepared.append((target,provider,model,endpoint,key_name,body,key,path,timeout,api_style))
             if path.exists():
                 result = json.loads(path.read_text())
                 self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=True,
@@ -199,7 +213,7 @@ class ProviderClient:
                 return result
         if self.config.cache_only:
             raise ProviderError(f'{role}: cache miss across configured provider chain')
-        for target,provider,model,endpoint,key_name,body,key,path in prepared:
+        for target,provider,model,endpoint,key_name,body,key,path,timeout,api_style in prepared:
             if self.cooldowns.get(target,0) > self.now():
                 last = ProviderError(f'{provider}/{model}: temporary retry cooldown')
                 continue
@@ -217,12 +231,20 @@ class ProviderClient:
                 start = time.monotonic()
                 attempt_id = uuid.uuid4().hex
                 self.event(provider=provider,model=model,role=role,cache_key=key,cache_hit=False,status='started',
-                    attempt_id=attempt_id,reserved_tokens=estimate,input_tokens=None,output_tokens=None,latency_ms=0,paid_equivalent_usd=0)
-                request = urllib.request.Request(endpoint + '/chat/completions', data=json.dumps(body).encode(),
-                    headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json',
-                             'User-Agent':'GhostDataAudit/1.0','Accept':'application/json'}, method='POST')
+                    attempt_id=attempt_id,reserved_tokens=estimate,input_tokens=None,output_tokens=None,latency_ms=0,paid_equivalent_usd=0,
+                    timeout_seconds=timeout,request_bytes=len(json.dumps(body).encode()),
+                    json_mode='response_format' in body,reasoning_effort=body.get('reasoning_effort'))
+                url = endpoint + '/chat/completions'
+                payload = body
+                headers = {'Authorization':'Bearer '+secret,'Content-Type':'application/json',
+                    'User-Agent':'GhostDataAudit/1.0','Accept':'application/json'}
+                if api_style=='gemini_native':
+                    url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent'
+                    headers.pop('Authorization');headers['x-goog-api-key']=secret
+                    payload=self.native_payload(body)
+                request = urllib.request.Request(url,data=json.dumps(payload).encode(),headers=headers,method='POST')
                 try:
-                    with self.opener(request, timeout=self.timeout) as response:
+                    with self.opener(request, timeout=timeout) as response:
                         payload = response.read()
                         try:
                             result = json.loads(payload)
@@ -252,8 +274,12 @@ class ProviderClient:
                         self.cooldowns[target] = self.now() + 600
                         atomic_json(self.cooldown_path,self.cooldowns)
                     continue
+                if api_style=='gemini_native': result=self.normalize_native(result,model)
                 usage = result.get('usage', {})
                 inp, out = usage.get('prompt_tokens'), usage.get('completion_tokens')
+                reported_out=out
+                if type(inp) is int and type(usage.get('total_tokens')) is int and usage['total_tokens'] >= inp+(out or 0):
+                    out=usage['total_tokens']-inp
                 if not result.get('choices'):
                     self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
                         status='invalid_response', attempt_id=attempt_id, input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
@@ -262,7 +288,8 @@ class ProviderClient:
                 rates = self.rates.get(target)
                 paid = ((inp or 0)*rates[0] + (out or 0)*rates[1])/1e6 if rates else None
                 self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
-                    status='success', attempt_id=attempt_id, resolved_model=result.get('model'), input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
+                    status='success', attempt_id=attempt_id, api_style=api_style, total_tokens=usage.get('total_tokens'),
+                    reported_completion_tokens=reported_out, resolved_model=result.get('model'), input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
                     latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=paid,
                     finish_reason=result['choices'][0].get('finish_reason'))
                 atomic_json(path, result)
@@ -276,9 +303,46 @@ class ProviderClient:
                 return result
         raise last or ProviderError(f'{role}: all providers unavailable')
 
+    @staticmethod
+    def native_payload(body):
+        contents=[];system=[]
+        for message in body['messages']:
+            value=message.get('content') or ''
+            if message['role']=='system':
+                system.append({'text':value});continue
+            parts=[]
+            if isinstance(value,str):parts=[{'text':value}]
+            else:
+                for part in value:
+                    if part['type']=='text':parts.append({'text':part['text']})
+                    elif part['type']=='image_url':
+                        prefix,data=part['image_url']['url'].split(',',1)
+                        parts.append({'inlineData':{'mimeType':prefix.split(':',1)[1].split(';')[0],'data':data}})
+            contents.append({'role':'model' if message['role']=='assistant' else 'user','parts':parts})
+        generation={'temperature':body['temperature'],'maxOutputTokens':body['max_tokens']}
+        if 'response_format' in body:generation['responseMimeType']='application/json'
+        result={'contents':contents,'generationConfig':generation}
+        if system:result['systemInstruction']={'parts':system}
+        return result
+
+    @staticmethod
+    def normalize_native(result,model):
+        usage=result.get('usageMetadata',{})
+        prompt=usage.get('promptTokenCount',0)
+        output=usage.get('candidatesTokenCount',0)+usage.get('thoughtsTokenCount',0)
+        choices=[]
+        for candidate in result.get('candidates',[]):
+            content=''.join(p.get('text','') for p in candidate.get('content',{}).get('parts',[]) if not p.get('thought'))
+            reason='length' if candidate.get('finishReason')=='MAX_TOKENS' else 'stop'
+            choices.append({'message':{'role':'assistant','content':content},'finish_reason':reason})
+        return {'model':result.get('modelVersion',model),'choices':choices,
+            'usage':{'prompt_tokens':prompt,'completion_tokens':output,'total_tokens':usage.get('totalTokenCount',prompt+output)}}
+
     @property
     def stats(self):
         entries = [json.loads(x) for x in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
+        last_by_id={e['attempt_id']:e for e in entries if e.get('attempt_id')}
+        entries=[e for e in entries if not e.get('attempt_id') or last_by_id[e['attempt_id']] is e]
         finished = {e['attempt_id'] for e in entries if e.get('attempt_id') and e['status'] != 'started'}
         entries = [e for e in entries if e['status'] != 'started' or e.get('attempt_id') not in finished]
         totals = defaultdict(lambda: {'calls': 0, 'successes': 0, 'errors': 0, 'cache_hits': 0,
@@ -333,9 +397,18 @@ class ProviderClient:
         full = s['per_scope'].get('full')
         if full:
             lines += [f"- Full-stage measured tokens per evaluation request: {(full['input_tokens']+full['output_tokens'])/requests:.2f}; full-stage paid equivalent per request: ${full['paid_equivalent_usd']/requests:.8f}."]
-        media = s['per_model'].get('gemini/gemini-3.8-flash')
-        if media and media['successes'] == 0:
-            lines += ['', 'Gemini produced no successful media responses in this run (503/timeouts). Successful page reads used the configured Ministral vision fallback. Gemini token usage is unreported, not proven zero; unknown attempts remain reserved in the budget. This run does not validate successful Gemini vision inference.']
+        full_path=self.config.root/'code/evaluation/full_run.json'
+        if full_path.exists():
+            validation=json.loads(full_path.read_text()).get('semantic_validation',[])
+            counts=defaultdict(lambda:defaultdict(int))
+            for unit in validation:
+                if 'accepted_facts' in unit and unit.get('provider_model'):
+                    counts[unit['provider_model']][unit.get('input_kind') or 'legacy_page']+=1
+            if counts:
+                lines += ['', '## Production media readers', '']
+                for model,units in counts.items():
+                    lines += ['- **'+model+'**: '+', '.join(f'{count} {kind} units' for kind,count in sorted(units.items()))+'.']
+                lines += ['', 'Model totals above also include controlled diagnostic requests. A successful 3.8 text probe does not establish successful 3.8 image inference; see accuracy_report.md for the PNG/native/JSON-mode controls.']
         if s['budget_stops']:
             lines += ['', '## Enforced budget stops and explicit resumes', '']
             for stop in s['budget_stops']:

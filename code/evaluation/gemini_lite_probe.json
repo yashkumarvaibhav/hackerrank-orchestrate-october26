@@ -1,0 +1,11 @@
+{
+  "variant": "minimal_flash_lite",
+  "status": "success",
+  "seconds": 3.92,
+  "usage": {
+    "completion_tokens": 119,
+    "prompt_tokens": 1086,
+    "total_tokens": 1205
+  },
+  "content": "```json\n{\n  \"email_addresses\": [\n    \"bluepeakco@outlook.com\",\n    \"miller.logistics@company.com\",\n    \"areed1433@gmail.com\",\n    \"summit-retail@company.com\"\n  ],\n  \"resource_ids\": [\n    \"backup_9291\",\n    \"backup_9288\",\n    \"backup_9287\",\n    \"backup_9286\"\n  ]\n}\n```"
+}

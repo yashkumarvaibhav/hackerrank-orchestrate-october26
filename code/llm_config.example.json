@@ -2,6 +2,7 @@
   "roles": {
     "media": [
       "gemini:gemini-3.8-flash",
+      "gemini:gemini-3.1-flash-lite",
       "mistral:ministral-14b-latest"
     ],
     "intent": [
@@ -24,5 +25,13 @@
     "gemini": 60000
   },
   "retries": 1,
-  "timeout_seconds": 45
+  "timeout_seconds": 45,
+  "request_options": {
+    "gemini:media": {
+      "response_format": null,
+      "reasoning_effort": null,
+      "temperature": 1,
+      "timeout_seconds": 60
+    }
+  }
 }

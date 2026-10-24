@@ -7,7 +7,7 @@ from dataclasses import replace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from audit.config import Config
-from audit.cli import add_live_arguments, live_config
+from audit.cli import add_live_arguments, live_config, build_engine
 from audit.engine import AuditEngine
 from audit.loaders import read_csv
 from audit.serializer import write_output
@@ -22,7 +22,8 @@ def main():
     add_live_arguments(parser)
     args = parser.parse_args()
     config = live_config(args,"sample")
-    engine = AuditEngine(config)
+    engine = build_engine(config)
+    config = engine.config
     cases = engine.inputs["sample_deletion_requests"]
     # Expected output is read only here, after engine initialization.
     expected = read_csv(config.dataset / "sample_output.csv")
@@ -123,18 +124,20 @@ def main():
             for metric in ['status_accuracy','step_accuracy','field_accuracy','sequence_accuracy','unordered_step_f1']:
                 lines += [f"- {mode} {metric}: {before[mode][metric]:.2%} → {report[metric]:.2%} ({(report[metric]-before[mode][metric])*100:+.2f} percentage points)."]
         lines += ['', '## Failures found and improvements made', '',
-            'Vision reads every PNG and each rendered PDF page once per model/prompt/content cache key. Candidate facts are checked against independent local OCR or page text, exact identifiers in the identity directory, source citations and cutoff times. The read-only investigator uses the OpenAI tool-call protocol with at most six calls, then code validates candidates and replans affected cases.', '',
+            'PNG vision reads each image once per model/prompt/content cache key; PDFs use one request over clean pdftotext output for the complete document. Candidate facts are checked against the participant identifier/resource catalogs or bounded OCR matches for PNGs, verbatim text for PDFs, source citations and cutoff times. Unresolved OCR-grounded people are never relabeled as known subjects. The read-only investigator uses the OpenAI tool-call protocol with at most six calls, then code validates candidates and replans affected cases.', '',
             'Intent runs on every unique request text with Ministral and a separate Groq comparison. Missing, ambiguous or conflicting outputs and regex disagreements enter investigation. Final status, policy, operation order and serialization remain code-owned. No hidden labels or sample expected steps enter prediction prompts.', '',
-            f"Media validation covered {sum('accepted_facts' in x for x in engine.index.semantic_diagnostics)} image/page units. "
+            f"Media validation covered {sum('accepted_facts' in x for x in engine.index.semantic_diagnostics)} media-file units. "
             f"Code accepted {sum(x.get('accepted_facts',0) for x in engine.index.semantic_diagnostics)} of "
             f"{sum(x.get('candidate_facts',0) for x in engine.index.semantic_diagnostics)} candidates. "
-            "Rejected candidates remain unused; source IDs and per-page diagnostics are retained in full_run.json. Rejection counts: " +
+            "Rejected candidates remain unused; source IDs and per-file diagnostics are retained in full_run.json. Rejection counts: " +
             "; ".join(f"{reason}: {count}" for reason,count in sorted(Counter(x['reason'] for x in engine.index.semantic_diagnostics if x.get('accepted') is False).items())) + ".", '',
             f"Intent comparison over unique texts: {json.dumps(engine.llm.intent_summary,sort_keys=True)}. Unresolved attribution, unavailable pre-cutoff state and rejected unsupported spans remain diagnostics; no resource IDs are guessed.", '',
             'A first live evaluation exposed an intent-review scope error: deletion-audit confirmation and shared-context redaction requests were incorrectly classified as non-applicable. The intent_review prompt now explains that prior deletion audits and scoped identity removal are applicable; generic access, correction, export and marketing-only requests remain non-deletion. The intermediate measured regression is preserved in intent_scope_regression.json.', '',
             'Sample metrics do not estimate hidden-label full-dataset accuracy. See usage_report.md for measured calls, token accounting, free-tier cost assumptions and paid-equivalent estimates.', '']
         engine.llm.client.write_report(directory/'usage_report.md')
     (directory / "evaluation_report.md").write_text("\n".join(lines))
+    from evaluation.accuracy_report import write_report as write_accuracy_report
+    if config.live: write_accuracy_report(config,reports)
     if not all(x["passed"] for x in custom):
         raise SystemExit("Custom scenario failure")
 

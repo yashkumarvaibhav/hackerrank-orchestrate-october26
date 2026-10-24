@@ -1,46 +1,45 @@
 # Full-dataset model usage
 
-Logical resumable run: `llm-final`; 518 evaluation requests.
+Logical resumable run: `audit-agent`; 518 evaluation requests.
 
 This logical run includes global media extraction, classification of all unique public request texts, the comparison, and flagged-case investigation. Development retries, prompt revisions, interrupted attempts and the Gemini availability recheck are included in the totals rather than hidden. Sample evaluation reuses the same cache and run ledger. Each HTTP attempt and cache hit is recorded separately; cache hits have zero new tokens. Errors without provider usage retain a conservative token reservation, and are excluded from measured token totals.
 
-- Real HTTP attempts: 180; cache hits: 1270.
-- Measured input tokens: 184238; output tokens (including billed reasoning): 47647.
-- Total tokens: 231885; average per evaluation request: 447.65.
+- Real HTTP attempts: 35; cache hits: 1277.
+- Measured input tokens: 41346; output tokens (including billed reasoning): 11048.
+- Total tokens: 52394; average per evaluation request: 101.15.
 - Actual API cost: $0 (user-supplied free-tier assumption; no billing API verification).
-- Estimated paid equivalent: $0.057832; per request: $0.00011165.
-- Budget charged, including unknown attempts: 397335/400000 tokens.
-- Calls with unreported usage: 20.
+- Estimated paid equivalent: $0.027159; per request: $0.00005243.
+- Budget charged, including unknown attempts: 81890/200000 tokens.
+- Calls with unreported usage: 4.
 
 ## Per-model measured totals
 
-- **gemini/gemini-3.8-flash**: 7 attempts, 0 successes, 7 errors, 0 cache hits; input 0, output 0, total 0; actual $0; estimated paid equivalent $0.000000.
-- **mistral/ministral-14b-latest**: 58 attempts, 57 successes, 1 errors, 639 cache hits; input 90686, output 28059, total 118745; actual $0; estimated paid equivalent $0.023749.
-- **groq/openai/gpt-oss-20b**: 35 attempts, 34 successes, 1 errors, 333 cache hits; input 26595, output 13416, total 40011; actual $0; estimated paid equivalent $0.006019.
-- **cerebras/gpt-oss-120b**: 80 attempts, 69 successes, 11 errors, 298 cache hits; input 66957, output 6172, total 73129; actual $0; estimated paid equivalent $0.028064.
+- **gemini/gemini-3.8-flash**: 5 attempts, 1 successes, 4 errors, 0 cache hits; input 8, output 93, total 101; actual $0; estimated paid equivalent $0.000355.
+- **gemini/gemini-3.1-flash-lite**: 28 attempts, 28 successes, 0 errors, 165 cache hits; input 39700, output 10786, total 50486; actual $0; estimated paid equivalent $0.026104.
+- **mistral/ministral-14b-latest**: 0 attempts, 0 successes, 0 errors, 408 cache hits; input 0, output 0, total 0; actual $0; estimated paid equivalent $0.000000.
+- **groq/openai/gpt-oss-20b**: 0 attempts, 0 successes, 0 errors, 408 cache hits; input 0, output 0, total 0; actual $0; estimated paid equivalent $0.000000.
+- **cerebras/gpt-oss-120b**: 2 attempts, 2 successes, 0 errors, 296 cache hits; input 1638, output 169, total 1807; actual $0; estimated paid equivalent $0.000700.
 
 ## Full run and evaluation scope
 
-- **full**: 137 HTTP attempts, 540 cache hits, input 151861, output 45126, paid equivalent $0.044610.
-- **inspection**: 0 HTTP attempts, 41 cache hits, input 0, output 0, paid equivalent $0.000000.
-- **media-primary-recheck**: 2 HTTP attempts, 0 cache hits, input 0, output 0, paid equivalent $0.000000.
-- **media-ablation**: 0 HTTP attempts, 36 cache hits, input 0, output 0, paid equivalent $0.000000.
-- **sample**: 41 HTTP attempts, 653 cache hits, input 32377, output 2521, paid equivalent $0.013223.
-- Full-stage measured tokens per evaluation request: 380.28; full-stage paid equivalent per request: $0.00008612.
+- **media-diagnostic**: 5 HTTP attempts, 0 cache hits, input 2180, output 463, paid equivalent $0.001453.
+- **full**: 30 HTTP attempts, 758 cache hits, input 39166, output 10585, paid equivalent $0.025706.
+- **inspect-media**: 0 HTTP attempts, 11 cache hits, input 0, output 0, paid equivalent $0.000000.
+- **sample**: 0 HTTP attempts, 508 cache hits, input 0, output 0, paid equivalent $0.000000.
+- Full-stage measured tokens per evaluation request: 96.04; full-stage paid equivalent per request: $0.00004963.
 
-Gemini produced no successful media responses in this run (503/timeouts). Successful page reads used the configured Ministral vision fallback. Gemini token usage is unreported, not proven zero; unknown attempts remain reserved in the budget. This run does not validate successful Gemini vision inference.
+## Production media readers
 
-## Enforced budget stops and explicit resumes
+- **gemini-3.1-flash-lite**: 4 pdf_text units, 11 png units.
 
-- Cap 300000 stopped at charged usage 295198 before the next reservation. The logical run resumed with cached completions; the current explicit ceiling is 400000 tokens. Cache hits require no new reservation.
-- Cap 400000 stopped at charged usage 397335 before the next reservation. The logical run resumed with cached completions; the current explicit ceiling is 400000 tokens. Cache hits require no new reservation.
+Model totals above also include controlled diagnostic requests. A successful 3.8 text probe does not establish successful 3.8 image inference; see accuracy_report.md for the PNG/native/JSON-mode controls.
 
 ## Per-provider measured totals
 
-- **gemini**: 7 attempts, 0 successes, 7 errors; input 0, output 0; estimated paid equivalent $0.000000.
-- **mistral**: 58 attempts, 57 successes, 1 errors; input 90686, output 28059; estimated paid equivalent $0.023749.
-- **groq**: 35 attempts, 34 successes, 1 errors; input 26595, output 13416; estimated paid equivalent $0.006019.
-- **cerebras**: 80 attempts, 69 successes, 11 errors; input 66957, output 6172; estimated paid equivalent $0.028064.
+- **gemini**: 33 attempts, 29 successes, 4 errors; input 39708, output 10879; estimated paid equivalent $0.026459.
+- **mistral**: 0 attempts, 0 successes, 0 errors; input 0, output 0; estimated paid equivalent $0.000000.
+- **groq**: 0 attempts, 0 successes, 0 errors; input 0, output 0; estimated paid equivalent $0.000000.
+- **cerebras**: 2 attempts, 2 successes, 0 errors; input 1638, output 169; estimated paid equivalent $0.000700.
 
 ## Price assumptions
 
@@ -51,6 +50,7 @@ USD per million input/output tokens, configured as estimates on 24 October 2026.
 - `groq:openai/gpt-oss-20b`: $0.075 / $0.3.
 - `groq:openai/gpt-oss-120b`: $0.15 / $0.6.
 - `cerebras:gpt-oss-120b`: $0.35 / $0.75.
+- `gemini:gemini-3.1-flash-lite`: $0.25 / $1.5.
 
 Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Ministral 14B](https://docs.mistral.ai/models/ministral-3-14b-25-12), [Groq models](https://console.groq.com/docs/models), [Cerebras pricing](https://www.cerebras.ai/pricing).
 

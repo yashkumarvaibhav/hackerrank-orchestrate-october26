@@ -92,6 +92,21 @@ class TransportTests(unittest.TestCase):
             cache_hit=False,input_tokens=None,output_tokens=None,paid_equivalent_usd=0)
         self.assertEqual(c.stats['live_calls'],2)
         self.assertEqual(c.stats['unknown_usage_calls'],1)
+    def test_gemini_options_and_billed_thinking_tokens(self):
+        result=completion();result['usage']={'prompt_tokens':100,'completion_tokens':20,'total_tokens':160}
+        http=FakeHTTP([result]);c=ProviderClient(self.config,opener=http)
+        c.complete('media',[{'role':'user','content':'fixture'}])
+        self.assertNotIn('response_format',http.bodies[0]);self.assertNotIn('reasoning_effort',http.bodies[0])
+        self.assertEqual(c.stats['input_tokens'],100);self.assertEqual(c.stats['output_tokens'],60)
+        self.assertEqual(c.budget['charged'],160)
+    def test_native_gemini_protocol_is_isolated_from_openai_cache(self):
+        raw={'modelVersion':'gemini-fixture','candidates':[{'finishReason':'STOP','content':{'parts':[{'text':'{}'}]}}],
+            'usageMetadata':{'promptTokenCount':100,'candidatesTokenCount':20,'thoughtsTokenCount':40,'totalTokenCount':160}}
+        http=FakeHTTP([raw]);c=ProviderClient(self.config,opener=http)
+        c.roles['media']=['gemini:gemini-3.8-flash']
+        r=c.complete('media',[{'role':'system','content':'fixture'},{'role':'user','content':'fixture'}],request_options={'api_style':'gemini_native'})
+        self.assertIn('contents',http.bodies[0]);self.assertIn('systemInstruction',http.bodies[0])
+        self.assertEqual(r['choices'][0]['message']['content'],'{}');self.assertEqual(c.stats['output_tokens'],60)
     def test_retry_backoff(self):
         self.settings.write_text(json.dumps({'retries':1}))
         http = FakeHTTP([urllib.error.HTTPError('https://example.test',500,'redacted',{'Retry-After':'3'},None),completion()])
@@ -193,6 +208,26 @@ class SemanticTests(unittest.TestCase):
         self.assertEqual(artifact_context(fact,context)['category'],'SUPPORT_ATTACHMENT')
         self.assertEqual(artifact_context(fact,'support_900001 shared support conversation')['category'],'SUPPORT_MESSAGE')
         self.assertEqual(artifact_context(fact,context+' support_900002')['category'],'SUPPORT_MESSAGE')
+    def test_date_only_timestamp_is_host_timezone_independent(self):
+        from audit.models import timestamp
+        self.assertEqual(timestamp('2033-05-04').isoformat(),'2033-05-04T00:00:00+00:00')
+    def test_date_only_context_normalizes_to_utc_and_shape_is_safe(self):
+        text='ORD-900001 | user_900001 | Retain until 04 May 2033'
+        fact={'kind':'observation','resource_id':'ORD-900001','reference_id':'ORD-900001',
+            'category':'RETENTION_CONTEXT','state':'PRESENT','identifiers':{'user_id':'user_900001'},
+            'visible_text_span':text,'retention_until':'2033-05-04','retention_span':'04 May 2033'}
+        from audit.semantic import normalize_candidate
+        fixed=normalize_candidate(fact,text)
+        self.assertEqual(fixed['kind'],'context');self.assertEqual(fixed['resource_id'],'')
+        self.assertEqual(fixed['retention_until'],'2033-05-04T00:00:00Z')
+        self.assertIsNotNone(validated_fact(fixed,text,self.row,self.identity)[0])
+    def test_unresolved_ocr_person_cannot_supply_another_subject_state(self):
+        from audit.models import Observation
+        from audit.state import reconstruct
+        key=('marketing_platform','marketing_900001')
+        obs=Observation(*key,'MARKETING_PROFILE','PRESENT','fixture',AT,AT,'fixture',subject_tokens={'email:decoy@example.test'})
+        selected,issues=reconstruct(SimpleNamespace(by_resource={key:[obs]},scopes=[]),{key},AT,{'email:fictional@example.test'})
+        self.assertFalse(selected);self.assertIn('state_subject_mismatch:marketing_platform/marketing_900001',issues)
     def test_source_date_is_parsed_independently_from_pdf_table_cells(self):
         text='Security journal audit_record_900001 subject user_900001 retain until 25 Aug 2027 04 03 UTC'
         fact={**self.fact,'resource_id':'audit_record_900001','category':'SECURITY_AUDIT_LOG',
@@ -209,6 +244,41 @@ class SemanticTests(unittest.TestCase):
             'visible_text_span':'account_900001 Email fictional@example.test Phone +1 202 555 0199'}
         valid,reason=validated_fact(fact,text,self.row,self.identity)
         self.assertIsNotNone(valid,reason)
+    def test_png_exact_participant_identity_survives_noisy_ocr(self):
+        row={**self.row,'file_path':'evidence/images/fixture.png'}
+        span='account_900001 Email fictional@example.test Phone +1 202 555 0199'
+        fact={**self.fact,'category':'USER_PROFILE','resource_id':'account_900001','visible_text_span':span}
+        ocr='acc0unt_900001 Email fictlonal@example.test Phone +1 202 555 0199'
+        valid,reason=validated_fact(fact,ocr,row,self.identity,known_resources={'account_900001'})
+        self.assertIsNotNone(valid,reason)
+        self.assertEqual(valid['data']['grounding']['resource'],'participant_catalog')
+    def test_png_fuzzy_ocr_resource_requires_small_bounded_distance(self):
+        row={**self.row,'file_path':'evidence/images/fixture.png'}
+        fact={**self.fact,'category':'USER_PROFILE','resource_id':'account_900001',
+            'visible_text_span':'account_900001 fictional@example.test is present'}
+        valid,reason=validated_fact(fact,'account_90000l fictlonal@example.test',row,self.identity,known_resources=set())
+        self.assertIsNotNone(valid,reason)
+        self.assertIsNone(validated_fact(fact,'unrelated screen',row,self.identity,known_resources=set())[0])
+    def test_png_cannot_create_unknown_identity_or_merge_people(self):
+        row={**self.row,'file_path':'evidence/images/fixture.png'}
+        unknown={**self.fact,'identifiers':['invented@example.test'],
+            'visible_text_span':'support_900001 invented@example.test attachment present'}
+        self.assertIsNone(validated_fact(unknown,'unrelated screen',row,self.identity,known_resources={'support_900001'})[0])
+        unresolved,reason=validated_fact(unknown,'invented@example.test support_900001',row,self.identity,known_resources={'support_900001'})
+        self.assertIsNotNone(unresolved,reason)
+        self.assertEqual(self.identity.owners(unresolved['subjects']),set())
+        mixed={**self.fact,'visible_text_span':self.text+' other@example.test'}
+        self.assertIsNone(validated_fact(mixed,'bad OCR',row,self.identity,known_resources={'support_900001'})[0])
+    def test_pdf_retention_context_never_invents_deletion_resource(self):
+        text='ORD-900001 | user_900001 | Card dispute | Retain until 04 May 2033'
+        fact={'kind':'context','resource_id':'','reference_id':'ORD-900001','category':'RETENTION_CONTEXT',
+            'state':'PRESENT','identifiers':['user_900001'],'visible_text_span':text,
+            'retention_until':'2033-05-04T00:00:00Z','retention_span':'04 May 2033'}
+        valid,reason=validated_fact(fact,text,{**self.row,'file_path':'evidence/documents/fixture.pdf'},self.identity)
+        self.assertIsNotNone(valid,reason);self.assertEqual(valid['resource_id'],'')
+        self.assertEqual(valid['data']['retention_until'],'2033-05-04T00:00:00Z')
+        fact['visible_text_span']='ORD-900001 | user_900001 | invented retained record'
+        self.assertIsNone(validated_fact(fact,text,self.row,self.identity)[0])
     def test_negative_process_state_not_accepted_as_active(self):
         text='data_flow_900001 for fictional@example.test is not active'
         fact={**self.fact,'resource_id':'data_flow_900001','category':'DATA_FLOW','state':'ACTIVE','visible_text_span':text}
@@ -282,6 +352,16 @@ class OrchestrationTests(unittest.TestCase):
             self.assertEqual(decision.steps[0]['evidence_id'],'fixture_source')
             self.assertEqual(decision.steps[0]['operation'],'REPORT_REMAINING_RECORD')
             self.assertEqual(decision.diagnostics['investigation']['accepted_facts'],1)
+    def test_pdf_uses_clean_text_without_rendering_or_ocr(self):
+        client=object.__new__(LiveLLM);client.config=Config();client.prompt=lambda name:name
+        seen=[]
+        client.client=SimpleNamespace(complete=lambda role,messages,**kw:seen.append(messages) or completion('{"facts":[]}'))
+        with patch('audit.live.subprocess.run') as process:
+            client.read_artifact(Path('fixture.pdf'),{'file_id':'fixture','captured_at':AT},'Clean page one\fClean page two')
+            process.assert_not_called()
+        self.assertEqual(seen[0][0]['content'],'document')
+        self.assertIsInstance(seen[0][1]['content'],str)
+        self.assertIn('Clean page one',seen[0][1]['content'])
     def test_png_is_sent_as_actual_image(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/'fixture.png';p.write_bytes(b'fake_png_for_mock_transport')
@@ -294,6 +374,56 @@ class OrchestrationTests(unittest.TestCase):
                 client.read_artifact(p,{'file_id':'fixture','captured_at':AT},'extracted')
             image=seen[0][1]['content'][1]
             self.assertEqual(image['type'],'image_url');self.assertTrue(image['image_url']['url'].startswith('data:image/png;base64,'))
+
+
+class DefaultCLITests(unittest.TestCase):
+    def parse(self,*argv):
+        import argparse
+        from audit.cli import add_live_arguments
+        parser=argparse.ArgumentParser();add_live_arguments(parser)
+        return parser.parse_args(argv)
+    def test_no_flags_load_dotenv_and_select_full_agent(self):
+        from audit.cli import live_config
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'.env').write_text('GEMINI_API_KEY=fixture-local-key\n')
+            with patch.dict(os.environ,{},clear=True),patch('audit.cli.Config',side_effect=lambda **kw:Config(root=root,**kw)):
+                cfg=live_config(self.parse(),'full')
+            self.assertTrue(cfg.live);self.assertFalse(cfg.cache_only);self.assertEqual(cfg.execution_mode,'auto')
+    def test_no_keys_replays_cache_or_warns_loudly(self):
+        from audit.cli import live_config
+        from contextlib import redirect_stderr
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with patch.dict(os.environ,{},clear=True),patch('audit.cli.Config',side_effect=lambda **kw:Config(root=root,**kw)):
+                warning=io.StringIO()
+                with redirect_stderr(warning):cfg=live_config(self.parse(),'full')
+                self.assertFalse(cfg.live);self.assertIn('DETERMINISTIC FALLBACK',warning.getvalue())
+                cache=root/'.cache/audit/live';cache.mkdir(parents=True);(cache/'fixture.json').write_text('{}')
+                cfg=live_config(self.parse(),'full')
+                self.assertTrue(cfg.live);self.assertTrue(cfg.cache_only)
+    def test_explicit_cache_only_keeps_cache_miss_visible(self):
+        from audit.cli import build_engine
+        cfg=Config(live=True,cache_only=True,execution_mode='cache')
+        with patch('audit.engine.AuditEngine',side_effect=ProviderError('cache miss')):
+            with self.assertRaises(ProviderError):build_engine(cfg)
+    def test_history_rows_keep_logical_system_time_and_capture_cutoff(self):
+        index=object.__new__(EvidenceIndex);index.by_resource=defaultdict(list);index.links=[];index.edges=[];index.documents={};index.scopes=[]
+        row={'file_id':'fixture','captured_at':'2026-01-05T00:00:00Z'}
+        doc={'snapshots':[{'data_store':'history_storage_service','collection':'operational_record_history',
+            'captured_at':row['captured_at'],'records':[{'system':'account_service','resource_id':'account_900001',
+            'record_type':'USER_PROFILE','recorded_at':AT,'result':'NOT_FOUND','lookup_value':'fictional@example.test'}]}]}
+        index._json(doc,row)
+        observation=index.by_resource['account_service','account_900001'][0]
+        self.assertEqual(observation.category,'USER_PROFILE');self.assertEqual(observation.observed_at,AT)
+        self.assertEqual(observation.state,'ABSENT');self.assertFalse(observation.eligible('2026-01-02T00:00:00Z'))
+        self.assertFalse(index.by_resource['history_storage_service','account_900001'])
+    def test_failed_operation_trace_can_link_ownership_without_proving_state(self):
+        index=object.__new__(EvidenceIndex);index.by_resource=defaultdict(list);index.links=[];index.edges=[];index.documents={}
+        index.new_ownership_sources=[]
+        row={'file_id':'fixture','captured_at':AT}
+        index._log('2026-01-01T00:00:00Z service=account_service trace_id=trace-1 event=delete_started resource_id=account_900001 email=fictional@example.test',row)
+        self.assertFalse(index.by_resource)
+        self.assertTrue(any(link.key==('account_service','account_900001') for link in index.links))
 
 
 if __name__=='__main__':unittest.main()

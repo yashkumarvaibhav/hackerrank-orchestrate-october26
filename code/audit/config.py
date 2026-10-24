@@ -15,9 +15,11 @@ class Config:
     live: bool = False
     cache_only: bool = False
     llm_config: Path | None = None
-    run_id: str = "llm-final"
+    run_id: str = "audit-agent"
     run_scope: str = "full"
     token_cap: int = 200000
+    execution_mode: str = "module"
+    runtime_fallback: str = ""
     workflow_attribution: bool = True
     retained_verification_obligations: bool = True
 

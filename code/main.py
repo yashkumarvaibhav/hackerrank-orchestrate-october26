@@ -5,7 +5,7 @@ import json
 import time
 from collections import Counter
 from audit.config import Config
-from audit.cli import add_live_arguments, live_config
+from audit.cli import add_live_arguments, live_config, build_engine
 from dataclasses import replace
 from audit.engine import AuditEngine
 from audit.serializer import write_output
@@ -24,7 +24,8 @@ def main():
         raise SystemExit("Use the repository dataset/; alternate fixtures are tested through module APIs.")
     start = time.monotonic()
     try:
-        engine = AuditEngine(config)
+        engine = build_engine(config)
+        config = engine.config
     except Exception:
         if config.live:
             from audit.providers import ProviderClient
@@ -48,7 +49,8 @@ def main():
         "no_verification_cases": sum(d.diagnostics.get("status_basis") == "no_verification_available" for d in decisions),
         "attribution_mode": args.attribution, "seconds": round(time.monotonic() - start, 3),
         "usage": engine.llm.stats, "extraction_errors": engine.index.extraction_errors,
-        "live": config.live, "semantic_validation": engine.index.semantic_diagnostics,
+        "live": config.live, "execution_mode": config.execution_mode, "runtime_fallback":config.runtime_fallback,
+        "semantic_validation": engine.index.semantic_diagnostics, "context_facts":engine.index.context_facts, "new_ownership_sources":engine.index.new_ownership_sources,
         "intent_disagreements": len(engine.llm.intent_diagnostics) if config.live else 0,
         "intent_comparison": engine.llm.intent_summary if config.live else {}}
     report_dir = config.root / "code" / "evaluation"

@@ -75,66 +75,32 @@ class LiveLLM:
             self.prepare_intents([{'request_text':text}])
         return self.intents[text]
 
-    def pages(self, path):
-        if path.suffix == '.png':
-            return [path]
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        directory = self.config.cache_dir / 'rendered' / digest
-        marker = directory / 'complete.json'
-        if marker.exists():
-            return [directory / name for name in json.loads(marker.read_text())]
-        directory.mkdir(parents=True, exist_ok=True)
-        subprocess.run(['pdftoppm', '-png', '-r', '110', str(path), str(directory/'page')],
-                       check=True, capture_output=True, timeout=120)
-        pages = sorted(directory.glob('page-*.png'), key=lambda p:int(p.stem.split('-')[-1]))
-        if not pages:
-            raise ValueError('No rendered PDF pages')
-        marker.write_text(json.dumps([p.name for p in pages]))
-        return pages
-
     def read_artifact(self, path, manifest, extracted_text):
-        results = []
-        for page_no, image in enumerate(self.pages(path), 1):
-            digest = hashlib.sha256(image.read_bytes()).hexdigest()
-            target = self.config.cache_dir / 'extracted' / (digest + '.txt')
-            if target.exists():
-                ocr = target.read_text()
-            else:
-                ocr = subprocess.run(['tesseract',str(image),'stdout'],check=True,capture_output=True,text=True,timeout=90).stdout
-                target.parent.mkdir(parents=True,exist_ok=True); target.write_text(ocr)
-            if path.suffix == '.pdf':
-                page_text = subprocess.run(['pdftotext','-layout','-f',str(page_no),'-l',str(page_no),str(path),'-'],
-                                          check=True,capture_output=True,text=True,timeout=90).stdout
-                # Keep independent source strings; never allow a cross-source fabricated contiguous span.
-                check_texts = [page_text, ocr]
-            else:
-                check_texts = [ocr]
-            metadata = {'file_id':manifest['file_id'],'page':page_no,'captured_at':manifest['captured_at'],
-                        'extracted_text':check_texts[0], 'allowed_resource_ids':sorted(set(RESOURCE.findall(' '.join(check_texts))))}
-            messages = [{'role':'system','content':self.prompt('media')}, {'role':'user','content':[
-                {'type':'text','text':json.dumps(metadata,ensure_ascii=False)},
-                {'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(image.read_bytes()).decode()}}]}]
-            response = self.client.complete('media',messages,max_tokens=4000)
-            raw = response['choices'][0]['message'].get('content') or ''
-            invalid_shape = False
-            try:
-                decoded = json.loads(raw)
-                output = {'facts':decoded} if isinstance(decoded,list) else parse_json(raw)
-                if not isinstance(output.get('facts'),list):
-                    invalid_shape = bool(output)
-                    output = {'facts':[]}
-            except (ValueError,TypeError):
-                invalid_shape = True
-                output = {'facts':[]}
-            alt_path = target.with_suffix('.psm6.txt')
-            if alt_path.exists():
-                check_texts.append(alt_path.read_text())
-            else:
-                alt = subprocess.run(['tesseract',str(image),'stdout','--psm','6'],check=True,capture_output=True,text=True,timeout=90).stdout
-                alt_path.write_text(alt); check_texts.append(alt)
-            results.append({'page':page_no,'facts':output['facts'],'texts':check_texts,
-                            'finish_reason':response['choices'][0].get('finish_reason'),'invalid_shape':invalid_shape})
-        return results
+        """One image request per PNG; PDFs use their clean text, without rendering."""
+        image = path.suffix == '.png'
+        metadata = {'file_id':manifest['file_id'],'captured_at':manifest['captured_at']}
+        if image:
+            content = [{'type':'text','text':json.dumps(metadata)},
+                {'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(path.read_bytes()).decode()}}]
+            prompt = self.prompt('media')
+            checks=[extracted_text]
+        else:
+            prompt = self.prompt('document')
+            content=json.dumps({**metadata,'text':extracted_text},ensure_ascii=False)
+            checks=[extracted_text]
+        response = self.client.complete('media',[{'role':'system','content':prompt},{'role':'user','content':content}],max_tokens=3000)
+        raw=response['choices'][0]['message'].get('content') or ''
+        invalid=False
+        try:
+            value=parse_json(raw)
+            facts=value.get('facts')
+            if not isinstance(facts,list):
+                facts=[];invalid=True
+        except (ValueError,TypeError):
+            facts=[];invalid=True
+        return [{'page':1,'facts':facts,'texts':checks,'finish_reason':response['choices'][0].get('finish_reason'),
+                 'invalid_shape':invalid,'input_kind':'png' if image else 'pdf_text',
+                 'provider_model':response.get('model'),'pages':1 if image else len([p for p in extracted_text.split('\f') if p.strip()])}]
 
     def investigate(self, case, tools, diagnostics, _scope_review=False):
         system = self.prompt('investigator')

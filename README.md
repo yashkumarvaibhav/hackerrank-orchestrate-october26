@@ -1,45 +1,62 @@
 # HackerRank Orchestrate - October 2026
 
-## Run the deletion-audit engine
-
-Python 3.10+, SQLite JSON support, Poppler (`pdftotext` and `pdftoppm`) and Tesseract are required. The implementation uses Python's standard library; no dotenv or provider SDK dependency is installed.
+## Run the full agent
 
 ```bash
-python3 -m unittest discover -s code/tests -v
 python3 code/main.py
-python3 code/evaluation/main.py
 ```
 
-Those commands run the deterministic baseline without network access. Before this change, relaxed sample accuracy was 90.62% for status, 37.50% for exact sequences and 91.71% for unordered step F1. The preserved measurements are in `code/evaluation/baseline_before_llm.json` and `baseline_before_llm.md`.
+This exact command generated the root `output.csv` for the accuracy round. The default runs the complete agent: it loads the ignored root `.env`, replays matching live responses from disk, and calls providers for cache misses when credentials exist. Without keys it tries the live cache; if a complete agent replay is unavailable, it prints **WARNING: DETERMINISTIC FALLBACK** and labels the run accordingly. Provider and budget failures remain visible. The explicit `--deterministic` flag runs the deterministic ablation.
 
-To run live inference, put `GROQ_API_KEY`, `MISTRAL_API_KEY`, `CEREBRAS_API_KEY` and `GEMINI_API_KEY` in the ignored root `.env`, or export them. The literal loader supports quoted values and optional `export`, preserves existing environment values, and never expands shell expressions or prints credentials.
+Requirements: Python 3.10+, SQLite JSON support, Poppler's `pdftotext`, and Tesseract. All Python code uses the standard library; no dotenv or provider SDK installation is required. On Debian/Ubuntu the external programs are in `poppler-utils` and `tesseract-ocr`.
+
+Put `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `GROQ_API_KEY` and `CEREBRAS_API_KEY` in root `.env`, or export them. The literal loader accepts quoted values and optional `export`, preserves existing environment values, and never executes shell expressions or prints credentials. `.env` and `.cache/` stay ignored.
 
 ```bash
-python3 code/main.py --live --llm-config code/llm_config.example.json --run-id llm-final --token-cap 400000
-python3 code/evaluation/main.py --live --llm-config code/llm_config.example.json --run-id llm-final --token-cap 400000
+python3 code/evaluation/main.py
+python3 -m unittest discover -s code/tests -v
+python3 code/main.py --cache-only
 ```
 
-The full command writes root `output.csv`, exactly 518 rows in numeric case order, diagnostics and `code/evaluation/usage_report.md`. The sample command scores 32 public requests in both attribution modes and regenerates `code/evaluation/evaluation_report.md`. Expected answers are read only by the scorer, after engine initialization. No expected steps, hidden labels or organizer internals are used by prediction code or prompts.
+The evaluator scores the 32 public requests in both attribution modes, writes the required evaluation/usage reports, and creates `code/evaluation/accuracy_report.md` with per-file media acceptance, the diff of all 518 predictions against local baseline commit `d89eee4`, and the remaining coverage limitations. Expected public steps and baseline predictions are read by evaluation code only, after engine initialization; prediction modules cannot load them.
 
-Reuse the same run ID to resume. HTTP completions are atomically cached by provider, endpoint, model, role, full prompt, tool transcript, generation settings and input (including image bytes). Media reads each PNG and each rendered PDF page once for a successful cache key, globally rather than per case. Provider retries and deliberate prompt revisions are separate attempts. `--cache-only` replays the live pipeline and fails on missing completions. Use one process per cache/run directory; concurrent writers are unsupported. Caches and the append-only call ledger are in ignored `.cache/audit/`; do not package them.
+## Provider roles and media
 
-The recorded 24 October run completed all 11 PNGs and seven PDF pages through the Ministral vision fallback after Gemini returned 503/timeouts. Successful Gemini inference remains unverified for this account; the pipeline and usage report expose the fallback and unreported error usage.
+Default role settings are in `code/llm_config.json`; `--llm-config PATH` selects another configuration. Each role has an ordered provider/model list:
 
-Role configuration is a JSON file; each ordered `provider:model` list supplies a primary and fallbacks. The example uses Gemini `gemini-3.8-flash` for media with Ministral vision fallback, Mistral `ministral-14b-latest` for intent, Groq `openai/gpt-oss-20b` for comparison, and Cerebras `gpt-oss-120b` for investigation with Groq `openai/gpt-oss-120b` fallback. All use OpenAI-compatible chat completions. Edit the role lists, per-provider TPM, retry count, timeout and optional `rates_per_million` in the config. Media fallbacks must support vision. Prompts are versioned by their actual contents in `code/prompts/*.md`.
+- Media: Gemini `gemini-3.8-flash`, then Gemini `gemini-3.1-flash-lite`, then Mistral `ministral-14b-latest`.
+- Intent: Mistral `ministral-14b-latest`, with Groq fallback.
+- Comparison: Groq `openai/gpt-oss-20b`, with Cerebras fallback.
+- Investigator: Cerebras `gpt-oss-120b`, with Groq `openai/gpt-oss-120b` fallback.
 
-HTTP 429, 5xx and transport errors retry with bounded exponential backoff (respecting numeric Retry-After), then fall back; repeated transient failure adds a ten-minute provider/model cooldown. Authentication and invalid-request failures stop visibly. Cached fallback completions are checked before retrying a failed primary. Groq defaults to the user's 8,000 TPM limit; a durable conservative reservation window includes input and maximum output. The CLI defaults to a 200,000-token cap; the recorded end-to-end run explicitly uses 400,000 to include conservative failed-attempt reservations. The cumulative `--token-cap` persists across resumes, reserving tokens before each request and settling against provider usage. An interrupted or failed request with unknown usage retains its reservation. Reaching the cap stops before publishing a new output; resume with the same ID and an explicitly larger cap if appropriate. Changing the run ID starts a fresh budget and still reuses content caches.
+Production uses OpenAI-compatible chat requests. The controlled diagnostic also tests Gemini's native route, isolated by a distinct cache key. Gemini 3.8 text inference succeeded, but tested PNG requests returned 503/timeouts; Flash-Lite read the same original 1800×1150 PNG in seconds and recovered `areed1433@gmail.com`. Removing JSON mode, changing reasoning options, and testing the native route did not establish a unique cause for the 3.8 image failures. The request controls and latency/token measurements are recorded in the accuracy report. Reproduce the optional controlled check with `python3 code/evaluation/probe_media.py --file-id evidence_32 --ignore-cooldown`; successful variants reuse their caches, and failed variants make one attempt each.
 
-The call ledger records provider, requested model, role, timestamp, attempt ID, status, latency, input/output tokens and cache hit. It does not store prompts, credentials or response text. Raw responses are in the separate ignored response cache. Every HTTP attempt is recorded before sending so interrupted calls remain visible. Reports distinguish measured tokens from conservative unknown-use reservations. Actual cost is reported as $0 under the supplied free-tier assumption; account billing is not inspected. Paid-equivalent estimates use dated configurable prices and measured usage, including billed reasoning tokens, without claiming those amounts were charged.
+PNGs use one vision request per model/prompt/image cache key. The prompt does not supply OCR as a whitelist. Candidate resource IDs must match the participant resource catalog or be within one edit of OCR; subject identifiers must match the identity/history index or be grounded in OCR. A non-indexed business identifier stays unresolved and cannot supply another person's resource state. Unknown identifiers, invented IDs and mixed-customer facts are rejected or discarded individually without throwing away independently grounded fields. State, timestamp and policy checks remain code-owned.
 
-## How live results reach the deterministic planner
+PDFs use one request containing clean `pdftotext -layout` output for the entire document. They are not rendered or OCRed. Verbatim text spans and source dates validate these facts. An order statement or legal retention row without a deletion resource ID is stored as a cited context fact; it cannot manufacture an account/legal-hold ID or an output step. The signed security extract supplies a real security-resource observation. Acceptance reports distinguish observations, ownership links and context.
 
-1. `audit/live.py` sends actual base64 PNG images, rendering every PDF page locally first. Vision returns candidate identifiers, resource IDs, categories, states, dates and visible spans. Independent OCR/page text and `audit/semantic.py` check every candidate. Invented IDs, unsupported spans, conflicting identities, arbitrary timestamps, contradictory states and cross-system categories are rejected. A related resource reference gives ownership only; explicit compliant redaction/anonymization still needs structured field proof. Accepted observations and links enter `EvidenceIndex` with the participant `file_id` and page location.
-2. Intent is classified in batches over all 398 unique public request texts, with short exact supporting quotes. Ministral and the independent comparison are both recorded. Missing or malformed classifications, model differences and regex disagreements route the corresponding cases to investigation, including requests initially classified as non-deletion.
-3. Only flagged cases enter the investigator. It uses the existing bounded read-only identity, resource, search and policy tools through real OpenAI tool calls, preserving assistant call IDs and matching tool results. A maximum of six dispatches is enforced across seven model rounds. Intent-only flags use one identity lookup before the quoted authorization decision. A negative override that conflicts with explicit intake gets a focused deletion-scope review; both passes together use at most two lookups, within the six-call ceiling. Returned candidate facts are validated against participant sources and the case cutoff; accepted facts cause code to reconstruct state and replan. The model cannot choose final status, output steps, citations or policy operations.
+All unique public request texts are classified in batches using Ministral and compared with Groq and the regex. Only flagged cases enter real read-only tool investigation, with at most six dispatches. Negative intent overrides receive a focused scope check when they conflict with explicit intake; deletion-audit confirmation and scoped identity removal remain applicable. Accepted candidate facts feed the index and code replans the affected case. Models cannot choose final status or serialize steps.
 
-All state observations require capture and observation at or before `audit_at`. Default `--attribution relaxed` retains the earlier user-authorized experiment permitting later ownership links; strict mode time-filters ownership too. This exception never relaxes state or citations. Workflow timing remains an explicit ownership inference, with ambiguities retained in diagnostics. Status depends on observed policy violations, with a no-verification guard. Missing participant-visible resource IDs are never reconstructed from numeric suffixes.
+## Attribution choice and measured limitations
 
-Modules under `code/audit/` retain the deterministic loaders, identity history, SQL/JSON/log adapters, cutoff reconstruction, policy, workflow inference, planner, serializer and read-only tools. `providers.py` handles transport/budget/accounting; `live.py` handles model orchestration; `semantic.py` owns source validation. Unit tests mock HTTP and require no keys. Source and test code are the only maintained inputs; dataset files are untouched.
+Default `--attribution relaxed` permits later evidence to establish ownership of an earlier resource; **every state assertion and citation still requires both capture and observation at or before `audit_at`**. Use `--attribution strict` to time-filter ownership as well. Relaxed ownership is the previously selected experiment and differs from the original strict availability contract.
+
+Current public-sample results:
+
+- Strict: status **93.75%**, sequence **31.25%**, unordered step F1 **90.76%**.
+- Relaxed: status **93.75%**, sequence **40.62%**, unordered step F1 **93.15%**.
+
+The relaxed choice retains more grounded resource associations and produces the higher sample sequence/F1 scores. These scores do not measure hidden-label full-dataset accuracy. Missing mappings, ambiguous workflow windows and unavailable pre-cutoff snapshots remain explicit diagnostics. A coverage gap alone does not turn COMPLETE into INCOMPLETE. The accuracy report lists every COMPLETE row still carrying the requested flags, the account links recovered from unused local references/log traces, and any status changes supported by newly observed violations.
+
+## Caching, limits and usage
+
+The default logical run ID is `audit-agent`, with a persistent **200,000-token** ceiling; configure `--run-id` and `--token-cap` explicitly for another experiment. Repeat the same command to resume. Successful responses are atomically cached by provider, endpoint/API style, model, purpose, full prompt/input, images, tools and generation settings. `--cache-only` requires every needed response to exist and makes no network calls. One process at a time should write a run/cache directory.
+
+HTTP 429, 5xx and transport errors receive bounded backoff and configured fallback. A repeated transient failure creates a ten-minute provider/model cooldown. Groq defaults to **8,000 TPM**; in-flight reservations are settled to measured usage after completion. A hard reservation is persisted before each request. Failed/interrupted calls with no reported usage keep their conservative reservation; the cap stops before the next call, and successful cached responses remain replayable at the cap.
+
+`code/evaluation/usage_report.md` comes from the append-only `.cache/audit/runs/<run-id>/calls.jsonl` ledger. It records each real attempt, latency, cache hit, provider/model and reported tokens. Thinking tokens are included through provider total-token usage. Accounting corrections share the original attempt ID and do not add a call. Actual API cost is shown as $0 under the supplied free-tier assumption; configured paid-equivalent estimates cover measured tokens. Unknown error usage and its budget reservation remain separate.
+
+`code/audit/` contains the deterministic loaders, identity history, evidence adapters, cutoff reconstruction, policy, planner, workflow attribution and serializer, plus `providers.py`, `live.py` and `semantic.py`. Prompts live in `code/prompts/*.md`. Dataset files are untouched, credentials/caches must not be packaged, and no organizer truth or case/resource suffix mapping is used.
 
 ## Ghost Data Still Exists
 
@@ -72,7 +89,7 @@ Your solution must:
 - Generate one prediction row for every request in `dataset/deletion_requests.csv`
 - Write the final predictions to `output.csv` in the repository root
 
-Run the starter Python entry point with:
+Run the full agent with:
 
 ```bash
 python3 code/main.py

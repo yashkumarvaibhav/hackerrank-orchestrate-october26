@@ -64,7 +64,13 @@ def reconstruct(index, keys, cutoff, aliases=None):
     selected = []
     issues = []
     for key in sorted(keys):
-        eligible = [o for o in index.by_resource.get(key, []) if o.eligible(cutoff)]
+        eligible = []
+        for observation in index.by_resource.get(key,[]):
+            if not observation.eligible(cutoff):continue
+            if aliases and observation.subject_tokens and not observation.subject_tokens & aliases:
+                issues.append('state_subject_mismatch:'+'/'.join(key))
+                continue
+            eligible.append(observation)
         # Full collection snapshots prove absence only within their declared scope.
         for scope in index.scopes:
             if scope["system"] != key[0] or timestamp(scope["captured_at"]) > timestamp(cutoff) or timestamp(scope.get("observed_at", scope["captured_at"])) > timestamp(cutoff):

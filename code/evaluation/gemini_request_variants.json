@@ -1,0 +1,24 @@
+[
+  {
+    "variant": "text_only_3_8",
+    "status": "success",
+    "seconds": 11.17,
+    "usage": {
+      "completion_tokens": 5,
+      "prompt_tokens": 8,
+      "total_tokens": 101
+    },
+    "content": "{\"ok\":true}"
+  },
+  {
+    "variant": "flash_lite_original_options",
+    "status": "success",
+    "seconds": 2.62,
+    "usage": {
+      "completion_tokens": 148,
+      "prompt_tokens": 1086,
+      "total_tokens": 1337
+    },
+    "content": "[\n  {\n    \"resource_id\": \"backup_9291\",\n    \"email\": \"bluepeakco@outlook.com\"\n  },\n  {\n    \"resource_id\": \"backup_9288\",\n    \"email\": \"miller.logistics@company.com\"\n  },\n  {\n    \"resource_id\": \"backup_9287\",\n    \"email\": \"areed1433@gmail.com\"\n  },\n  {\n    \"resource_id\": \"backup_9286\",\n    \"email\": \"summit-retail@company.com\"\n  }\n]"
+  }
+]
