@@ -31,6 +31,7 @@ def execution_counts(decisions):
         'reviewer_tool_dispatches', 'reviewer_input_tokens', 'reviewer_output_tokens')}
     for decision in decisions:
         inv = decision.diagnostics.get('investigation', {})
+        history = decision.diagnostics.get('investigation_history', [inv])
         review = decision.diagnostics.get('plan_review', {})
         review_run = review.get('execution', {})
         counts['reviewer_cases'] += bool(review_run.get('model_responses'))
@@ -39,9 +40,11 @@ def execution_counts(decisions):
         for field, value in (('model_responses','model_responses'), ('tool_dispatches','tool_calls'),
                              ('input_tokens','input_tokens'), ('output_tokens','output_tokens')):
             counts['reviewer_'+field] += review.get(value, 0) if field == 'tool_dispatches' else review_run.get(value, 0)
-        run = inv.get('execution', {})
-        alias = inv.get('alias_search', {})
-        counts['routed_cases'] += inv.get('status') not in {None, 'not_needed', 'already_investigated'}
+        run = {k: sum(h.get('execution', {}).get(k, 0) for h in history)
+               for k in ('llm_investigator_ran','http_attempts','core_model_responses')}
+        alias = {k: sum(h.get('alias_search', {}).get(k, 0) for h in history)
+                 for k in ('tool_calls','model_response_used','model_responses')}
+        counts['routed_cases'] += any(h.get('status') not in {None, 'not_needed', 'already_investigated'} for h in history)
         counts['llm_investigator_cases'] += bool(run.get('llm_investigator_ran'))
         counts['alias_search_cases'] += alias.get('tool_calls', 0) > 0
         counts['alias_interpretation_cases'] += bool(alias.get('model_response_used'))

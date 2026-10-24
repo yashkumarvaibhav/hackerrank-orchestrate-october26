@@ -166,3 +166,16 @@ Bounded context, two tool dispatches, 600 output tokens, durable per-case/run ca
 and content caching limit cost. Unreviewed cases fail visibly; abstention remains
 diagnostic. The original sample scores and 518-row baseline are preserved for the
 final non-regression report against `838bd2e`.
+
+## 12. Structured prompts and provider output schemas
+
+Keep literal schemas in role prompts and shared Python schemas in sync through
+tests. Include explicit untrusted-data rules, abstention and a valid fictional
+example in each prompt; no organizer labels enter prompts. Move alias-search
+interpretation out of inline source text. Pass the schema as response_format on
+supported turns, separating Groq/Cerebras tool execution from final formatting.
+Best-effort provider decoding accommodates optional fact fields; strict local
+shape and evidence validation remain authoritative. Schema changes invalidate
+cache identity and their bytes participate in conservative budget reservations.
+Preserve an accepted intent correction across a newly authorized review handoff,
+and count both investigator passes when this bounded path occurs.

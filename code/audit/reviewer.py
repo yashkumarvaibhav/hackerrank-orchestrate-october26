@@ -2,6 +2,7 @@
 import json
 from .models import timestamp
 from .providers import parse_json
+from .response_schemas import SCHEMAS, validate_shape
 
 KINDS = {'possible_missing_resource', 'policy_mismatch', 'unsupported_step', 'ok'}
 FLAG_FIELDS = {'kind', 'system_id', 'resource_id', 'evidence_ids', 'reason'}
@@ -22,7 +23,7 @@ def compact_brief(case, tools, diagnostics, steps):
 
 def validate_flags(value, inspected, cutoff, citation_times):
     """Reject output injection, unread/future citations and unsupported resource IDs."""
-    if not isinstance(value, dict) or set(value) != {'flags'} or not isinstance(value['flags'], list) or len(value['flags']) > 4:
+    if not validate_shape(value, SCHEMAS['plan_reviewer']):
         return [], ['invalid_output_shape']
     flags, rejected = [], []
     for flag in value['flags']:
@@ -66,11 +67,17 @@ def review_plan(llm, case, tools, diagnostics, steps):
     count, reads = 0, []
     event_start = len(client.events)
     for _ in range(config.reviewer_max_tool_calls+1):
-        response = client.complete('reviewer', messages, tools.schemas(), max_tokens=config.reviewer_max_tokens,
-            tool_choice='none' if count >= config.reviewer_max_tool_calls else 'auto', token_limits=limits)
+        final_turn = count >= config.reviewer_max_tool_calls
+        response = client.complete('reviewer', messages, None if final_turn else tools.schemas(), max_tokens=config.reviewer_max_tokens,
+            tool_choice='none' if final_turn else 'auto', token_limits=limits, response_schema=SCHEMAS['plan_reviewer'])
         message = response['choices'][0]['message']
         calls = message.get('tool_calls') or []
         if not calls:
+            from .providers import ProviderClient
+            if not final_turn and not response.get('_schema_applied') and isinstance(client, ProviderClient):
+                response = client.complete('reviewer', messages, None, max_tokens=config.reviewer_max_tokens,
+                    token_limits=limits, response_schema=SCHEMAS['plan_reviewer'])
+                message = response['choices'][0]['message']
             try:
                 flags, rejected = validate_flags(parse_json(message.get('content')), inspected, case['audit_at'], tools.engine.citation_times)
             except (ValueError, TypeError):

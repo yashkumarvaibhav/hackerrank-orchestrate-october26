@@ -6,6 +6,7 @@ import subprocess
 from .providers import ProviderClient, parse_json, atomic_json
 from .llm import fallback_intent
 from .models import RESOURCE
+from .response_schemas import SCHEMAS, validate_shape
 
 
 class LiveLLM:
@@ -32,9 +33,11 @@ class LiveLLM:
                         {'role':'user','content':json.dumps(inputs, ensure_ascii=False)}]
             results = {}
             for role in ['intent', 'comparison']:
-                response = self.client.complete(role, messages, max_tokens=1300)
+                response = self.client.complete(role, messages, max_tokens=1300, response_schema=SCHEMAS['intent'])
                 try:
                     output = parse_json(response['choices'][0]['message'].get('content'))
+                    if not validate_shape(output, SCHEMAS['intent']):
+                        raise ValueError('Invalid intent response shape')
                     items = output.get('items', [])
                     counts = {key: sum(isinstance(x,dict) and x.get('id') == key for x in items) for key in inputs}
                     accepted = {}
@@ -92,11 +95,14 @@ class LiveLLM:
             prompt = self.prompt('document')
             content=json.dumps({**metadata,'text':extracted_text},ensure_ascii=False)
             checks=[extracted_text]
-        response = self.client.complete('media',[{'role':'system','content':prompt},{'role':'user','content':content}],max_tokens=3000)
+        response = self.client.complete('media',[{'role':'system','content':prompt},{'role':'user','content':content}],max_tokens=3000,
+                                        response_schema=SCHEMAS['media'])
         raw=response['choices'][0]['message'].get('content') or ''
         invalid=False
         try:
             value=parse_json(raw)
+            if not validate_shape(value, SCHEMAS['media']):
+                raise ValueError('Invalid media response shape')
             facts=value.get('facts')
             if not isinstance(facts,list):
                 facts=[];invalid=True
@@ -153,13 +159,20 @@ class LiveLLM:
             schemas = tools.schemas()
             if intent_only:
                 schemas = [s for s in schemas if s['function']['name'] == 'resolve_identity']
-            response = self.client.complete('investigator',messages,schemas,max_tokens=1500,
-                tool_choice='required' if round_no == 0 else ('none' if count >= tool_limit else 'auto'))
+            choice = 'required' if round_no == 0 else ('none' if count >= tool_limit else 'auto')
+            response = self.client.complete('investigator',messages,schemas if choice != 'none' else None,max_tokens=1500,
+                tool_choice=choice, response_schema=SCHEMAS['investigator'])
             message = response['choices'][0]['message']
             calls = message.get('tool_calls') or []
             if not calls:
+                if schemas and choice != 'none' and not response.get('_schema_applied') and isinstance(self.client, ProviderClient):
+                    response = self.client.complete('investigator',messages,None,max_tokens=1500,
+                                                   response_schema=SCHEMAS['investigator'])
+                    message = response['choices'][0]['message']
                 try:
                     result = parse_json(message.get('content'))
+                    if not validate_shape(result, SCHEMAS['investigator']):
+                        raise ValueError('Invalid investigator shape')
                 except (ValueError,TypeError):
                     return {'status':'invalid_json','tool_calls':count,'facts':[]}
                 finished = {'status':'finished','tool_calls':count, 'facts':result.get('facts',[]) if count and isinstance(result.get('facts',[]),list) else [],

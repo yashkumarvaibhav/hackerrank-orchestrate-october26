@@ -58,6 +58,27 @@ python3 code/main.py --cache-only
 
 The evaluator scores the 32 public requests in both attribution modes, writes the required evaluation/usage reports, and creates `code/evaluation/accuracy_report.md` with per-file media acceptance, the diff of all 518 predictions against local baseline commit `d89eee4`, and the remaining coverage limitations. Expected public steps and baseline predictions are read by evaluation code only, after engine initialization; prediction modules cannot load them.
 
+## Structured agent contracts
+
+Every file in `code/prompts/` states its role, inputs, rules for untrusted data,
+exact JSON schema, refusal/abstention conditions and one fictional example.
+`response_schemas.py` defines the same schemas; tests compare the literal prompt
+schemas and validate their examples. This includes alias interpretation and the
+focused intent scope review. Additional status/step fields are rejected locally.
+Shape validation complements the existing quote, source, identity, temporal and
+policy checks; a well-formed response is never accepted as evidence by itself.
+
+The transport passes JSON Schema via `response_format` on supported final-answer
+turns. Mistral accepts it with tools; Groq and Cerebras tool turns keep the tool
+protocol, followed by a separate schema-only final turn when needed. Gemini's
+compatibility and native paths carry the same schema for media. Schema, tools,
+prompt and settings all participate in cache identity and budget reservation.
+The transport requests best-effort schema mode for portability with optional fact
+fields; local validation is mandatory even when a provider constrains decoding.
+See the [Mistral contract](https://docs.mistral.ai/studio/conversations/structured-output/custom),
+[Groq tool restriction](https://console.groq.com/docs/structured-outputs) and
+[Cerebras portability guidance](https://inference-docs.cerebras.ai/capabilities/structured-outputs).
+
 ## Source-linked policy knowledge
 
 `code/knowledge/index.md` links 15 policy-rule notes and four cross-cutting concepts.

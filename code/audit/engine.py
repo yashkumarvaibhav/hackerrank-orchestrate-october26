@@ -237,9 +237,11 @@ class AuditEngine:
                 if accepted or override is not None or authorized is False or diagnostics.get('reviewer_handoff'):
                     self.index.refresh_links()
                     self.workflow = WorkflowAttribution(self.inputs,self.identity,self.index,self.token_owners)
-                    updated = self.audit(case,mode,_investigated=True,intent_override=override,
+                    updated = self.audit(case,mode,_investigated=True,
+                                         intent_override=override if override is not None else s.get('intent_override'),
                                          reviewer_result=diagnostics.get('plan_review'))
                     result['replanned'] = True
+                    updated.diagnostics['investigation_history'] = [result]+updated.diagnostics.get('investigation_history', [])
                     updated.diagnostics['investigation'] = result
                     s["decision"] = updated
                     return

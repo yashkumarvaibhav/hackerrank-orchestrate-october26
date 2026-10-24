@@ -178,7 +178,7 @@ class ProviderClient:
             total += len(json.dumps(msg.get('tool_calls', []), ensure_ascii=False).encode()) + 32
         return total
 
-    def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None, token_limits=()):
+    def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None, token_limits=(), response_schema=None):
         last = None
         prepared = []
         for target in self.roles[role]:
@@ -213,6 +213,11 @@ class ProviderClient:
             for option,value in options.items():
                 if value is None: body.pop(option,None)
                 else: body[option] = value
+            # Groq prohibits tools + structured output; Cerebras advises separate
+            # turns. Mistral accepts the combined contract. Final turns omit tools.
+            if response_schema is not None and (not tools or provider == 'mistral'):
+                body['response_format'] = {'type':'json_schema', 'json_schema':{
+                    'name':role+'_response', 'strict':False, 'schema':response_schema}}
             identity = {'version':2,'provider':provider,'endpoint':endpoint,'role':role,'body':body}
             if api_style != 'openai': identity['api_style']=api_style
             if provider_messages != messages:
@@ -223,6 +228,7 @@ class ProviderClient:
             prepared.append((target,provider,model,endpoint,key_name,body,key,path,timeout,api_style))
             if path.exists():
                 result = json.loads(path.read_text())
+                result['_schema_applied'] = body.get('response_format',{}).get('type') == 'json_schema'
                 self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=True,
                            status='cached', resolved_model=result.get('model'), input_tokens=0, output_tokens=0, latency_ms=0, paid_equivalent_usd=0)
                 return result
@@ -239,6 +245,8 @@ class ProviderClient:
                 last = ProviderError(f'Missing credential variable {key_name}')
                 continue
             estimate = self.estimate(body['messages'], tools) + max_tokens
+            if response_schema is not None:
+                estimate += len(json.dumps(body.get('response_format',{})).encode())
             # Text reservation also keeps Groq below the user-supplied 8K TPM.
             for attempt in range(self.retries + 1):
                 self.throttle(provider, estimate)
@@ -327,6 +335,7 @@ class ProviderClient:
                     reported_completion_tokens=reported_out, resolved_model=result.get('model'), input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
                     latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=paid,
                     finish_reason=result['choices'][0].get('finish_reason'))
+                result['_schema_applied'] = body.get('response_format',{}).get('type') == 'json_schema'
                 atomic_json(path, result)
                 if inp is not None and out is not None:
                     # Completed calls occupy their actual measured TPM, while an
@@ -355,7 +364,10 @@ class ProviderClient:
                         parts.append({'inlineData':{'mimeType':prefix.split(':',1)[1].split(';')[0],'data':data}})
             contents.append({'role':'model' if message['role']=='assistant' else 'user','parts':parts})
         generation={'temperature':body['temperature'],'maxOutputTokens':body['max_tokens']}
-        if 'response_format' in body:generation['responseMimeType']='application/json'
+        if 'response_format' in body:
+            generation['responseMimeType']='application/json'
+            if body['response_format'].get('type') == 'json_schema':
+                generation['responseJsonSchema']=body['response_format']['json_schema']['schema']
         result={'contents':contents,'generationConfig':generation}
         if system:result['systemInstruction']={'parts':system}
         return result
