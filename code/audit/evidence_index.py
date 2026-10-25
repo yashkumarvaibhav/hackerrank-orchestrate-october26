@@ -25,6 +25,7 @@ SYSTEM_CATEGORY = {
     "analytics_platform": "ANALYTICS_PROFILE", "support_platform": "SUPPORT_MESSAGE",
     "integration_service": "DATA_FLOW", "backup_service": "BACKUP_ARCHIVE",
     "export_service": "USER_EXPORT", "security_service": "SECURITY_AUDIT_LOG",
+    "legal_service": "LEGAL_HOLD_RECORD",
     "identity_service": "ACCOUNT_TOMBSTONE", "marketing_platform": "MARKETING_PROFILE",
     "object_storage": "SUPPORT_ATTACHMENT", "email_delivery_service": "EMAIL_DELIVERY_LOG",
 }

@@ -67,6 +67,11 @@ class Policy:
                 flag = observation.data.get("legal_hold_active")
                 if isinstance(flag,bool) or str(flag).lower() in {"true","false","1","0","yes","no"}:
                     applies = yes(flag)
+                elif observation.data.get('retained_until'):
+                    try:
+                        applies = timestamp(at) <= timestamp(observation.data['retained_until'])
+                    except (ValueError, TypeError, AttributeError):
+                        pass
                 if applies is None:
                     uncertainty.append("policy_condition_unconfirmed:legal_hold")
             else:
