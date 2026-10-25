@@ -195,7 +195,9 @@ class AuditEngine:
     def stage_plan(self, s: dict) -> None:
         case, diagnostics = s["case"], s["diagnostics"]
         observations, obligations = s["observations"], s["obligations"]
-        decision = plan(case, observations, self.policy, diagnostics, obligations)
+        dependencies = [(downstream, source) for downstream, source, at, captured, _ in self.index.edges
+                        if timestamp(at) <= timestamp(case['audit_at']) and timestamp(captured) <= timestamp(case['audit_at'])]
+        decision = plan(case, observations, self.policy, diagnostics, obligations, dependencies)
         s["decision"] = decision
 
     def stage_validate(self, s: dict) -> None:

@@ -16,8 +16,31 @@ def step_key(step: dict) -> tuple[int, int, str, str]:
             step["system_id"], step["resource_id"])
 
 
+def ordered_steps(steps: list[dict], dependencies: Iterable = ()) -> list[dict]:
+    """Keep canonical ties, but edit downstream records before their sources."""
+    ordered = sorted(steps, key=step_key)
+    records = [s for s in ordered if s['phase'] == 'REMEDIATION'
+               and s['operation'] in {'DELETE_RECORD', 'REDACT_RECORD', 'ANONYMIZE_RECORD'}]
+    pending = {(s['system_id'], s['resource_id']): s for s in records}
+    before = defaultdict(set)
+    for downstream, source in dependencies:
+        downstream, source = tuple(downstream), tuple(source)
+        if downstream in pending and source in pending and downstream != source:
+            before[source].add(downstream)
+    result = []
+    while pending:
+        ready = [key for key in pending if not before[key] & pending.keys()]
+        if not ready:
+            raise ValueError('Cyclic remediation dependencies')
+        key = min(ready, key=lambda key: step_key(pending[key]))
+        result.append(pending.pop(key))
+    replacements = iter(result)
+    return [next(replacements) if s in records else s for s in ordered]
+
+
 def plan(case: Row, observations: list[Observation], policy: Policy, diagnostics: dict,
-         verification_obligations: Iterable[tuple[tuple[str, str], str]] = ()) -> Decision:
+         verification_obligations: Iterable[tuple[tuple[str, str], str]] = (),
+         dependencies: Iterable = ()) -> Decision:
     groups = defaultdict(list)
     for observation in observations:
         groups[observation.key].append(observation)
@@ -69,7 +92,10 @@ def plan(case: Row, observations: list[Observation], policy: Policy, diagnostics
         for item in verifications:
             item["evidence_id"] = ""
     steps = (findings + remediations + verifications) if status == "INCOMPLETE" else verifications
-    steps.sort(key=step_key)
+    dependencies = list(dependencies)
+    if dependencies:
+        diagnostics['remediation_dependencies'] = dependencies
+    steps = ordered_steps(steps, dependencies)
     for n, item in enumerate(steps, 1):
         item["step_no"] = n
     diagnostics["uncertainty"] = sorted(set(diagnostics["uncertainty"]))

@@ -6,7 +6,7 @@ import csv
 import json
 from pathlib import Path
 from .models import timestamp
-from .planner import step_key
+from .planner import ordered_steps
 from .policy import STATES, OPERATIONS
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ def validate(decision: Decision, case: Row, citation_times: dict[str, str]) -> N
         raise ValueError("Complete requires resolved deletion authorization")
     if decision.deletion_status == "COMPLETE" and decision.diagnostics.get("has_violation"):
         raise ValueError("Complete cannot have an observed policy violation")
-    if decision.steps != sorted(decision.steps, key=step_key):
+    if decision.steps != ordered_steps(decision.steps, decision.diagnostics.get('remediation_dependencies', ())):
         raise ValueError("Invalid step ordering")
     for n, item in enumerate(decision.steps, 1):
         if set(item) != STEP_FIELDS or item["step_no"] != n:
