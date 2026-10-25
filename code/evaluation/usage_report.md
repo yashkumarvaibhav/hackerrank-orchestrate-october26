@@ -1,79 +1,56 @@
-# Usage report — final run `reproducible-full-v2`
+# Usage report — baseline plus data fixes
 
-The submitted `output.csv` (518 evaluation requests) comes from the live logical run `reproducible-full-v2`, executed with `python3 code/main.py --live --run-id reproducible-full-v2 --token-cap 15000000`. Every number below is read from that run's append-only call ledger (one line per HTTP attempt and per cache hit). Cache hits cost zero new tokens.
+The current output is a complete 518-case pass of logical run `data-fixes-20261025` after the legal-service and escaped-log fixes. Existing responses were replayed; changed request hashes used live calls. No output rows or model decisions are hardcoded. Sample verification uses the same ledger under sample scope.
 
-## Headline
+## New live refresh only
 
-| Measure | Value |
-| --- | --- |
-| Live HTTP calls | 2,682 (2,666 succeeded, 16 failed with unreported usage) |
-| Cache hits (replayed responses, 0 new tokens) | 3,356 |
-| Input tokens | 8,839,082 |
-| Output tokens (including billed reasoning) | 300,899 |
-| **Total measured tokens** | **9,139,981** |
-| Average tokens per request (÷ 518) | 17,644.75 |
-| Average live HTTP calls per request | 5.18 |
-| **Actual API cost** | **$0** (free tiers; user-supplied assumption, not verified against any billing API) |
-| Paid-equivalent estimate, total | $2.0131 |
-| Paid-equivalent estimate, per request | $0.003886 |
-| Budget charged (settled usage plus unsettled reservations of failed attempts) | 9,398,295 / 15,000,000 tokens |
+- Live HTTP attempts: 62 (including failures); cache hits: 5139.
+- Input tokens: 236,013; output tokens, including billed reasoning: 9,989; measured total: 246,002.
+- Average measured tokens per evaluation request (logical run ÷ 518): 474.91.
+- Estimated paid equivalent: $0.055841 total; $0.00010780 per evaluation request.
+- Actual API cost: assumed $0 under the existing user-supplied free-tier assumption; not billing-verified.
+- Unknown-usage attempts: 0; conservative budget charge: 246,002/3,000,000 tokens. Unknown attempts retain reservations and are excluded from measured tokens.
 
-The token total covers the whole logical run, including the preliminary and candidate passes that preceded the final pass, so it is the real consumption behind the submitted answers rather than the marginal cost of the last pass alone.
+Per provider/model for this refresh:
 
-## Per provider and model
+- `cerebras/gpt-oss-120b`: 12 live attempts (12 successes, 0 errors), 549 replays; input 38,947, output 1,638, total 40,585 measured tokens; estimated paid equivalent $0.014860.
+- `gemini/gemini-3.1-flash-lite`: 0 live attempts (0 successes, 0 errors), 30 replays; input 0, output 0, total 0 measured tokens; estimated paid equivalent $0.000000.
+- `groq/openai/gpt-oss-120b`: 2 live attempts (2 successes, 0 errors), 11 replays; input 8,301, output 782, total 9,083 measured tokens; estimated paid equivalent $0.001714.
+- `groq/openai/gpt-oss-20b`: 0 live attempts (0 successes, 0 errors), 68 replays; input 0, output 0, total 0 measured tokens; estimated paid equivalent $0.000000.
+- `mistral/ministral-14b-latest`: 48 live attempts (48 successes, 0 errors), 4481 replays; input 188,765, output 7,569, total 196,334 measured tokens; estimated paid equivalent $0.039267.
 
-| Provider / model | Live calls | OK | Failed | Cache hits | Input tokens | Output tokens | Total tokens | Paid-equivalent |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| mistral/ministral-14b-latest | 2,365 | 2,361 | 4 | 2,737 | 7,753,396 | 254,061 | 8,007,457 | $1.6015 |
-| cerebras/gpt-oss-120b | 301 | 300 | 1 | 368 | 1,068,505 | 46,061 | 1,114,566 | $0.4085 |
-| groq/openai/gpt-oss-120b | 16 | 5 | 11 | 6 | 17,181 | 777 | 17,958 | $0.0030 |
-| gemini/gemini-3.1-flash-lite | 0 | 0 | 0 | 75 | 0 | 0 | 0 | $0.0000 |
-| groq/openai/gpt-oss-20b | 0 | 0 | 0 | 170 | 0 | 0 | 0 | $0.0000 |
-| **All models** | **2,682** | **2,666** | **16** | **3,356** | **8,839,082** | **300,899** | **9,139,981** | **$2.0131** |
+Scopes of the new run:
 
-Per provider: mistral 8,007,457 tokens; cerebras 1,114,566 tokens; groq 17,958 tokens; gemini 0 tokens.
+- `full`: 62 HTTP attempts, 4838 replays; input 236,013, output 9,989; estimated paid equivalent $0.055841.
+- `sample`: 0 HTTP attempts, 301 replays; input 0, output 0; estimated paid equivalent $0.000000.
 
-## Per role
+## Historical baseline and cumulative consumption
 
-| Role | Live calls | Input tokens | Output tokens | Total tokens | Per request |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| investigator | 1,536 | 6,004,740 | 145,205 | 6,149,945 | 11,872.5 |
-| reviewer | 1,146 | 2,834,342 | 155,694 | 2,990,036 | 5,772.3 |
+Historical logical run `reproducible-full-v2` consumed 2,682 HTTP attempts and 9,139,981 measured tokens (8,839,082 input, 300,899 output); estimated paid equivalent $2.013057. These are the previously reported development/candidate/final/sample totals, preserved rather than replaced with the marginal refresh cost.
 
-## Per phase of the run
+Cumulative across those two logical runs: 2,744 HTTP attempts; 9,075,095 input + 310,888 output = 9,385,983 measured tokens; estimated paid equivalent $2.068898, or $0.00399401 per evaluation request. Actual cost remains a $0 free-tier assumption, not billing verification.
 
-| Phase | Live calls | Cache hits | Input tokens | Output tokens | Total tokens | Paid-equivalent |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Preliminary sample evaluation | 294 | 449 | 943,882 | 34,922 | 978,804 | $0.2283 |
-| Candidate full pass (before the consent-validation fix) | 2,375 | 85 | 7,854,629 | 263,371 | 8,118,000 | $1.7761 |
-| Final complete pass that produced `output.csv` (cache hits include 384 from final sample scoring) | 13 | 2,822 | 40,571 | 2,606 | 43,177 | $0.0086 |
+Cumulative per provider/model:
 
-The final pass replayed almost everything from the pinned response cache. It made only 13 new calls, all in the investigator role (12 Mistral calls and one failed Groq attempt).
+- `cerebras/gpt-oss-120b`: 313 live attempts (312 successes, 1 errors), 917 replays; input 1,107,452, output 47,699, total 1,155,151 measured tokens; estimated paid equivalent $0.423382.
+- `gemini/gemini-3.1-flash-lite`: 0 live attempts (0 successes, 0 errors), 105 replays; input 0, output 0, total 0 measured tokens; estimated paid equivalent $0.000000.
+- `groq/openai/gpt-oss-120b`: 18 live attempts (7 successes, 11 errors), 17 replays; input 25,482, output 1,559, total 27,041 measured tokens; estimated paid equivalent $0.004758.
+- `groq/openai/gpt-oss-20b`: 0 live attempts (0 successes, 0 errors), 238 replays; input 0, output 0, total 0 measured tokens; estimated paid equivalent $0.000000.
+- `mistral/ministral-14b-latest`: 2413 live attempts (2409 successes, 4 errors), 7218 replays; input 7,942,161, output 261,630, total 8,203,791 measured tokens; estimated paid equivalent $1.640758.
 
-## Not in the ledger above
+## Replay and accounting
 
-- Media extraction (Gemini 3.1 Flash-Lite over 11 PNG and 4 PDF-text units), intent classification (Ministral 14B) and the cross-check (Groq gpt-oss-20b) were answered from pinned responses recorded in earlier development rounds under other run IDs. Here they appear only as cache hits. Across all prompt revisions, the earlier ledgers measured 433,051 tokens (input 330,570, output 102,481) for these three roles, which bounds what the pinned responses cost; that usage is not included in the totals above.
-- Local PDF text extraction and OCR run on the machine and have no API cost.
+The new bundle contains 2,743 response/control records: 2,450 for full-run requests and 293 additional sample requests. Keyless replay makes zero fresh model calls and spends zero new inference tokens. Cached response token metadata is never counted as newly billed usage.
 
-## No-key replay
+The first full pass paused at a conservative scope guard after making the new calls. Read-only inspection showed two additional changes were pre-existing future-retention checks activated by the same legal category fix. The final full pass reused those exact pinned responses; no unrelated changes were accepted. The ledger totals include both passes rather than hiding the initial refresh consumption. The historical baseline reused media/intent/comparison responses from earlier development ledgers. Those older ledgers measured 433,051 tokens across prompt revisions (330,570 input and 102,481 output); they remain outside the cumulative two-run totals above, as in the previous report. Local OCR/PDF extraction has no API token cost.
 
-`python3 code/main.py` without provider keys serves every model response from `code/replay/responses.json` (2,743 recorded semantic responses: 2,450 for the 518 requests and 293 more for scoring the public samples) and makes **0 new model calls, 0 network connections and 0 tokens**. The clean-copy check (`code/evaluation/verify_clean_replay.py`) runs it in a fresh directory with no `.env`, cache or `output.csv`, with credentials removed and sockets blocked, and fails on any network attempt, any difference from the recorded request sequence or any byte difference in `output.csv`, and records the number of fresh model calls (0). A keyless replay writes its own usage report under `.cache/` and leaves this file untouched.
+Price assumptions are the dated estimates configured in ProviderClient, unchanged from 24 October 2026. They are USD per million input/output tokens, not verified charges.
 
-## Price assumptions
+- `cerebras:gpt-oss-120b`: $0.35 / $0.75.
+- `gemini:gemini-3.1-flash-lite`: $0.25 / $1.5.
+- `gemini:gemini-3.8-flash`: $0.75 / $3.75.
+- `groq:openai/gpt-oss-120b`: $0.15 / $0.6.
+- `groq:openai/gpt-oss-20b`: $0.075 / $0.3.
+- `mistral:ministral-14b-latest`: $0.2 / $0.2.
 
-USD per million input/output tokens, configured as estimates on 24 October 2026 (`ProviderClient` defaults, overridable in `llm_config.json`). They are estimates, not charges.
-
-- `gemini:gemini-3.8-flash`: $0.75 / $3.75
-- `mistral:ministral-14b-latest`: $0.2 / $0.2
-- `groq:openai/gpt-oss-20b`: $0.075 / $0.3
-- `groq:openai/gpt-oss-120b`: $0.15 / $0.6
-- `cerebras:gpt-oss-120b`: $0.35 / $0.75
-- `gemini:gemini-3.1-flash-lite`: $0.25 / $1.5
-
-Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Ministral 14B](https://docs.mistral.ai/models/ministral-3-14b-25-12), [Groq models](https://console.groq.com/docs/models), [Cerebras pricing](https://www.cerebras.ai/pricing).
-
-## Accounting notes
-
-- 16 failed attempts reported no usage. They are excluded from measured tokens and keep a conservative reservation in the budget charge; the 4 provider cooldown waits made no HTTP call and reserved nothing.
-- Gross reservations are conservative pre-request byte bounds. Settled successful calls charge measured usage, so the budget charge (9.40M) exceeds measured tokens (9.14M).
-- The ledger holds no prompts, image bytes, headers or credentials.
+Ledger: `.cache/data-fixes/runtime/runs/data-fixes-20261025/calls.jsonl`. It contains call metadata, measured usage, reservations and cache identities, without prompts, response text, credentials or headers. Unknown/failed attempts are not assigned invented token usage.

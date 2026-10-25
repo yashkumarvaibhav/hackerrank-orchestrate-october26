@@ -18,13 +18,13 @@ python3 code/main.py
 
 This reads `dataset/` and writes `output.csv` in the repository root.
 
-- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json` and every extracted evidence text from `code/replay/extracted_text.json`; the former is a snapshot of the 2,743 actual model responses recorded by the final live run (2,450 for the 518 requests, 293 more for scoring the public samples). No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
+- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json` and every extracted evidence text from `code/replay/extracted_text.json`; the former is a snapshot of the 2,743 model response/control records used by the final refreshed run (2,450 for the 518 requests, 293 more for scoring the public samples). No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
 - **With keys: live.** Put `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `GROQ_API_KEY` and `CEREBRAS_API_KEY` in a `.env` file in the repository root (or export them). Requests that the snapshot or the local cache already answers are still reused, and providers are called only for the rest. For a fully fresh generation, remove `code/replay/responses.json` and pass a new `--run-id`, for example `python3 code/main.py --live --run-id my-run --token-cap 15000000`.
 
 Other commands:
 
 ```bash
-python3 -m unittest discover -s code/tests -v        # 138 tests, about a second
+python3 -m unittest discover -s code/tests -v        # 141 tests, about a second
 python3 code/evaluation/main.py                       # score the 32 public samples (strict and relaxed) and run the custom cases; works keyless from the snapshot
 python3 code/evaluation/verify_clean_replay.py        # clean-copy, no-key, network-blocked replay check (about 5 minutes)
 python3 code/main.py --cache-only                     # replay with no network at all and no live fallback
@@ -94,10 +94,11 @@ All numbers are on the 32 public samples (`dataset/sample_output.csv`); the full
 
 ## Cost
 
-Final live run `reproducible-full-v2` (details in [`code/evaluation/usage_report.md`](code/evaluation/usage_report.md)): 2,682 live calls, 9,139,981 measured tokens (17,645 per request over 518), actual cost $0 on free tiers (a user-supplied assumption, not billing-verified), and a paid-equivalent estimate of $2.01 in total ($0.0039 per request). A no-key replay makes 0 model calls.
+The data-fix refresh `data-fixes-20261025` made 62 additional HTTP attempts and measured 246,002 new tokens (474.91 per evaluation request), with a paid-equivalent estimate of $0.055841. Including the previously reported baseline logical run, measured consumption is 9,385,983 tokens and estimated paid equivalent is $2.068898. Actual cost is assumed $0 on free tiers, without billing verification. Full per-model, full/sample-scope and historical accounting is in [usage_report.md](code/evaluation/usage_report.md). A keyless replay makes zero fresh model calls.
 
 ## Known limitations
 
+- Zero degraded cases means no unavailable provider/cache stages. The refreshed run separately records 80 cases with invalid investigator results (80 attempts); these results are discarded under the existing validators. Per-status counts and invalid alias interpretations are reported in full_run.json and evaluation_report.md.
 - Sample sequence accuracy is 31–41% and step-level accuracy 62–69%: some expected retained-record checks and resource links are not recovered, so scores for the 518 hidden rows may differ from the samples.
 - Where workflow evidence cannot assign a resource to one person (412 of 518 cases have ambiguous candidates), the resource is left out rather than guessed.
 - Applicable cases with no observed violation and no recoverable verification are `COMPLETE` with `[]`, following the organizers' clarification.
@@ -108,3 +109,5 @@ Final live run `reproducible-full-v2` (details in [`code/evaluation/usage_report
 ## Layout
 
 `code/main.py` entry point · `code/audit/` engine, evidence index, policy, planner, providers, replay · `code/prompts/` role prompts · `code/knowledge/` source-linked policy notes · `code/replay/` response snapshot · `code/tests/` · `code/evaluation/` scoring, reports, replay check · `code/docs/decisions.md` design decisions.
+
+The legal-service and escaped-log fixes change exactly eight rows, with no status changes. Every step delta and its source evidence is listed in [data_fix_report.md](code/evaluation/data_fix_report.md).

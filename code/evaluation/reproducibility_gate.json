@@ -18,8 +18,8 @@
       "row_order_matches_requests": true,
       "rows": 518,
       "byte_identical": true,
-      "sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
-      "seconds": 134.742
+      "sha256": "39b68d4aff1dfb9dfbf1999c16d28558f02b1e2fbb3b723f4a8be5fa1952af71",
+      "seconds": 129.537
     },
     {
       "command": "python3 code/main.py",
@@ -38,8 +38,8 @@
       "row_order_matches_requests": true,
       "rows": 518,
       "byte_identical": true,
-      "sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
-      "seconds": 154.74
+      "sha256": "39b68d4aff1dfb9dfbf1999c16d28558f02b1e2fbb3b723f4a8be5fa1952af71",
+      "seconds": 125.793
     }
   ]
 }

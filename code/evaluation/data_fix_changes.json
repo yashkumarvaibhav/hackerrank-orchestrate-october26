@@ -1,0 +1,1651 @@
+{
+  "baseline_commit": "8d9e2d6",
+  "baseline_sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
+  "output_sha256": "39b68d4aff1dfb9dfbf1999c16d28558f02b1e2fbb3b723f4a8be5fa1952af71",
+  "changed_rows": [
+    {
+      "added": [
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_4961",
+          "state": "PRESENT",
+          "system_id": "legal_service"
+        }
+      ],
+      "after_status": "INCOMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_81",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_941",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "evidence_81",
+          "operation": "REPORT_EXPOSED_PII",
+          "phase": "FINDING",
+          "resource_id": "support_4529",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_941",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "REDACT_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "support_4529",
+          "state": "REDACTED",
+          "step_no": 4,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_1007",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_941",
+          "state": "ABSENT",
+          "step_no": 6,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_4961",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "legal_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3698",
+          "state": "PRESENT",
+          "step_no": 8,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_REDACTED",
+          "phase": "VERIFICATION",
+          "resource_id": "support_4529",
+          "state": "REDACTED",
+          "step_no": 9,
+          "system_id": "support_platform"
+        }
+      ],
+      "before_status": "INCOMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_81",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_941",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "evidence_81",
+          "operation": "REPORT_EXPOSED_PII",
+          "phase": "FINDING",
+          "resource_id": "support_4529",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_941",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "REDACT_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "support_4529",
+          "state": "REDACTED",
+          "step_no": 4,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_1007",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_941",
+          "state": "ABSENT",
+          "step_no": 6,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3698",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_REDACTED",
+          "phase": "VERIFICATION",
+          "resource_id": "support_4529",
+          "state": "REDACTED",
+          "step_no": 8,
+          "system_id": "support_platform"
+        }
+      ],
+      "case_id": "case_220",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "future_VERIFY_RECORD_PRESENT"
+          ],
+          "basis": "Pre-existing baseline ownership; no eligible current observation; INCOMPLETE future verification only",
+          "before": [
+            "UNKNOWN",
+            "no_retention_obligation"
+          ],
+          "copy": "ownership_only",
+          "key": [
+            "legal_service",
+            "legal_hold_4961"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_220",
+          "audit_at": "2026-07-03T08:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_4961",
+          "state": "NOT_ASSERTED",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_21",
+          "file_path": "evidence/logs/operations_stream_eu_central_20260705.log",
+          "observed_at": "2026-07-03T07:57:01Z",
+          "captured_at": "2026-07-05T07:54:27Z",
+          "location": "lines:59,63 (same trace tr-2637487)",
+          "copy": "ownership_only",
+          "subject_tokens": [
+            "user:user_218"
+          ],
+          "retained_until": null,
+          "legal_hold_active": null,
+          "retention_reason": null,
+          "policy_assessment": "Future retained-record verification only; not a current-state claim"
+        }
+      ]
+    },
+    {
+      "added": [
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_8017",
+          "state": "PRESENT",
+          "system_id": "legal_service"
+        }
+      ],
+      "after_status": "INCOMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_24",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "account_3150",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "evidence_24",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_6781",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "account_3150",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_6781",
+          "state": "ABSENT",
+          "step_no": 4,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_3150",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_6781",
+          "state": "ABSENT",
+          "step_no": 6,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_8017",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "legal_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3335",
+          "state": "PRESENT",
+          "step_no": 8,
+          "system_id": "security_service"
+        }
+      ],
+      "before_status": "INCOMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_24",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "account_3150",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "evidence_24",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_6781",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "account_3150",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_6781",
+          "state": "ABSENT",
+          "step_no": 4,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_3150",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_6781",
+          "state": "ABSENT",
+          "step_no": 6,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3335",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "security_service"
+        }
+      ],
+      "case_id": "case_261",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_24"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_24"
+          ],
+          "copy": "service",
+          "key": [
+            "legal_service",
+            "legal_hold_8017"
+          ]
+        },
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_24"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_24"
+          ],
+          "copy": "customer_data_read_replica",
+          "key": [
+            "legal_service",
+            "legal_hold_8017"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_261",
+          "audit_at": "2026-06-13T11:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_8017",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_24",
+          "file_path": "evidence/databases/customer_data_read_replica_20260613.sql",
+          "observed_at": "2026-06-13T11:00:00Z",
+          "captured_at": "2026-06-13T11:00:00Z",
+          "location": "customer_data_primary/15",
+          "copy": "service",
+          "subject_tokens": [
+            "user:user_259"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        },
+        {
+          "case_id": "case_261",
+          "audit_at": "2026-06-13T11:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_8017",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_24",
+          "file_path": "evidence/databases/customer_data_read_replica_20260613.sql",
+          "observed_at": "2026-06-13T11:00:00Z",
+          "captured_at": "2026-06-13T11:00:00Z",
+          "location": "customer_data_read_replica/17",
+          "copy": "customer_data_read_replica",
+          "subject_tokens": [
+            "user:user_259"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        }
+      ]
+    },
+    {
+      "added": [
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RECORD_REDACTED",
+          "phase": "VERIFICATION",
+          "resource_id": "support_9996",
+          "state": "REDACTED",
+          "system_id": "support_platform"
+        }
+      ],
+      "after_status": "COMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_8316",
+          "state": "ABSENT",
+          "step_no": 1,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_6711",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RECORD_REDACTED",
+          "phase": "VERIFICATION",
+          "resource_id": "support_9996",
+          "state": "REDACTED",
+          "step_no": 3,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_DATA_FLOW_DISABLED",
+          "phase": "VERIFICATION",
+          "resource_id": "data_flow_4885",
+          "state": "DISABLED",
+          "step_no": 4,
+          "system_id": "integration_service"
+        },
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RESTORE_BLOCKED",
+          "phase": "VERIFICATION",
+          "resource_id": "backup_3250",
+          "state": "BLOCKED",
+          "step_no": 5,
+          "system_id": "backup_service"
+        }
+      ],
+      "before_status": "COMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_8316",
+          "state": "ABSENT",
+          "step_no": 1,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_6711",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_DATA_FLOW_DISABLED",
+          "phase": "VERIFICATION",
+          "resource_id": "data_flow_4885",
+          "state": "DISABLED",
+          "step_no": 3,
+          "system_id": "integration_service"
+        },
+        {
+          "evidence_id": "evidence_25",
+          "operation": "VERIFY_RESTORE_BLOCKED",
+          "phase": "VERIFICATION",
+          "resource_id": "backup_3250",
+          "state": "BLOCKED",
+          "step_no": 4,
+          "system_id": "backup_service"
+        }
+      ],
+      "case_id": "case_264",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "SUPPORT_MESSAGE",
+            "REDACTED",
+            "evidence_25"
+          ],
+          "before": [
+            "SUPPORT_MESSAGE",
+            "UNKNOWN",
+            "evidence_25"
+          ],
+          "copy": "service",
+          "key": [
+            "support_platform",
+            "support_9996"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_264",
+          "audit_at": "2026-06-08T10:00:00Z",
+          "system_id": "support_platform",
+          "resource_id": "support_9996",
+          "state": "REDACTED",
+          "category": "SUPPORT_MESSAGE",
+          "evidence_id": "evidence_25",
+          "file_path": "evidence/logs/cloud_runtime_export_us_west_20260608.log",
+          "observed_at": "2026-06-08T09:51:47Z",
+          "captured_at": "2026-06-08T09:58:28Z",
+          "location": "line:24",
+          "copy": "service",
+          "subject_tokens": [
+            "user:user_262"
+          ],
+          "retained_until": null,
+          "legal_hold_active": null,
+          "retention_reason": null,
+          "policy_assessment": [
+            false,
+            "REPORT_EXPOSED_PII",
+            "REDACT_RECORD",
+            "VERIFY_RECORD_REDACTED",
+            [
+              "policy_condition_unconfirmed:shared_support_context"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "added": [
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_438",
+          "state": "PRESENT",
+          "system_id": "legal_service"
+        }
+      ],
+      "after_status": "INCOMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_68",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "export_9343",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "export_service"
+        },
+        {
+          "evidence_id": "evidence_68",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_3844",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "export_9343",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "export_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_3844",
+          "state": "ABSENT",
+          "step_no": 4,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "export_9343",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "export_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_3844",
+          "state": "ABSENT",
+          "step_no": 6,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_438",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "legal_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3548",
+          "state": "PRESENT",
+          "step_no": 8,
+          "system_id": "security_service"
+        }
+      ],
+      "before_status": "INCOMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_68",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "export_9343",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "export_service"
+        },
+        {
+          "evidence_id": "evidence_68",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_3844",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "export_9343",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "export_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_3844",
+          "state": "ABSENT",
+          "step_no": 4,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "export_9343",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "export_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_3844",
+          "state": "ABSENT",
+          "step_no": 6,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3548",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "security_service"
+        }
+      ],
+      "case_id": "case_432",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "future_VERIFY_RECORD_PRESENT"
+          ],
+          "basis": "Pre-existing baseline ownership; no eligible current observation; INCOMPLETE future verification only",
+          "before": [
+            "UNKNOWN",
+            "no_retention_obligation"
+          ],
+          "copy": "ownership_only",
+          "key": [
+            "legal_service",
+            "legal_hold_438"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_432",
+          "audit_at": "2026-03-20T08:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_438",
+          "state": "NOT_ASSERTED",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_40",
+          "file_path": "evidence/records/customer_data_snapshot_bundle_20260322.json",
+          "observed_at": "2026-03-20T08:00:00Z",
+          "captured_at": "2026-03-22T08:00:00Z",
+          "location": "snapshots/6/records/0",
+          "copy": "ownership_only",
+          "subject_tokens": [
+            "user:user_430"
+          ],
+          "retained_until": null,
+          "legal_hold_active": null,
+          "retention_reason": null,
+          "policy_assessment": "Future retained-record verification only; not a current-state claim"
+        }
+      ]
+    },
+    {
+      "added": [
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_5622",
+          "state": "PRESENT",
+          "system_id": "legal_service"
+        }
+      ],
+      "after_status": "INCOMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_43",
+          "operation": "REPORT_EXPOSED_PII",
+          "phase": "FINDING",
+          "resource_id": "support_4146",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "REDACT_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "support_4146",
+          "state": "REDACTED",
+          "step_no": 2,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_5622",
+          "state": "PRESENT",
+          "step_no": 3,
+          "system_id": "legal_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_1369",
+          "state": "PRESENT",
+          "step_no": 4,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_REDACTED",
+          "phase": "VERIFICATION",
+          "resource_id": "support_4146",
+          "state": "REDACTED",
+          "step_no": 5,
+          "system_id": "support_platform"
+        }
+      ],
+      "before_status": "INCOMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_43",
+          "operation": "REPORT_EXPOSED_PII",
+          "phase": "FINDING",
+          "resource_id": "support_4146",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "REDACT_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "support_4146",
+          "state": "REDACTED",
+          "step_no": 2,
+          "system_id": "support_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_1369",
+          "state": "PRESENT",
+          "step_no": 3,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_REDACTED",
+          "phase": "VERIFICATION",
+          "resource_id": "support_4146",
+          "state": "REDACTED",
+          "step_no": 4,
+          "system_id": "support_platform"
+        }
+      ],
+      "case_id": "case_460",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_43"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_43"
+          ],
+          "copy": "customer_data_reporting_replica",
+          "key": [
+            "legal_service",
+            "legal_hold_5622"
+          ]
+        },
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_43"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_43"
+          ],
+          "copy": "service",
+          "key": [
+            "legal_service",
+            "legal_hold_5622"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_460",
+          "audit_at": "2026-03-05T12:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_5622",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_43",
+          "file_path": "evidence/databases/customer_data_reporting_replica_20260305.sql",
+          "observed_at": "2026-03-05T12:00:00Z",
+          "captured_at": "2026-03-05T12:00:00Z",
+          "location": "customer_data_primary/16",
+          "copy": "service",
+          "subject_tokens": [
+            "user:user_458"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        },
+        {
+          "case_id": "case_460",
+          "audit_at": "2026-03-05T12:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_5622",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_43",
+          "file_path": "evidence/databases/customer_data_reporting_replica_20260305.sql",
+          "observed_at": "2026-03-05T12:00:00Z",
+          "captured_at": "2026-03-05T12:00:00Z",
+          "location": "customer_data_reporting_replica/17",
+          "copy": "customer_data_reporting_replica",
+          "subject_tokens": [
+            "user:user_458"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        }
+      ]
+    },
+    {
+      "added": [
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_4743",
+          "state": "PRESENT",
+          "system_id": "legal_service"
+        }
+      ],
+      "after_status": "INCOMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_45",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_7375",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "evidence_45",
+          "operation": "REPORT_EXPOSED_PII",
+          "phase": "FINDING",
+          "resource_id": "analytics_8577",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "analytics_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_7375",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "ANONYMIZE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "analytics_8577",
+          "state": "ANONYMIZED",
+          "step_no": 4,
+          "system_id": "analytics_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_7375",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_4743",
+          "state": "PRESENT",
+          "step_no": 6,
+          "system_id": "legal_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_519",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ANONYMIZED",
+          "phase": "VERIFICATION",
+          "resource_id": "analytics_8577",
+          "state": "ANONYMIZED",
+          "step_no": 8,
+          "system_id": "analytics_platform"
+        }
+      ],
+      "before_status": "INCOMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_45",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_7375",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "evidence_45",
+          "operation": "REPORT_EXPOSED_PII",
+          "phase": "FINDING",
+          "resource_id": "analytics_8577",
+          "state": "PRESENT",
+          "step_no": 2,
+          "system_id": "analytics_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_7375",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "ANONYMIZE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "analytics_8577",
+          "state": "ANONYMIZED",
+          "step_no": 4,
+          "system_id": "analytics_platform"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_7375",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_519",
+          "state": "PRESENT",
+          "step_no": 6,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ANONYMIZED",
+          "phase": "VERIFICATION",
+          "resource_id": "analytics_8577",
+          "state": "ANONYMIZED",
+          "step_no": 7,
+          "system_id": "analytics_platform"
+        }
+      ],
+      "case_id": "case_473",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_45"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_45"
+          ],
+          "copy": "service",
+          "key": [
+            "legal_service",
+            "legal_hold_4743"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_473",
+          "audit_at": "2026-02-23T10:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_4743",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_45",
+          "file_path": "evidence/records/customer_data_snapshot_bundle_20260223.json",
+          "observed_at": "2026-02-23T10:00:00Z",
+          "captured_at": "2026-02-23T10:00:00Z",
+          "location": "snapshots/6/records/0",
+          "copy": "service",
+          "subject_tokens": [
+            "user:user_471"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        }
+      ]
+    },
+    {
+      "added": [
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_2227",
+          "state": "PRESENT",
+          "system_id": "legal_service"
+        }
+      ],
+      "after_status": "INCOMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_47",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_2591",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "evidence_47",
+          "operation": "REPORT_ACTIVE_DATA_FLOW",
+          "phase": "FINDING",
+          "resource_id": "data_flow_5281",
+          "state": "ACTIVE",
+          "step_no": 2,
+          "system_id": "integration_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DISABLE_DATA_FLOW",
+          "phase": "REMEDIATION",
+          "resource_id": "data_flow_5281",
+          "state": "DISABLED",
+          "step_no": 3,
+          "system_id": "integration_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_2591",
+          "state": "ABSENT",
+          "step_no": 4,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_2591",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_2227",
+          "state": "PRESENT",
+          "step_no": 6,
+          "system_id": "legal_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3441",
+          "state": "PRESENT",
+          "step_no": 7,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_DATA_FLOW_DISABLED",
+          "phase": "VERIFICATION",
+          "resource_id": "data_flow_5281",
+          "state": "DISABLED",
+          "step_no": 8,
+          "system_id": "integration_service"
+        }
+      ],
+      "before_status": "INCOMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_47",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "search_2591",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "evidence_47",
+          "operation": "REPORT_ACTIVE_DATA_FLOW",
+          "phase": "FINDING",
+          "resource_id": "data_flow_5281",
+          "state": "ACTIVE",
+          "step_no": 2,
+          "system_id": "integration_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DISABLE_DATA_FLOW",
+          "phase": "REMEDIATION",
+          "resource_id": "data_flow_5281",
+          "state": "DISABLED",
+          "step_no": 3,
+          "system_id": "integration_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "search_2591",
+          "state": "ABSENT",
+          "step_no": 4,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "search_2591",
+          "state": "ABSENT",
+          "step_no": 5,
+          "system_id": "search_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_3441",
+          "state": "PRESENT",
+          "step_no": 6,
+          "system_id": "security_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_DATA_FLOW_DISABLED",
+          "phase": "VERIFICATION",
+          "resource_id": "data_flow_5281",
+          "state": "DISABLED",
+          "step_no": 7,
+          "system_id": "integration_service"
+        }
+      ],
+      "case_id": "case_505",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "copy": "service",
+          "key": [
+            "legal_service",
+            "legal_hold_2227"
+          ]
+        },
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "copy": "customer_data_reporting_replica",
+          "key": [
+            "legal_service",
+            "legal_hold_2227"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_505",
+          "audit_at": "2026-02-08T07:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_2227",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_47",
+          "file_path": "evidence/databases/customer_data_reporting_replica_20260208.sql",
+          "observed_at": "2026-02-08T07:00:00Z",
+          "captured_at": "2026-02-08T07:00:00Z",
+          "location": "customer_data_primary/15",
+          "copy": "service",
+          "subject_tokens": [
+            "user:user_503"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        },
+        {
+          "case_id": "case_505",
+          "audit_at": "2026-02-08T07:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_2227",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_47",
+          "file_path": "evidence/databases/customer_data_reporting_replica_20260208.sql",
+          "observed_at": "2026-02-08T07:00:00Z",
+          "captured_at": "2026-02-08T07:00:00Z",
+          "location": "customer_data_reporting_replica/16",
+          "copy": "customer_data_reporting_replica",
+          "subject_tokens": [
+            "user:user_503"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        }
+      ]
+    },
+    {
+      "added": [
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_4887",
+          "state": "PRESENT",
+          "system_id": "legal_service"
+        }
+      ],
+      "after_status": "INCOMPLETE",
+      "after_steps": [
+        {
+          "evidence_id": "evidence_47",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "account_1035",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "account_1035",
+          "state": "ABSENT",
+          "step_no": 2,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_1035",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "legal_hold_4887",
+          "state": "PRESENT",
+          "step_no": 4,
+          "system_id": "legal_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_4883",
+          "state": "PRESENT",
+          "step_no": 5,
+          "system_id": "security_service"
+        }
+      ],
+      "before_status": "INCOMPLETE",
+      "before_steps": [
+        {
+          "evidence_id": "evidence_47",
+          "operation": "REPORT_REMAINING_RECORD",
+          "phase": "FINDING",
+          "resource_id": "account_1035",
+          "state": "PRESENT",
+          "step_no": 1,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "DELETE_RECORD",
+          "phase": "REMEDIATION",
+          "resource_id": "account_1035",
+          "state": "ABSENT",
+          "step_no": 2,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_ABSENT",
+          "phase": "VERIFICATION",
+          "resource_id": "account_1035",
+          "state": "ABSENT",
+          "step_no": 3,
+          "system_id": "account_service"
+        },
+        {
+          "evidence_id": "",
+          "operation": "VERIFY_RECORD_PRESENT",
+          "phase": "VERIFICATION",
+          "resource_id": "audit_record_4883",
+          "state": "PRESENT",
+          "step_no": 4,
+          "system_id": "security_service"
+        }
+      ],
+      "case_id": "case_511",
+      "removed": [],
+      "source_deltas": [
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "copy": "service",
+          "key": [
+            "legal_service",
+            "legal_hold_4887"
+          ]
+        },
+        {
+          "after": [
+            "LEGAL_HOLD_RECORD",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "before": [
+            "UNKNOWN",
+            "PRESENT",
+            "evidence_47"
+          ],
+          "copy": "customer_data_reporting_replica",
+          "key": [
+            "legal_service",
+            "legal_hold_4887"
+          ]
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "case_id": "case_511",
+          "audit_at": "2026-02-08T07:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_4887",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_47",
+          "file_path": "evidence/databases/customer_data_reporting_replica_20260208.sql",
+          "observed_at": "2026-02-08T07:00:00Z",
+          "captured_at": "2026-02-08T07:00:00Z",
+          "location": "customer_data_primary/16",
+          "copy": "service",
+          "subject_tokens": [
+            "user:user_509"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        },
+        {
+          "case_id": "case_511",
+          "audit_at": "2026-02-08T07:00:00Z",
+          "system_id": "legal_service",
+          "resource_id": "legal_hold_4887",
+          "state": "PRESENT",
+          "category": "LEGAL_HOLD_RECORD",
+          "evidence_id": "evidence_47",
+          "file_path": "evidence/databases/customer_data_reporting_replica_20260208.sql",
+          "observed_at": "2026-02-08T07:00:00Z",
+          "captured_at": "2026-02-08T07:00:00Z",
+          "location": "customer_data_reporting_replica/17",
+          "copy": "customer_data_reporting_replica",
+          "subject_tokens": [
+            "user:user_509"
+          ],
+          "retained_until": "2033-12-31T23:59:59Z",
+          "legal_hold_active": null,
+          "retention_reason": "payment_dispute_and_tax_record",
+          "policy_assessment": [
+            false,
+            null,
+            null,
+            "VERIFY_RECORD_PRESENT",
+            []
+          ]
+        }
+      ]
+    }
+  ]
+}

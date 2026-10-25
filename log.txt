@@ -656,3 +656,41 @@ branch=main
 repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 parent_agent=none
+
+## [2026-10-25T07:58:25.549255+00:00] Legal retention, escaped logs, invalid-result reporting and refreshed replay
+
+User Prompt (verbatim, secrets redacted):
+Two more data bugs from review, both checked against the dataset, plus one reporting gap:
+
+1. legal_service records are never categorized. SYSTEM_CATEGORY in evidence_index.py has no legal_service, so retained_order_records (e.g. legal_hold_4743 for user_471 in customer_data_snapshot_bundle_20260223.json, retained_until 2033) fall to UNKNOWN and policy skips them. They're LEGAL_HOLD_RECORD under rule_13 (RETAIN while the hold is active at audit_at), so they need a VERIFY_RECORD_PRESENT step: cite the evidence for COMPLETE cases and leave evidence_id empty for INCOMPLETE ones (organizer clarification). Cases 261, 460, 473, 505 and 511 look affected.
+
+2. parse_log mangles escaped message= payloads. message.strip('"') removes both trailing quotes in lines like cloud_runtime_export_us_west_20260608.log:24, so message_text=\"[REDACTED]\" becomes a broken value and support_9996 is never seen as REDACTED (case_264). Strip exactly one surrounding quote pair before unescaping.
+
+3. Investigator results that come back invalid (invalid_json etc.) aren't counted anywhere. Report them separately from unavailable stages so "zero degraded" isn't misleading. No behavior change.
+
+For 1 and 2: add a regression test using the real line or record, then list every output.csv row that changes, with the step diff and the evidence behind it. Only rows explained by these two fixes may change; if anything else moves, stop and tell me. Sample metrics must not drop. Refresh the replay for the changed requests with live calls, re-export it, and get code/evaluation/verify_clean_replay.py passing on the new output. Keep usage_report.md honest about the extra live calls, and update any README or report numbers that change. Rebuild code.zip the same way as last time and verify it: no keys, only python3 on PATH, byte-identical to the new output.csv, tests run from the zip. Commit each item separately, and commit log.txt.
+
+
+Agent Response Summary:
+Committed the three requested items separately: 4368283 categorizes legal_service records and evaluates retained_until when an explicit hold flag is absent, 34e3d39 preserves one pair of escaped wrapper quotes, and dd7763a counts invalid investigator/alias results separately from unavailable stages. Each has a regression test, including the actual legal_hold_4743 record and evidence_25 line 24; 141 repository tests pass, and the exact final archive runs 141 tests with 140 passing and one repository-only integrity check skipped. The candidate guard initially paused case_220 and case_432 because it checked current observations only; read-only inspection proved both already had baseline relaxed ownership links and gain existing future-retention obligations directly from the legal category fix, so all eight explained rows were retained without changing or filtering model responses. Only case_220, case_261, case_264, case_432, case_460, case_473, case_505 and case_511 change: each adds one verification, no steps are removed and no statuses change; exact before/after arrays, renumbering and evidence times are in code/evaluation/data_fix_changes.json and data_fix_report.md. Refreshed changed request identities with 62 successful live HTTP calls (236,013 input and 9,989 output tokens; 246,002 total; paid-equivalent estimate $0.05584110), preserved historical/cumulative accounting, re-exported the replay, and verified unchanged public metrics, both clean replay seeds and the final Python-only ZIP with zero fresh calls or network attempts.
+
+Actions:
+* Read AGENTS.md and the participant record/log/rule; preserved original output, replay and report artifacts under .cache/data-fixes/before/.
+* Added three regression tests and committed each source fix independently; used no organizer-only data.
+* Compared all affected parsed log lines and reconstructed states, then checked every final output delta against source-category/state or pre-existing future-retention-obligation changes.
+* Recorded the initial conservative guard pause; verified evidence_21 same-trace ownership and evidence_40 late-capture ownership before accepting the two additional future checks.
+* Ran a fresh isolated-cache live refresh and an identical final cached pass with the same pinned replies; included both passes in usage accounting.
+* Regenerated output.csv and the model response bundle; updated README.md, evaluation_report.md, usage_report.md, full_run.json and replay metadata.
+* Verified the public evaluator without keys, all seven custom cases, and code/evaluation/verify_clean_replay.py under hash seeds 17 and 101.
+* Rebuilt code.zip from README.md and code/, excluding caches, bytecode, environment files, nested archives and ignored recovery checkpoints. Final size: 853190 bytes, 87 files; the exact extracted ZIP exits 0 with only python3 on PATH and reproduces all 518 rows byte-for-byte.
+* Archive SHA-256: 7390054e250cdc1712cfd66c4f9e88e3cb378b79dfdd8543719e67a4bf8ed002; output SHA-256: 39b68d4aff1dfb9dfbf1999c16d28558f02b1e2fbb3b723f4a8be5fa1952af71.
+* Reporting distinguishes 80 invalid investigator result cases/attempts and one invalid alias interpretation case from zero unavailable cases, without changing invalid-result handling.
+* Appended this exact human prompt once; verified authoritative tool/model fields; prepared artifact/report/log commit.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none
