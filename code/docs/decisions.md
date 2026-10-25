@@ -241,3 +241,37 @@ The recovered v1 decisions passed scoring but a clean default replay at 1935026 
 Default no-key cache misses record a loud unavailable stage and preserve the code decision. A plain-JSON bundle (nested archives are not accepted in the submission) contains only actual model responses/control outcomes used by the fresh full pass plus the public-sample scoring; code still rereads participant evidence, dispatches tools and validates every fact. No completed CSV, status, plan or case-answer lookup is bundled. The new logical run is reproducible-full-v2 with a 15M cap. Organizer-confirmed input-file row order supersedes numeric sorting; AGENTS.md and participant data remain unchanged.
 
 Final comparison rejected one candidate-row change: a mixed resource/intent investigation confused required audit retention with withdrawal of an explicit deletion request. Positive-intake mixed investigations now reserve one of the same six dispatches for a focused consent-only review with resource/policy handoff context removed. Valid initial facts survive this review. Code rejects a negative consent override when its own affirmative quote contradicts that answer. Synthetic tests cover both the six-dispatch bound and this policy/consent separation; no case-specific prediction rule is added. The complete final pass is replayed under the same logical run and cumulative 15M cap; candidate/preliminary costs remain in round totals. Export selects only the final complete pass rather than earlier failed optional attempts.
+
+## 15. Abstain on resources whose owner is not in the data
+
+In the default relaxed mode the 32 public samples expect 193 steps; 170 match and 23 are missed
+(plus 2 extra). All 23 are verification steps: 14 `VERIFY_RECORD_ABSENT`, 7 `VERIFY_RECORD_ANONYMIZED`
+and 2 `VERIFY_RECORD_PRESENT`. For 20 of them the resource appears in the participant data only in
+`deletion_worker` activity rows, whose details name no person. Eleven of those are also listed in bulk
+exports such as `evidence_92`, which show the resource's state (404, anonymized) but not whose it is; the
+other nine appear nowhere else. The remaining three (`account_004`, `audit_record_6645`,
+`audit_record_5569`) occur in no participant file at all, so nothing can recover them.
+
+Ownership of those 20 can only come from the request windows, and the windows tie. Of the 550 requests
+(32 samples and 518 evaluation cases), 464 share their `reported_at` with at least one other request
+(37 pairs, 122 triples and 5 larger groups; only 86 are alone). Using the attribution rule in code,
+19 of the 20 worker events fall in a window with two or more candidate cases, and for three the worker row
+is later than the true owner's `reported_at`, so no window rule reaches it.
+
+Two tempting tie-breakers do not hold up:
+
+- **Request order.** The 2026-08-30 batch was requested in the order case_29, case_28, case_27 (and 539),
+  but its worker deletions ran for 28 (10:46), 27 (10:57), 29 (11:06). Across the sample pairs that share a
+  batch and have a known worker event, 6 pairs agree on order and 7 disagree.
+- **Reported status against worker result** (COMPLETE with SUCCESS, NOT_STARTED with FAILED,
+  PARTIALLY_COMPLETE with PARTIAL). Among the 85 known sample pairs the mapping holds for 52 (61%). On the
+  20 missed events it leaves exactly one candidate for 4 (all correct), leaves 16 tied or empty, and removes
+  the true owner from 3 of the 17 events a window can reach (a successful anonymization for a NOT_STARTED
+  request, for example).
+
+Decision: leave these resources out rather than guess. Wrong steps are penalized as extras, and a guess
+would be right for only a minority of the tied events. A small judge model, more model voting or a
+different orchestration (see 7) cannot help, because the missing fact is not in the data: no field links
+these worker rows to a person. This is a known cap on sample sequence accuracy, not an unfinished fix. The
+figures come from the relaxed-mode sample predictions and the participant CSVs; they describe the public
+samples, and the same ambiguity is expected in the 518 evaluation cases.
