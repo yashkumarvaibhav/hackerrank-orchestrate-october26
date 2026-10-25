@@ -16,6 +16,29 @@ AT = '2026-10-01T00:00:00Z'
 
 
 class SubmissionFixes(unittest.TestCase):
+    def test_missing_manifest_files_warn_and_preserve_other_evidence(self):
+        import io
+        from contextlib import redirect_stderr
+        from tempfile import TemporaryDirectory
+        from audit.evidence_index import EvidenceIndex
+        for live in (False, True):
+            with self.subTest(live=live), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                directory = root/'dataset/evidence'
+                directory.mkdir(parents=True)
+                (directory/'available.json').write_text('{"records": []}')
+                rows = [{'file_id': suffix, 'file_path': 'evidence/missing.'+suffix, 'captured_at': AT}
+                        for suffix in ('json', 'sql', 'log', 'txt', 'pdf', 'png')]
+                rows.append({'file_id': 'available', 'file_path': 'evidence/available.json', 'captured_at': AT})
+                warning = io.StringIO()
+                with redirect_stderr(warning):
+                    index = EvidenceIndex(Config(root=root, live=live),
+                        {'system_activity': [], 'evidence_files': rows}, SimpleNamespace())
+                self.assertEqual({e['file_id'] for e in index.extraction_errors}, {'json', 'sql', 'log', 'txt', 'pdf', 'png'})
+                self.assertEqual(warning.getvalue().count('EVIDENCE FILE UNAVAILABLE'), 6)
+                self.assertIn('available', index.documents)
+                self.assertEqual(index.documents['png'], '')
+
     def test_strict_aliases_exclude_future_changes_but_relaxed_is_unchanged(self):
         from audit.identity import IdentityIndex
         identities = [{'user_id': 'user_900001', 'email': 'final@example.test', 'phone': '',

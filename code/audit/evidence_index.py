@@ -69,22 +69,33 @@ class EvidenceIndex:
         self.semantic_diagnostics = []
         self.context_facts = []
         self.new_ownership_sources = []
+        self.extraction_errors = []
+        unavailable_files = set()
         self.known_resources = {r["resource_id"] for r in inputs["system_activity"]}
         for record in inputs["evidence_files"]:
             source = evidence_path(config.dataset,record["file_path"])
-            if source.suffix in {".json",".sql",".log",".txt"}:
-                self.known_resources.update(RESOURCE.findall(source.read_text()))
+            try:
+                if source.suffix in {".json",".sql",".log",".txt"}:
+                    self.known_resources.update(RESOURCE.findall(source.read_text()))
+                elif not source.is_file():
+                    raise FileNotFoundError(source)
+            except OSError as exc:
+                unavailable_files.add(record['file_id'])
+                self.extraction_errors.append({'file_id': record['file_id'], 'error': type(exc).__name__ + ': ' + str(exc)})
+                print(f"WARNING: EVIDENCE FILE UNAVAILABLE: {record['file_id']} ({type(exc).__name__})", file=sys.stderr)
         self.by_resource = defaultdict(list)
         self.links = []
         self.scopes = []
         self.documents = {}
         self.edges = []
         self.artifact_pending = []
-        self.extraction_errors = []
         snapshot = config.root / 'code' / 'replay' / 'extracted_text.json'
         self._extracted_snapshot = json.loads(snapshot.read_text()) if snapshot.exists() else {}
         self.manifest = {r["file_id"]: r for r in inputs["evidence_files"]}
         for row in inputs["evidence_files"]:
+            if row['file_id'] in unavailable_files:
+                self.documents[row['file_id']] = ''
+                continue
             path = evidence_path(config.dataset, row["file_path"])
             try:
                 if path.suffix == ".json":
@@ -131,9 +142,12 @@ class EvidenceIndex:
                     else:
                         self.artifact_pending.append(row['file_id'])
             except (ValueError, OSError, sqlite3.Error, subprocess.SubprocessError) as exc:
-                if config.live and path.suffix in {".pdf", ".png"}:
+                if config.live and path.suffix in {".pdf", ".png"} and not isinstance(exc, OSError):
                     raise
                 self.extraction_errors.append({"file_id": row["file_id"], "error": type(exc).__name__ + ": " + str(exc)})
+                if isinstance(exc, OSError):
+                    self.documents.setdefault(row['file_id'], '')
+                    print(f"WARNING: EVIDENCE FILE UNAVAILABLE: {row['file_id']} ({type(exc).__name__})", file=sys.stderr)
         for activity in inputs["system_activity"]:
             values = tokens(activity["details"])
             if values:
