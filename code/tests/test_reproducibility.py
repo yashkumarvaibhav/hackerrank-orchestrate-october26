@@ -46,6 +46,15 @@ class ReproducibilityTests(TestCase):
                 with self.assertRaisesRegex(ProviderError,'shipped replay snapshot'):
                     replay.complete('intent',[{'role':'user','content':'not in the snapshot'}])
 
+    def test_keyless_replay_cannot_overwrite_the_curated_usage_report(self):
+        from main import usage_report_path
+        root=Path('/repo')
+        keyless=Config(root=root,live=True,cache_only=True,execution_mode='auto',run_id='audit-agent')
+        self.assertEqual(usage_report_path(keyless),keyless.cache_dir/'runs'/'audit-agent'/'usage_report.md')
+        for mode,cache_only in (('live',False),('cache',True)):
+            config=Config(root=root,live=True,cache_only=cache_only,execution_mode=mode)
+            self.assertEqual(usage_report_path(config),root/'code'/'evaluation'/'usage_report.md')
+
     def test_case_overlay_preserves_replan_facts_without_cross_case_writes(self):
         base=object.__new__(EvidenceIndex)
         base.by_resource=defaultdict(list);base.links=[];base.edges=[]

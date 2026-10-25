@@ -43,7 +43,7 @@ def main() -> None:
     except Exception:
         if config.live:
             from audit.providers import ProviderClient
-            ProviderClient(config).write_report(config.root/'code/evaluation/usage_report.md')
+            ProviderClient(config).write_report(usage_report_path(config))
         raise
     cases = engine.inputs["deletion_requests"]
     destination = args.output or config.root / "output.csv"
@@ -59,7 +59,7 @@ def main() -> None:
             try:
                 recovered = {d.case_id:d for d in engine.run(selected)}
             finally:
-                engine.llm.client.write_report(config.root/'code/evaluation/usage_report.md')
+                engine.llm.client.write_report(usage_report_path(config))
             decisions = [recovered.get(d.case_id,d) for d in decisions]
             recovery.append({'pass':pass_no,'case_ids':[c['case_id'] for c in selected],
                              'remaining_degraded':len(degraded_cases(decisions))})
@@ -74,8 +74,16 @@ def main() -> None:
         decisions = engine.run(cases)
     finally:
         if config.live:
-            engine.llm.client.write_report(config.root/'code/evaluation/usage_report.md')
+            engine.llm.client.write_report(usage_report_path(config))
     persist_run(engine, decisions, cases, destination, time.monotonic()-start)
+
+
+def usage_report_path(config: Config) -> Path:
+    """The curated usage report is rewritten by live and explicit cache runs; a keyless replay
+    of the shipped snapshot reports into its run directory so it cannot overwrite it."""
+    if config.execution_mode == 'auto' and config.cache_only:
+        return config.cache_dir / 'runs' / config.run_id / 'usage_report.md'
+    return config.root / 'code' / 'evaluation' / 'usage_report.md'
 
 
 def load_previous(config: Config, destination: Path, cases: list[Row]) -> list[Decision]:
@@ -122,7 +130,7 @@ def persist_run(engine: AuditEngine, decisions: list[Decision], cases: list[Row]
     (report_dir / f"full_run_{config.attribution}.json").write_text(json.dumps(summary, indent=2) + "\n")
     (report_dir / "full_run_diagnostics.json").write_text(json.dumps({d.case_id: d.diagnostics for d in decisions}, indent=2) + "\n")
     if config.live:
-        engine.llm.client.write_report(report_dir/'usage_report.md')
+        engine.llm.client.write_report(usage_report_path(config))
     else:
         (report_dir / "usage_report.md").write_text(
             "# Full-dataset usage report\n\n"

@@ -24,7 +24,7 @@ This reads `dataset/` and writes `output.csv` in the repository root.
 Other commands:
 
 ```bash
-python3 -m unittest discover -s code/tests -v        # 127 tests, about a second
+python3 -m unittest discover -s code/tests -v        # 128 tests, about a second
 python3 code/evaluation/main.py                       # score the 32 public samples (strict and relaxed) and run the custom cases
 python3 code/evaluation/verify_clean_replay.py        # clean-copy, no-key, network-blocked replay check (about 5 minutes)
 python3 code/main.py --cache-only                     # replay with no network at all and no live fallback
