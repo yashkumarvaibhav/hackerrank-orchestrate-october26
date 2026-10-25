@@ -55,6 +55,17 @@ class ReviewerTests(unittest.TestCase):
         self.assertNotEqual(decisions[1].diagnostics['plan_review']['status'],'unavailable')
         self.assertEqual(degraded_cases(decisions)[0]['case_id'],'fixture_case_1')
         self.assertEqual(degraded_cases(decisions)[0]['stages'],['reviewer','investigator'])
+        # Retry reservations can exhaust a stage cap during an outage. Stop
+        # inference immediately, while retaining the same case fallback.
+        def exhausted(*args,**kwargs):
+            raise BudgetExceeded('fixture stage cap')
+        llm.client.complete=exhausted
+        tools=SimpleNamespace(mode='strict',aliases=set(),schemas=lambda:[])
+        for result in (llm.review_plan(cases[0],tools,{},[]),
+                       llm.investigate(cases[0],tools,{'investigation_reasons':['intent_disagreement']})):
+            self.assertEqual(result['status'],'unavailable')
+            self.assertEqual(result['reason_type'],'budget_exhausted')
+        self.assertEqual(sleeps,[1,2,1,2])
 
     def test_brief_distinguishes_current_observations_from_future_targets(self):
         steps=[{'step_no':1,'phase':'FINDING','state':'PRESENT','evidence_id':'fixture'},
@@ -181,7 +192,8 @@ class ReviewerTests(unittest.TestCase):
         reviews,investigations=[],[]
         def investigate(*args):
             investigations.append(args[2])
-            return {'facts':[], 'status':'finished', 'tool_calls':1,
+            return {'facts':[], 'status':'finished' if len(investigations)==1 else 'unavailable',
+                    'reason':'fixture provider outage', 'tool_calls':1,
                     'intent':{'authorized':True,'quote':'request'} if len(investigations)==1 else None}
         def review(*args):
             reviews.append(args)
@@ -195,6 +207,8 @@ class ReviewerTests(unittest.TestCase):
         self.assertTrue(investigations[1]['reviewer_handoff'])
         self.assertEqual(decision.deletion_status,'COMPLETE'); self.assertEqual(decision.steps,[])
         self.assertEqual(len(decision.diagnostics['investigation_history']),2)
+        from audit.investigation import degraded_cases
+        self.assertEqual(degraded_cases([decision])[0]['stages'],['investigator'])
 
     def test_intent_and_review_handoffs_share_six_dispatches(self):
         case={'case_id':'fixture_case','email':'fictional@example.test','request_text':'Unclear request',

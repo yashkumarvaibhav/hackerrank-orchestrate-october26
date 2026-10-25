@@ -219,6 +219,7 @@ class AuditEngine:
         if self.should_investigate(s):
             result = self.llm.investigate(case, AuditTools(self, case, aliases, keys, mode,s.get('tool_budget',6)), diagnostics)
             diagnostics['investigation'] = result
+            diagnostics['investigation_history'] = [result]
             if result.get('status') == 'unavailable':
                 return  # Keep the code plan; partial model facts are unusable.
             if self.config.live:

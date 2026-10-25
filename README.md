@@ -147,7 +147,7 @@ The reviewer uses one optional read-only dispatch by default (configuration allo
 response. Persisted conservative reservations enforce 45,000 tokens per case and
 attribution mode, and 4,000,000 reviewer tokens per logical run; retries and fallback
 attempts count, while cache hits cost zero new tokens. These limits are inside the
-global run cap. Hard budget exhaustion stops live execution visibly. If every provider fails,
+global run cap. Hard budget exhaustion stops new inference immediately and records the blocked case stage as unavailable. If every provider fails,
 the case stage is recorded as `unavailable`, never `ok`, and the code decision is preserved. `flags=[]` is a recorded abstention, never proof of completeness.
 A brief includes at most 36 draft steps, 18 eligible observations and 12 aliases;
 future actions use explicit target_state and FUTURE_AFTER_REMEDIATION labels;
@@ -156,7 +156,7 @@ pre-cutoff evidence; code rejects fabricated fields, resource IDs and citations.
 
 A fresh all-case reviewer experiment requires a larger explicit global budget than
 the earlier selective agent. Use `python3 code/main.py --live --run-id reviewer-contract-v1
---token-cap 6000000` to run or resume it, then the same run ID and token cap with `--cache-only` to
+--token-cap 10000000` to run or resume it, then the same run ID and token cap with `--cache-only` to
 replay. The ordinary 200,000-token default is unchanged. The execution report counts
 reviewer, investigator and alias interpretation separately from routed cases.
 

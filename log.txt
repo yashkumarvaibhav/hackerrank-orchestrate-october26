@@ -399,3 +399,23 @@ branch=main
 repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 parent_agent=none
+
+## [2026-10-25T00:51:57.626723+00:00] Raise only the overall token ceiling
+
+User Prompt (verbatim, secrets redacted):
+Raise only the overall ceiling to 10M; keep every per-case, reviewer, output and tool cap unchanged
+
+Agent Response Summary:
+Raised only the explicit whole-run ceiling to 10,000,000 tokens and resumed reviewer-contract-v1 from its existing cache and cumulative budget. All per-case, reviewer, output, alias and tool limits remain unchanged. Stage cap exhaustion now stops inference immediately and preserves the code decision with a distinct budget diagnostic.
+
+Actions:
+* Resumed python3 code/main.py --live --run-id reviewer-contract-v1 --token-cap 10000000.
+* Updated reproduction instructions and regression coverage for unavailable stages.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none

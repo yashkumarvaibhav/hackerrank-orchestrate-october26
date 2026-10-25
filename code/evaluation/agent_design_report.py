@@ -100,7 +100,7 @@ def make_report(config, metrics):
     investigator_footprint = response_tokens(config,[e for e in final_events if e.get('role')=='investigator'])
     final_usage = usage_summary(final_events)
     dev_events=[]
-    for run in ('reviewer-design','reviewer-final'):
+    for run in ('reviewer-design','reviewer-final','reviewer-contract-samples-v1'):
         development=config.cache_dir/'runs'/run/'calls.jsonl'
         if development.exists() and config.run_id!=run:
             dev_events.extend(json.loads(line) for line in development.read_text().splitlines())
@@ -212,6 +212,8 @@ def make_report(config, metrics):
               'Early review responses confused an already-absent record with a pending delete and treated future checks as current claims. '
               'The structured reviewer rules explain compliant states and future plans; no unsupported flag can create a step. '
               'Source references are bound to each inspected item rather than pooled across search hits. '
+              'Provider outages preserve the code decision and appear in degraded_cases.json; nested investigation failures remain in the history. '
+              'Mistral investigator fallback uses separate required-tool and schema-final turns after an exact replay exposed API error 3051. '
               'An intent correction survives the one new review handoff when authorization first resolves inside investigation. '
               'The investigator receives the same brief with the flags; review-only work uses up to three tool dispatches, with the total including alias retrieval still capped at six. '
               'Review-only flags cannot authorize an intent change. Typed resource-ID constraints and literal local subject extraction preserve media facts; source/OCR pairing remains mandatory. '
@@ -221,7 +223,7 @@ def make_report(config, metrics):
               'COMPLETE with [] remains the previously documented empty-evidence approximation. Relaxed ownership does not relax observation/citation cutoffs. '
               'Abstention is diagnostic, never a proof of completeness. No organizer-only data, labels or case-family shortcuts are used.','',
               '## Reproduce','',
-              '`python3 code/main.py --live --run-id reviewer-contract-v1 --token-cap 6000000` generates root output.csv. '
+              '`python3 code/main.py --live --run-id reviewer-contract-v1 --token-cap 10000000` generates root output.csv. '
               'Repeat with --cache-only for replay. Run the public evaluator with the same run ID/cap and both attribution modes; '
               'the design-report CLI accepts its saved metrics JSON. Cache content and credentials are not committed.','']
     text='\n'.join(lines)
@@ -246,7 +248,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--metrics',type=Path,required=True,help='Saved strict/relaxed public scoring results')
     parser.add_argument('--run-id',default='reviewer-contract-v1')
-    parser.add_argument('--token-cap',type=int,default=6000000)
+    parser.add_argument('--token-cap',type=int,default=10000000)
     args=parser.parse_args()
     config=Config(live=True,llm_config=Config().root/'code/llm_config.json',run_id=args.run_id,token_cap=args.token_cap)
     r=make_report(config,json.loads(args.metrics.read_text()))

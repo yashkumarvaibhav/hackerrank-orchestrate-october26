@@ -3,7 +3,7 @@ import base64
 import hashlib
 import json
 import subprocess
-from .providers import ProviderClient, ProviderError, GenerationError, parse_json, atomic_json
+from .providers import ProviderClient, ProviderError, GenerationError, BudgetExceeded, parse_json, atomic_json
 from .llm import fallback_intent
 from .models import RESOURCE
 from .response_schemas import SCHEMAS, validate_shape
@@ -97,7 +97,7 @@ class LiveLLM:
         start = len(getattr(self.client, 'events', []))
         try:
             return review_plan(self, case, counted, diagnostics, steps)
-        except ProviderError as exc:
+        except (ProviderError, BudgetExceeded) as exc:
             result = self._unavailable(exc, counted.calls)
             result.update(flags=[], handoff=[])
             events = getattr(self.client, 'events', [])[start:]
@@ -121,6 +121,7 @@ class LiveLLM:
         if self.config.cache_only:
             raise exc  # A missing replay is not evidence of a live outage.
         return {'status':'unavailable', 'reason':str(exc), 'tool_calls':count, 'facts':[],
+                'reason_type':'budget_exhausted' if isinstance(exc, BudgetExceeded) else 'provider_failure',
                 'decision_preserved':True}
 
     def read_artifact(self, path, manifest, extracted_text):
@@ -164,7 +165,7 @@ class LiveLLM:
         start = len(getattr(self.client, 'events', []))
         try:
             return self._investigate(case, counted, diagnostics, _scope_review)
-        except ProviderError as exc:
+        except (ProviderError, BudgetExceeded) as exc:
             return self._record_investigation_execution(self._unavailable(exc, counted.calls), True, start)
 
     def _investigate(self, case, tools, diagnostics, _scope_review=False):

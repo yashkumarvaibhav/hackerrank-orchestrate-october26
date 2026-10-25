@@ -189,7 +189,7 @@ case state or a retention condition. Complete descriptions travel with the tools
 Preserve 8,000-TPM Groq pacing using an admission estimate separate from the full
 byte upper bound reserved by hard token budgets; provider 429s remain bounded and
 windows settle to measured usage. The reviewer has a 4,000,000-token role cap in
-this larger experiment, inside an explicit 6,000,000-token run ceiling; the smaller
+this larger experiment, initially inside a 6,000,000-token run ceiling (later raised to 10,000,000 by the user); the smaller
 unflagged global default is unchanged. The per-case cap and two-dispatch limit are
 unchanged. Proposed future steps use target_state and FUTURE_AFTER_REMEDIATION in
 the compact brief so the reviewer does not confuse planned treatment with current
@@ -219,8 +219,10 @@ check is relaxed. HTTP 429 now advances to the configured fallback with persiste
 Retry-After; only allowlisted numeric quota headers are retained. Actual Cerebras
 request quotas, rather than the earlier token-only estimate, explained the waits.
 
-Case-stage outage recovery preserves the code plan. An exhausted review or investigator provider chain retries the same completion twice with 1s/2s backoff, retaining tool history and the original hard token/dispatch caps. If still unavailable, the stage records status=unavailable and decision_preserved=true, discards partial facts/flags, and the run continues. The final summary and degraded_cases.json name affected case IDs/stages. Cache-only misses and hard budget exhaustion remain visible failures. The investigator chain is Cerebras, Groq, then Mistral ministral-14b-latest. The reported 05:20 IST transport interruption was a local network outage; it is not evidence of a Groq defect.
+Case-stage outage recovery preserves the code plan. An exhausted review or investigator provider chain retries the same completion twice with 1s/2s backoff, retaining tool history and the original hard token/dispatch caps. If still unavailable, the stage records status=unavailable and decision_preserved=true, discards partial facts/flags, and the run continues. The final summary and degraded_cases.json name affected case IDs/stages. Cache-only misses remain visible errors; budget exhaustion stops inference and is recorded as an unavailable stage. The investigator chain is Cerebras, Groq, then Mistral ministral-14b-latest. The reported 05:20 IST transport interruption was a local network outage; it is not evidence of a Groq defect.
 
 Positive intake followed by a negative or null investigator authorization receives the same focused scope check. Accepted quoted intent clears stale disagreement on replan. All investigation passes, including alias retrieval and the reviewer handoff, share six total dispatches per case; models still cannot write output status or steps.
 
 During the resumed full run, an exact accounted replay established that Mistral rejects required tool choice plus JSON schema with error 3051. Required-tool turns now omit response_format; final JSON and supported auto-tool turns still pass the schema, and code-side validation is unchanged. The identical request then succeeded. A full local investigator TPM window advances to its next configured fallback; single-target throttling and the Groq 8,000 TPM ceiling remain enforced.
+
+The user explicitly raised only the whole-run ceiling to 10,000,000 tokens to finish reviewer-contract-v1. Reviewer role 4,000,000, per-case/mode 45,000, reviewer output 600, investigator output 1,500, one reviewer lookup and six combined investigator dispatches remain unchanged. A cap exhausted during retry stops new inference immediately, records reason_type=budget_exhausted, discards partial stage facts and preserves the code plan; it cannot turn an outage into a whole-run crash. The cumulative budget and original run ID are retained across resumes.
