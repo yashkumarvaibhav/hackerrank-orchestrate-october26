@@ -16,6 +16,26 @@ from audit.serializer import validate
 
 
 class DataFixes(unittest.TestCase):
+    def test_invalid_investigator_results_are_counted_separately_from_outages(self):
+        import copy
+        from audit.investigation import execution_counts, degraded_cases
+        from audit.models import Decision
+        decisions = [Decision('invalid', 'COMPLETE', [], {'investigation_history': [
+            {'status': 'invalid_json'}, {'status': 'finished'}]}),
+            Decision('outage', 'INCOMPLETE', [], {'investigation': {'status': 'unavailable'}}),
+            Decision('rounds', 'COMPLETE', [], {'investigation': {'status': 'round_limit'}}),
+            Decision('alias', 'COMPLETE', [], {'investigation': {'status': 'alias_only',
+                'alias_search': {'status': 'alias_search_invalid_response'}}})]
+        before = copy.deepcopy(decisions)
+        counts = execution_counts(decisions)
+        self.assertEqual(counts['investigator_invalid_result_cases'], 2)
+        self.assertEqual(counts['investigator_invalid_result_attempts'], 2)
+        self.assertEqual(counts['investigator_alias_invalid_response_cases'], 1)
+        self.assertEqual(counts['investigator_result_status_counts']['invalid_json'], 1)
+        self.assertEqual(counts['investigator_unavailable_cases'], 1)
+        self.assertEqual([r['case_id'] for r in degraded_cases(decisions)], ['outage'])
+        self.assertEqual(decisions, before)
+
     def test_real_escaped_log_message_preserves_redaction_quotes(self):
         from audit.state import infer_state
         dataset = Config().dataset

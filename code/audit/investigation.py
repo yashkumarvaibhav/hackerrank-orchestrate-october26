@@ -1,6 +1,7 @@
 """Route uncertainty to bounded semantic or exact-alias investigation."""
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from collections import Counter
 
 if TYPE_CHECKING:
     from .models import Decision
@@ -59,6 +60,8 @@ def execution_counts(decisions: list[Decision]) -> dict:
                   investigator_tool_dispatches=0, max_case_investigator_dispatches=0,
                   investigator_budget_exhausted_cases=0, reviewer_attempted_cases=0,
                   reviewer_unavailable_cases=0, investigator_unavailable_cases=0)
+    counts.update(investigator_invalid_result_cases=0, investigator_invalid_result_attempts=0,
+                  investigator_alias_invalid_response_cases=0, investigator_result_status_counts={})
     for decision in decisions:
         intake = decision.diagnostics.get('llm_intent')
         counts['intent_stage_cases'] += isinstance(intake, dict)
@@ -67,6 +70,13 @@ def execution_counts(decisions: list[Decision]) -> dict:
             counts['comparison_valid_response_cases'] += intake.get('comparison') is not None
         inv = decision.diagnostics.get('investigation', {})
         history = decision.diagnostics.get('investigation_history', [inv])
+        statuses = [h.get('status') or 'unset' for h in history]
+        counts['investigator_result_status_counts'] = dict(Counter(counts['investigator_result_status_counts']) + Counter(statuses))
+        invalid = sum(status.startswith('invalid_') or status == 'round_limit' for status in statuses)
+        counts['investigator_invalid_result_cases'] += bool(invalid)
+        counts['investigator_invalid_result_attempts'] += invalid
+        counts['investigator_alias_invalid_response_cases'] += any(
+            h.get('alias_search', {}).get('status') == 'alias_search_invalid_response' for h in history)
         dispatches=sum(h.get('tool_calls',0) for h in history)
         counts['investigator_tool_dispatches']+=dispatches
         counts['max_case_investigator_dispatches']=max(counts['max_case_investigator_dispatches'],dispatches)
