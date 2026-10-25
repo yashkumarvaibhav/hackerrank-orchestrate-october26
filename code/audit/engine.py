@@ -252,6 +252,11 @@ class AuditEngine:
                 intent_review = set(diagnostics.get('investigation_reasons',[])) & {'intent_disagreement','unclear_intent'}
                 if intent_review and isinstance(proposal,dict) and type(proposal.get('authorized')) is bool and isinstance(proposal.get('quote'),str) and proposal['quote'] and proposal['quote'] in case['request_text']:
                     override = proposal['authorized']
+                    positive_intake=(fallback_intent(case['request_text'])[0] is True or
+                        ((diagnostics.get('llm_intent') or {}).get('primary') or {}).get('authorized') is True)
+                    if override is False and positive_intake and fallback_intent(proposal['quote'])[0] is True:
+                        override=None
+                        result['rejected_intent']='Negative authorization contradicts its affirmative deletion quote'
                 result.update(accepted_facts=accepted,rejected_facts=rejected,intent_accepted=override is not None)
                 if accepted or override is not None or authorized is False or diagnostics.get('reviewer_handoff'):
                     self.index.refresh_links()

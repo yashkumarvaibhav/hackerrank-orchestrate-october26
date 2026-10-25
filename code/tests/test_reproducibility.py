@@ -81,6 +81,46 @@ class ReproducibilityTests(TestCase):
         self.assertEqual(result['status'],'unavailable');self.assertEqual(result['reason_type'],'cache_miss')
         self.assertEqual(result['facts'],[]);self.assertIn('STAGE UNAVAILABLE',warning.getvalue())
 
+    def test_mixed_investigation_reserves_an_independent_consent_check(self):
+        llm=object.__new__(LiveLLM);llm.config=Config();llm.prompt=lambda name:name
+        text='Please permanently delete my account.'
+        llm.intents={text:{'regex':True,'primary':{'authorized':True}}}
+        inspected=[];dispatches=[]
+        def complete(role,messages,tools,**kwargs):
+            focused='intent_review' in messages[0]['content']
+            inspected.append((focused,json.loads(messages[1]['content'])))
+            if kwargs['tool_choice']!='none':
+                name='resolve_identity' if focused else 'get_policy'
+                return completion(None,[{'id':'raw','type':'function','function':{'name':name,'arguments':'{}'}}])
+            return completion(json.dumps({'facts':[],'intent':{'authorized':focused,'quote':'permanently delete my account'}}))
+        llm.client=SimpleNamespace(events=[],complete=complete)
+        tools=SimpleNamespace(schemas=lambda:[{'function':{'name':'resolve_identity'}},{'function':{'name':'get_policy'}}],
+                              dispatch=lambda *args:dispatches.append(args) or {'policy':'retain audit records'})
+        result=llm.investigate({'request_text':text},tools,{'user_id':'user_900001',
+            'investigation_reasons':['intent_disagreement','artifact_only_evidence']})
+        self.assertEqual(len(dispatches),6);self.assertEqual(result['tool_calls'],6)
+        self.assertTrue(result['intent']['authorized']);self.assertTrue(result['scope_review'])
+        focused=[payload for yes,payload in inspected if yes]
+        self.assertTrue(focused);self.assertEqual(focused[0]['reasons'],['intent_disagreement'])
+        self.assertEqual(focused[0]['artifacts'],[])
+
+    def test_policy_retention_cannot_negate_an_affirmative_deletion_quote(self):
+        case={'case_id':'fixture_consent','email':'fictional@example.test','request_text':'Delete my account permanently.',
+              'audit_at':'2026-01-01T00:00:00Z','requested_at':'2026-01-01T00:00:00Z','reported_at':'2026-01-01T00:00:00Z'}
+        inputs={'deletion_requests':[case],'sample_deletion_requests':[],'user_audit_log':[],
+                'system_activity':[],'deletion_rules':[],'evidence_files':[],
+                'user_identities':[{'user_id':'user_900001','email':case['email'],'phone':'','email_hash':'','updated_at':case['audit_at']}]}
+        fake=SimpleNamespace(prepare_intents=lambda cases:None,
+            classify_intent=lambda text:{'authorized':True,'disagreement':True,'primary':{'authorized':True}},
+            review_plan=lambda *args:{'flags':[],'handoff':[],'status':'abstained'},
+            investigate=lambda *args:{'status':'finished','tool_calls':1,'facts':[],
+                'intent':{'authorized':False,'quote':'Delete my account permanently'},'notes':'Audit records must be retained'})
+        with patch('audit.engine.load_inputs',return_value=inputs),patch('audit.live.LiveLLM',return_value=fake):
+            result=AuditEngine(Config(live=True,workflow_attribution=False)).audit(case)
+        self.assertEqual(result.deletion_status,'COMPLETE')
+        self.assertFalse(result.diagnostics['investigation']['intent_accepted'])
+        self.assertIn('affirmative',result.diagnostics['investigation']['rejected_intent'])
+
     def test_tool_trace_ids_and_arguments_are_provider_independent(self):
         def message(identifier,arguments):
             return {'role':'assistant','content':None,'tool_calls':[{'id':identifier,'type':'function',

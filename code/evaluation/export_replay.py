@@ -11,8 +11,14 @@ from audit.requests import canonical_json
 
 
 def export(config, destination):
+    summary=json.loads((config.root/'code/evaluation/full_run.json').read_text())
+    if summary.get('requests')!=518 or summary.get('usage',{}).get('run_id')!=config.run_id or summary.get('degraded_cases'):
+        raise ValueError('Export requires a completed matching 518-case full run with zero degraded cases')
     ledger=config.cache_dir/'runs'/config.run_id/'calls.jsonl'
-    events=[json.loads(line) for line in ledger.read_text().splitlines()]
+    lines=ledger.read_text().splitlines()
+    marker=ledger.parent/'full_run_start.json'
+    start=json.loads(marker.read_text())['lines'] if marker.exists() else 0
+    events=[json.loads(line) for line in lines[start:]]
     keys=sorted({e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key')})
     if not keys:raise ValueError('No full-run semantic requests were recorded')
     records={}
@@ -23,7 +29,10 @@ def export(config, destination):
     payload=canonical_json({'version':1,'requests':records}).encode()
     destination.parent.mkdir(parents=True,exist_ok=True)
     destination.write_bytes(gzip.compress(payload,mtime=0))
+    sequence=[e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key') and e['status'] in {'cached','success'}]
     manifest={'run_id':config.run_id,'scope':'full','requests':len(records),
+              'successful_responses':len(sequence),
+              'successful_request_sequence_sha256':hashlib.sha256(canonical_json(sequence).encode()).hexdigest(),
               'generation_failure_records':sum(r['kind']=='generation_failure' for r in records.values()),
               'bundle_sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),
               'contents':'Actual model responses/control outcomes only; no final decisions or output rows.'}

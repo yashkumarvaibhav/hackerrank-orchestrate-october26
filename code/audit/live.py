@@ -243,7 +243,11 @@ class LiveLLM:
         intent_only = bool(reasons) and reasons <= {'intent_disagreement','unclear_intent'}
         review_only = reasons == {'plan_review_flag'} and bool(diagnostics.get('reviewer_handoff_brief'))
         budget=max(0,min(6,self.config.max_tool_calls,getattr(tools,'dispatch_budget',6)))
-        tool_limit = min(1 if intent_only else 3 if review_only else 6,budget)
+        intent_reasons=reasons & {'intent_disagreement','unclear_intent'}
+        intake=self.intents.get(case['request_text'],{})
+        positive_intake=intake.get('regex') is True or (intake.get('primary') or {}).get('authorized') is True
+        reserve_scope=bool(intent_reasons and positive_intake and not _scope_review and budget>=2)
+        tool_limit = min(1 if intent_only else 3 if review_only else 6,budget-(1 if reserve_scope and not intent_only else 0))
         for round_no in range(7):
             schemas = tools.schemas()
             if intent_only:
@@ -275,12 +279,14 @@ class LiveLLM:
                 proposal = finished.get('intent')
                 intake = self.intents.get(case['request_text'],{})
                 positive = intake.get('regex') is True or (intake.get('primary') or {}).get('authorized') is True
-                if (not _scope_review and intent_only and budget >= 2 and positive
+                if (not _scope_review and intent_reasons and budget >= 2 and positive
                         and (not isinstance(proposal,dict) or proposal.get('authorized') is not True)):
                     # Negative or unresolved reviews of positive intake require a
                     # focused scope check. Reuse the same read-only identity tool;
                     # both passes together dispatch at most two calls (under six).
-                    reviewed = self._investigate_core(case,tools,diagnostics,_scope_review=True)
+                    focused={'user_id':diagnostics.get('user_id'),'investigation_reasons':sorted(intent_reasons)}
+                    reviewed = self._investigate_core(case,tools,focused,_scope_review=True)
+                    reviewed['facts']=finished['facts']+reviewed.get('facts',[])
                     reviewed['initial_intent'] = proposal
                     reviewed['scope_review'] = True
                     reviewed['tool_calls'] += count
