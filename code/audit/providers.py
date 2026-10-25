@@ -692,4 +692,5 @@ class ProviderClient:
         for model, rate in self.rates.items():
             lines += [f'- `{model}`: ${rate[0]} / ${rate[1]}.']
         lines += ['', 'Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Ministral 14B](https://docs.mistral.ai/models/ministral-3-14b-25-12), [Groq models](https://console.groq.com/docs/models), [Cerebras pricing](https://www.cerebras.ai/pricing).', '', 'The ignored `.cache/audit/runs/<run-id>/calls.jsonl` ledger contains no prompts, image bytes, headers, credentials, or response text. Failed HTTP attempts may have unknown token usage; paid-equivalent totals cover measured tokens only.', '']
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('\n'.join(lines))

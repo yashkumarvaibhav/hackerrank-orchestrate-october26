@@ -46,9 +46,29 @@ def export(config: Config, destination: Path) -> dict:
     return manifest
 
 
+def export_extracted_text(config: Config, destination: Path) -> int:
+    """Bundle local PDF/PNG text (default and psm6 OCR), keyed by file sha256 plus the cache suffix."""
+    import csv
+    texts={}
+    with (config.dataset/'evidence_files.csv').open(newline='') as stream:
+        for row in csv.DictReader(stream):
+            path=config.dataset/row['file_path']
+            if path.suffix not in {'.pdf','.png'}:continue
+            digest=hashlib.sha256(path.read_bytes()).hexdigest()
+            primary=config.cache_dir/'extracted'/(digest+'.txt')
+            if not primary.exists():raise ValueError('No extracted text cached for '+row['file_id'])
+            texts[digest+'.txt']=primary.read_text()
+            secondary=config.cache_dir/'extracted'/(digest+'.psm6.txt')
+            if secondary.exists():texts[digest+'.psm6.txt']=secondary.read_text()
+    destination.write_bytes(canonical_json(dict(sorted(texts.items()))).encode())
+    return len(texts)
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-id',required=True)
     parser.add_argument('--destination',type=Path,default=Config().root/'code/replay/responses.json')
     args=parser.parse_args()
-    print(json.dumps(export(Config(run_id=args.run_id),args.destination),indent=2))
+    config=Config(run_id=args.run_id)
+    print(json.dumps(export(config,args.destination),indent=2))
+    print('extracted text entries:',export_extracted_text(config,args.destination.parent/'extracted_text.json'))

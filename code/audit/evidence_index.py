@@ -10,6 +10,7 @@ import json
 import re
 import sqlite3
 import subprocess
+import sys
 from .loaders import evidence_path
 from .models import Observation, Link, tokens, RESOURCE, timestamp
 from .state import infer_state
@@ -80,6 +81,8 @@ class EvidenceIndex:
         self.edges = []
         self.artifact_pending = []
         self.extraction_errors = []
+        snapshot = config.root / 'code' / 'replay' / 'extracted_text.json'
+        self._extracted_snapshot = json.loads(snapshot.read_text()) if snapshot.exists() else {}
         self.manifest = {r["file_id"]: r for r in inputs["evidence_files"]}
         for row in inputs["evidence_files"]:
             path = evidence_path(config.dataset, row["file_path"])
@@ -95,8 +98,10 @@ class EvidenceIndex:
                 elif path.suffix == ".txt":
                     self._text(path.read_text(), row)
                 elif path.suffix in {".pdf", ".png"}:
-                    text = self._extract_text(path)
+                    text = self._extract_text(path, file_id=row["file_id"])
                     self.documents[row["file_id"]] = text
+                    if not text and any(e["file_id"] == row["file_id"] for e in self.extraction_errors):
+                        continue  # Tool unavailable for this file: nothing to read or ground.
                     result = llm.read_artifact(path, row, text)
                     if config.live:
                         for page in result:
@@ -164,7 +169,7 @@ class EvidenceIndex:
             # A second OCR layout is independent corroboration from the same pixels,
             # not permission to combine a resource in one pass with a subject in another.
             try:
-                alternate = self._extract_text(evidence_path(self.config.dataset,row['file_path']),psm=6)
+                alternate = self._extract_text(evidence_path(self.config.dataset,row['file_path']),psm=6,file_id=row['file_id'])
                 alternate_valid, alternate_reason = validated_fact(fact,alternate,row,self.identity,cutoff,aliases,mode,
                                                                    getattr(self,'known_resources',None))
                 if alternate_valid:
@@ -232,7 +237,12 @@ class EvidenceIndex:
         elif isinstance(value,list):
             for i,child in enumerate(value):self._direct_reference_links(child,row,location+'/'+str(i))
 
-    def _extract_text(self, path, psm=None):
+    def _extract_text(self, path: Path, psm: int | None = None, file_id: str | None = None) -> str:
+        """PDF/PNG text: local cache, then the shipped snapshot, then the tool.
+
+        A tool that is missing, fails or times out is reported once, the file's
+        text is treated as empty and the failure is recorded as degraded.
+        """
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if psm is not None and (path.suffix != ".png" or psm != 6):
             raise ValueError("Only PNG psm6 is supported as secondary OCR")
@@ -240,10 +250,23 @@ class EvidenceIndex:
         target = self.config.cache_dir / "extracted" / (digest + suffix)
         if target.exists():
             return target.read_text()
+        snapshot = getattr(self, '_extracted_snapshot', {})
+        if digest + suffix in snapshot:
+            return snapshot[digest + suffix]
+        tool = "pdftotext" if path.suffix == ".pdf" else "tesseract"
         command = ["pdftotext", "-layout", str(path), "-"] if path.suffix == ".pdf" else ["tesseract", str(path), "stdout"]
         if psm is not None:
             command += ["--psm", str(psm)]
-        run = subprocess.run(command, check=True, capture_output=True, text=True, timeout=90)
+        try:
+            run = subprocess.run(command, check=True, capture_output=True, text=True, timeout=90)
+        except (OSError, subprocess.SubprocessError) as exc:
+            warned = self.__dict__.setdefault('_warned_tools', set())
+            if tool not in warned:
+                warned.add(tool)
+                print(f"WARNING: EVIDENCE TOOL UNAVAILABLE: {tool} ({type(exc).__name__}); "
+                      "text it cannot extract is treated as empty and recorded as degraded", file=sys.stderr)
+            self.extraction_errors.append({"file_id": file_id or path.name, "tool": tool, "error": type(exc).__name__})
+            return ""
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(run.stdout, encoding="utf8")
         return run.stdout

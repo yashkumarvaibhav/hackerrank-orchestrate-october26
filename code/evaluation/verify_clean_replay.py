@@ -36,11 +36,13 @@ socket.socket.connect=denied
 ''')
             env={k:v for k,v in os.environ.items() if not any(word in k for word in ('API_KEY','TOKEN','SECRET'))
                  and k not in {'AUDIT_RUN_ID','GROQ_MODEL','PYTHONPATH'}}
-            env.update(PYTHONHASHSEED=str(seed),PYTHONPATH=str(guard),AUDIT_GATE_NETWORK_LOG=str(work/'network.log'))
+            # PATH holds only python3: no tesseract/pdftotext, so extracted text must come from the snapshot.
+            tools=work/'bin';tools.mkdir();(tools/'python3').symlink_to(Path(sys.executable))
+            env.update(PYTHONHASHSEED=str(seed),PYTHONPATH=str(guard),AUDIT_GATE_NETWORK_LOG=str(work/'network.log'),PATH=str(tools))
             assert not (clean/'.env').exists() and not (clean/'.cache').exists() and not (clean/'output.csv').exists()
             assert not (clean/'code/evaluation/full_run_diagnostics.json').exists()
             start=time.monotonic()
-            process=subprocess.run([sys.executable,'code/main.py'],cwd=clean,env=env,capture_output=True,timeout=600)
+            process=subprocess.run(['python3','code/main.py'],cwd=clean,env=env,capture_output=True,timeout=600)
             actual=(clean/'output.csv').read_bytes() if (clean/'output.csv').exists() else b''
             summary=json.loads((clean/'code/evaluation/full_run.json').read_text())
             with (clean/'dataset/deletion_requests.csv').open(newline='') as stream:
@@ -52,7 +54,7 @@ socket.socket.connect=denied
             sequence=[e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key') and e['status'] in {'cached','success'}]
             same_requests=hashlib.sha256(canonical_json(sequence).encode()).hexdigest()==manifest['successful_request_sequence_sha256']
             result={'command':'python3 code/main.py','hash_seed':seed,'exit_code':process.returncode,
-                    'no_env_file':True,'no_initial_runtime_cache':True,'no_initial_output':True,'no_prior_case_diagnostics':True,
+                    'no_env_file':True,'path_only_python3':True,'no_initial_runtime_cache':True,'no_initial_output':True,'no_prior_case_diagnostics':True,
                     'network_attempts':len((work/'network.log').read_text().splitlines()) if (work/'network.log').exists() else 0,
                     'same_successful_request_sequence':same_requests,'replayed_responses':len(sequence),
                     'fresh_model_calls':summary['usage']['live_calls'],'degraded_cases':len(summary.get('degraded_cases',[])),

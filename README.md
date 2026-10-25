@@ -7,7 +7,7 @@ For each request in `dataset/deletion_requests.csv` the agent decides whether th
 ## Setup
 
 - Python 3.10+ (developed and tested on 3.12). The code uses only the standard library; there is nothing to `pip install`. SQLite with JSON support (bundled with Python) reads the SQL snapshots.
-- `pdftotext` and `tesseract` on `PATH`. On Debian/Ubuntu: `sudo apt-get install poppler-utils tesseract-ocr`.
+- `pdftotext` and `tesseract` on `PATH`, **only for a live run on new evidence**. The text extracted from the 15 PDF/PNG evidence files (default OCR and the second `--psm 6` pass) ships in `code/replay/extracted_text.json`, keyed by file SHA-256, and is read after the local cache and before any tool is run, so the default replay needs only Python. If a needed tool is missing, fails or times out, one warning names it, that file's text is treated as empty, the failure is recorded in `extraction_errors` (the case is flagged `artifact_extraction_errors`) and the run continues. On Debian/Ubuntu: `sudo apt-get install poppler-utils tesseract-ocr`.
 - The challenge `dataset/` directory next to `code/` (it is not part of `code.zip`).
 
 ## Run
@@ -18,7 +18,7 @@ python3 code/main.py
 
 This reads `dataset/` and writes `output.csv` in the repository root.
 
-- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json`, a snapshot of the 2,743 actual model responses recorded by the final live run (2,450 for the 518 requests, 293 more for scoring the public samples). No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
+- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json` and every extracted evidence text from `code/replay/extracted_text.json`; the former is a snapshot of the 2,743 actual model responses recorded by the final live run (2,450 for the 518 requests, 293 more for scoring the public samples). No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
 - **With keys: live.** Put `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `GROQ_API_KEY` and `CEREBRAS_API_KEY` in a `.env` file in the repository root (or export them). Requests that the snapshot or the local cache already answers are still reused, and providers are called only for the rest. For a fully fresh generation, remove `code/replay/responses.json` and pass a new `--run-id`, for example `python3 code/main.py --live --run-id my-run --token-cap 15000000`.
 
 Other commands:
