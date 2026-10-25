@@ -34,7 +34,10 @@ class IdentityIndex:
             for field in ("email", "phone", "email_hash"):
                 result |= tokens(row[field])
         for event in self.history[user_id]:
-            # An old value existed before its change; new values need the event.
+            # A future change cannot supply either alias in strict mode: its
+            # old value may itself have been introduced after the audit cutoff.
+            if mode == 'strict' and timestamp(event['event_time']) > timestamp(cutoff):
+                continue
             result |= tokens(event["old_value"])
             if mode == "relaxed" or timestamp(event["event_time"]) <= timestamp(cutoff):
                 result |= tokens(event["new_value"])

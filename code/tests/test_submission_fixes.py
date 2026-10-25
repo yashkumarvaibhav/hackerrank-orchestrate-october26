@@ -16,6 +16,22 @@ AT = '2026-10-01T00:00:00Z'
 
 
 class SubmissionFixes(unittest.TestCase):
+    def test_strict_aliases_exclude_future_changes_but_relaxed_is_unchanged(self):
+        from audit.identity import IdentityIndex
+        identities = [{'user_id': 'user_900001', 'email': 'final@example.test', 'phone': '',
+                       'email_hash': '', 'updated_at': '2026-10-20T00:00:00Z'}]
+        history = [{'user_id': 'user_900001', 'old_value': 'initial@example.test',
+                    'new_value': 'middle@example.test', 'event_time': '2026-10-10T00:00:00Z'},
+                   {'user_id': 'user_900001', 'old_value': 'middle@example.test',
+                    'new_value': 'final@example.test', 'event_time': '2026-10-20T00:00:00Z'}]
+        identity = IdentityIndex(identities, history)
+        self.assertIsNone(identity.resolve('middle@example.test', AT, 'strict')[0])
+        self.assertEqual(identity.aliases('user_900001', AT, 'strict'), {'user:user_900001'})
+        self.assertEqual(identity.aliases('user_900001', AT, 'relaxed'),
+                         {'user:user_900001', 'email:initial@example.test', 'email:middle@example.test', 'email:final@example.test'})
+        self.assertEqual(identity.resolve('middle@example.test', '2026-10-10T00:00:00Z', 'strict')[0], 'user_900001')
+        self.assertNotIn('email:final@example.test', identity.aliases('user_900001', '2026-10-15T00:00:00Z', 'strict'))
+
     def test_malformed_provider_bodies_fall_back_without_caching(self):
         import io
         import json
