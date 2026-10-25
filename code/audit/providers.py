@@ -619,7 +619,7 @@ class ProviderClient:
                 lines += ['', '## Production media readers', '']
                 for model,units in counts.items():
                     lines += ['- **'+model+'**: '+', '.join(f'{count} {kind} units' for kind,count in sorted(units.items()))+'.']
-                lines += ['', 'Model totals above also include controlled diagnostic requests. A successful 3.8 text probe does not establish successful 3.8 image inference; see accuracy_report.md for the PNG/native/JSON-mode controls.']
+                lines += ['', 'Model totals above also include controlled diagnostic requests. A successful 3.8 text probe does not establish successful 3.8 image inference; see decisions.md (section 5) for the PNG/native/JSON-mode controls.']
         if s['budget_stops']:
             lines += ['', '## Enforced budget stops and explicit resumes', '']
             for stop in s['budget_stops']:

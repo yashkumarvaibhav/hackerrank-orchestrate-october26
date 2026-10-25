@@ -2,8 +2,10 @@
 
 Recorded 24 October 2026. Measurements use participant data and public sample
 labels in evaluation code only. Full-dataset counts describe predictions, not
-hidden-label accuracy. The [current comparison](../evaluation/evolution_report.md)
-and [archived A/B report](langgraph_ab_report.md) preserve the round results.
+hidden-label accuracy. The final measurements are in
+[evaluation_report.md](../evaluation/evaluation_report.md); intermediate round
+reports and the archived LangGraph experiment were removed from this package, and
+the figures they produced are quoted below where a decision depends on them.
 
 ## 1. Status follows observed policy violations
 
@@ -91,8 +93,8 @@ Median main runtime was 20.634 seconds; LangGraph took 21.791 seconds (+5.61%),
 versus 19.935 seconds for the extracted Python runner. LangGraph installed 38
 packages including 37 transitive dependencies and added no checkpointing,
 parallelism or investigation behavior in this wrapper. Retaining just Python
-passed 73 tests and preserved output bytes. Keep exp/langgraph and its report
-for review; its worktree folder is removed. Main has no LangGraph dependency.
+passed 73 tests and preserved output bytes. The experiment branch exp/langgraph
+holds the wrapper; its report is not shipped here. Main has no LangGraph dependency.
 
 ## 8. Add a small source-linked knowledge bundle (OKF style)
 
@@ -140,8 +142,8 @@ charged tokens per logical run, with the global 200,000-token ceiling unchanged.
 Budget exhaustion leaves explicit diagnostics and never invents evidence.
 Missing retention-condition proof preserves potentially mandatory data and may
 verify an observed presence; it is not permission to delete or proof that the
-retention condition holds. Current metrics, per-row reasons and tokens are in
-[the review report](../evaluation/review_report.md).
+retention condition holds. Current metrics and tokens are in
+[the evaluation report](../evaluation/evaluation_report.md).
 
 The resumed review corrected two validator false rejections: keep the typed phone
 token during image-pair matching, and use one cached secondary psm6 OCR layout
@@ -195,11 +197,11 @@ unchanged. Proposed future steps use target_state and FUTURE_AFTER_REMEDIATION i
 the compact brief so the reviewer does not confuse planned treatment with current
 observations. The serialized code-owned plan is untouched by this presentation.
 
-`evaluation/agent_design_report.py` guards every public metric in both modes,
-requires review participation for every authorized case, lists every changed row
-against `838bd2e` with evidence and step deltas, and separates final-invocation,
-cache-response and development token totals. See agent_design_report.md for the
-measured result; no full-dataset hidden-label accuracy is inferred from the diff.
+The design-round guard required every public metric to be nondecreasing in both
+modes, review participation for every authorized case, and a row-by-row diff of
+the 518 predictions against `838bd2e` with separate final-invocation, cache-response
+and development token totals. The result is summarized in evaluation_report.md; no
+full-dataset hidden-label accuracy is inferred from the diff.
 
 The finalized reviewer uses one focused optional lookup by default (the configured
 ceiling remains two), and its evidence-linked handoff carries the same compact

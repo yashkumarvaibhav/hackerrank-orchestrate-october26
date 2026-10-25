@@ -33,11 +33,8 @@ reviewed too. Its new review may hand off once, retaining the accepted intent
 correction; the resulting code replan cannot create another review loop.
 
 The [decision record](code/docs/decisions.md) lists alternatives and measured results.
-The [retained-change evaluation](code/evaluation/evolution_report.md) archives the earlier comparison of all
-518 predictions and both sample modes against `0939eac`.
-
-The [archived LangGraph A/B report](code/docs/langgraph_ab_report.md) records why
-we retained the plain Python stage split and dropped the graph dependency.
+The final [evaluation report](code/evaluation/evaluation_report.md) holds the sample metrics; the
+decision record explains why the plain Python stage split replaced a graph dependency.
 
 ## Run the full agent
 
@@ -57,7 +54,7 @@ python3 -m unittest discover -s code/tests -v
 python3 code/main.py --cache-only
 ```
 
-The evaluator scores the 32 public requests in both attribution modes, writes the required evaluation/usage reports, and creates `code/evaluation/accuracy_report.md` with per-file media acceptance, the diff of all 518 predictions against local baseline commit `d89eee4`, and the remaining coverage limitations. Expected public steps and baseline predictions are read by evaluation code only, after engine initialization; prediction modules cannot load them.
+The evaluator scores the 32 public requests in both attribution modes and runs the custom cases; scores and sample predictions go to the ignored `.cache/evaluation/`, and the curated reports are never rewritten.
 
 ## Structured agent contracts
 
@@ -139,7 +136,7 @@ Current public-sample results:
 
 The relaxed choice retains more grounded resource associations and produces the higher sample sequence/F1 scores. These scores do not measure hidden-label full-dataset accuracy. Missing mappings, ambiguous workflow windows and unavailable pre-cutoff snapshots remain explicit diagnostics. A coverage gap alone does not turn COMPLETE into INCOMPLETE. The accuracy report lists every COMPLETE row still carrying the requested flags, the account links recovered from unused local references/log traces, and any status changes supported by newly observed violations.
 
-The latest [correctness review](code/evaluation/review_report.md) records the regression tests, before/after scores, per-row causes and measured tokens.
+The [evaluation report](code/evaluation/evaluation_report.md) records the regression guard, scores and measured tokens.
 
 ## Reviewer budgets and replay
 
