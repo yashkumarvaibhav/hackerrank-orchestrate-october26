@@ -1,7 +1,13 @@
 """Route uncertainty to bounded semantic or exact-alias investigation."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .models import Decision
 
 
-def investigation_reasons(diagnostics, include_gaps=True):
+
+def investigation_reasons(diagnostics: dict, include_gaps: bool = True) -> list[str]:
     reasons = set()
     for issue in diagnostics.get("uncertainty", []):
         if include_gaps and issue == "account_resource_unattributed":
@@ -21,7 +27,7 @@ def investigation_reasons(diagnostics, include_gaps=True):
     return sorted(reasons)
 
 
-def degraded_cases(decisions):
+def degraded_cases(decisions: list[Decision]) -> list[dict]:
     """List case/stage failures so an operator can rerun after recovery."""
     result=[]
     for decision in decisions:
@@ -37,7 +43,7 @@ def degraded_cases(decisions):
     return result
 
 
-def execution_counts(decisions):
+def execution_counts(decisions: list[Decision]) -> dict:
     """Count actual per-case execution, including cached model response replay."""
     counts = {name: 0 for name in (
         'routed_cases', 'llm_investigator_cases', 'alias_search_cases',

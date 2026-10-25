@@ -1,4 +1,5 @@
 """Evaluation-only gate: run the ordinary command in fresh, keyless copies."""
+from __future__ import annotations
 import argparse
 import csv
 import hashlib
@@ -15,7 +16,7 @@ from audit.config import Config
 from audit.requests import canonical_json
 
 
-def verify(root, expected, seeds=(17,101)):
+def verify(root: Path, expected: Path, seeds: tuple[int, ...] = (17, 101)) -> list[dict]:
     expected_bytes=expected.read_bytes()
     manifest=json.loads((root/'code/replay/manifest.json').read_text())
     results=[]

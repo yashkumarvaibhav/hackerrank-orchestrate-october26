@@ -1,15 +1,23 @@
 """Bounded plan review. Its only capability is to hand evidence-linked flags off."""
+from __future__ import annotations
+from typing import Any, TYPE_CHECKING
+
 import json
 from .models import timestamp
 from .requests import canonical_json, tool_turn
 from .providers import parse_json, GenerationError
 from .response_schemas import SCHEMAS, validate_shape
 
+if TYPE_CHECKING:
+    from .live import LiveLLM
+    from .models import Row
+    from .tools import AuditTools
+
 KINDS = {'possible_missing_resource', 'policy_mismatch', 'unsupported_step', 'ok'}
 FLAG_FIELDS = {'kind', 'system_id', 'resource_id', 'evidence_ids', 'reason'}
 
 
-def compact_brief(case, tools, diagnostics, steps):
+def compact_brief(case: Row, tools: AuditTools, diagnostics: dict, steps: list[dict]) -> dict:
     """Deterministic bounded view; omitted observations remain accessible via tools."""
     observations = diagnostics.get('observations', [])
     categories = sorted({o['category'] for o in observations[:18]})
@@ -37,7 +45,8 @@ def compact_brief(case, tools, diagnostics, steps):
     }
 
 
-def validate_flags(value, inspected, cutoff, citation_times):
+def validate_flags(value: Any, inspected: dict[str, str], cutoff: str,
+                   citation_times: dict[str, str]) -> tuple[list[dict], list[str]]:
     """Reject output injection, unread/future citations and unsupported resource IDs."""
     if not validate_shape(value, SCHEMAS['plan_reviewer']):
         return [], ['invalid_output_shape']
@@ -69,7 +78,48 @@ def validate_flags(value, inspected, cutoff, citation_times):
     return flags, rejected
 
 
-def review_plan(llm, case, tools, diagnostics, steps):
+def _remember(value, inspected, tools, case):
+    """Bind each complete returned item to its own citation. Another hit in the
+    same response cannot lend its resource to this source."""
+    if isinstance(value, list):
+        for item in value:
+            _remember(item, inspected, tools, case)
+    elif isinstance(value, dict) and not value.get('truncated'):
+        eid = value.get('evidence_id')
+        at = tools.engine.citation_times.get(eid)
+        if at and timestamp(at)<=timestamp(case['audit_at']):
+            inspected[eid] = inspected.get(eid, '') + json.dumps(value, sort_keys=True)
+        else:
+            for child in value.values():
+                _remember(child, inspected, tools, case)
+
+
+def _dispatch_call(call, count, tools, config, case, inspected, messages, reads):
+    """Run one read-only tool call within the dispatch budget; returns the new dispatch count."""
+    fn = call.get('function', {})
+    try:
+        args = json.loads(fn.get('arguments', '{}'))
+    except (ValueError, TypeError):
+        args = None
+    if count >= config.reviewer_max_tool_calls:
+        result = {'error': 'Tool budget exhausted; abstain on unsupported flags'}
+    else:
+        result = tools.dispatch(fn.get('name'), args)
+        count += 1
+    # Future hits are not exposed to the reviewer, even in relaxed mode.
+    if isinstance(result, list):
+        result = [h for h in result if h.get('use') != 'ownership_only']
+    content = json.dumps(result, ensure_ascii=False, sort_keys=True)
+    if len(content)>config.max_tool_chars:
+        content = json.dumps({'truncated': True, 'excerpt': content[:config.max_tool_chars]}, ensure_ascii=False)
+    _remember(json.loads(content), inspected, tools, case)
+    reads.append({'tool': fn.get('name'), 'arguments': args,
+                  'evidence_ids': sorted(e for e in inspected if '"'+e+'"' in content)})
+    messages.append({'role':'tool', 'tool_call_id':call['id'], 'content':content})
+    return count
+
+
+def review_plan(llm: LiveLLM, case: Row, tools: AuditTools, diagnostics: dict, steps: list[dict]) -> dict:
     config, client = llm.config, llm.client
     brief = compact_brief(case, tools, diagnostics, steps)
     inspected = {}
@@ -107,40 +157,7 @@ def review_plan(llm, case, tools, diagnostics, steps):
         assistant,calls=tool_turn(message,round_no,'r')
         messages.append(assistant)
         for call in calls:
-            fn = call.get('function', {})
-            try:
-                args = json.loads(fn.get('arguments', '{}'))
-            except (ValueError, TypeError):
-                args = None
-            if count >= config.reviewer_max_tool_calls:
-                result = {'error': 'Tool budget exhausted; abstain on unsupported flags'}
-            else:
-                result = tools.dispatch(fn.get('name'), args)
-                count += 1
-            # Future hits are not exposed to the reviewer, even in relaxed mode.
-            if isinstance(result, list):
-                result = [h for h in result if h.get('use') != 'ownership_only']
-            content = json.dumps(result, ensure_ascii=False, sort_keys=True)
-            if len(content)>config.max_tool_chars:
-                content = json.dumps({'truncated': True, 'excerpt': content[:config.max_tool_chars]}, ensure_ascii=False)
-            # Bind each complete returned item to its own citation. Another hit
-            # in the same response cannot lend its resource to this source.
-            def remember(value):
-                if isinstance(value, list):
-                    for item in value:
-                        remember(item)
-                elif isinstance(value, dict) and not value.get('truncated'):
-                    eid = value.get('evidence_id')
-                    at = tools.engine.citation_times.get(eid)
-                    if at and timestamp(at)<=timestamp(case['audit_at']):
-                        inspected[eid] = inspected.get(eid, '') + json.dumps(value, sort_keys=True)
-                    else:
-                        for child in value.values():
-                            remember(child)
-            remember(json.loads(content))
-            reads.append({'tool': fn.get('name'), 'arguments': args,
-                          'evidence_ids': sorted(e for e in inspected if '"'+e+'"' in content)})
-            messages.append({'role':'tool', 'tool_call_id':call['id'], 'content':content})
+            count = _dispatch_call(call, count, tools, config, case, inspected, messages, reads)
     else:
         flags, rejected = [], ['round_limit']
     events = client.events[event_start:]

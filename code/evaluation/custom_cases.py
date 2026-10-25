@@ -1,4 +1,5 @@
 """Synthetic regression scenarios, not participant case labels."""
+from __future__ import annotations
 from types import SimpleNamespace
 from collections import defaultdict
 from audit.models import Observation, Link
@@ -7,7 +8,7 @@ from audit.llm import fallback_intent
 from audit.evidence_index import EvidenceIndex
 
 
-def run_custom_cases():
+def run_custom_cases() -> list[dict]:
     results = []
     def record(name, description, passed):
         results.append({"name": name, "description": description, "passed": bool(passed)})

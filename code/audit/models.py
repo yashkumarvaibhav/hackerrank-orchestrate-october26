@@ -1,9 +1,15 @@
+"""Typed identifiers, timestamps and the observation, link and decision records shared by every stage."""
+from __future__ import annotations
+from typing import Any
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 import re
 
 
-def timestamp(value):
+Row = dict[str, str]  # one parsed participant CSV row
+
+
+def timestamp(value: str | datetime) -> datetime:
     if isinstance(value, datetime):
         return value
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -19,7 +25,7 @@ PHONE = re.compile(r"\+\d[\d ()-]{7,}\d")
 RESOURCE = re.compile(r"\b(?:account|search|analytics|support|export|data_flow|backup|tombstone|audit_record|marketing|cache|object|delivery_log|telemetry|legal_hold)_\d+\b")
 
 
-def tokens(value):
+def tokens(value: Any) -> set[str]:
     """Typed exact identifiers, never names or resource suffix arithmetic."""
     if not isinstance(value, str):
         return set()
@@ -41,18 +47,18 @@ class Observation:
     captured_at: str
     location: str
     copy: str = "service"
-    data: dict = field(default_factory=dict)
-    subject_tokens: set = field(default_factory=set)
+    data: dict[str, Any] = field(default_factory=dict)
+    subject_tokens: set[str] = field(default_factory=set)
     quality: int = 2
 
     @property
-    def key(self):
+    def key(self) -> tuple[str, str]:
         return self.system_id, self.resource_id
 
-    def eligible(self, cutoff):
+    def eligible(self, cutoff: str | datetime) -> bool:
         return timestamp(self.observed_at) <= timestamp(cutoff) and timestamp(self.captured_at) <= timestamp(cutoff)
 
-    def public(self):
+    def public(self) -> dict[str, Any]:
         d = asdict(self)
         d["subject_tokens"] = sorted(self.subject_tokens)
         return d
@@ -60,14 +66,14 @@ class Observation:
 
 @dataclass
 class Link:
-    key: tuple
-    subject_tokens: set
+    key: tuple[str, str]
+    subject_tokens: set[str]
     observed_at: str
     captured_at: str
     evidence_id: str
     location: str
 
-    def eligible(self, cutoff, mode):
+    def eligible(self, cutoff: str | datetime, mode: str) -> bool:
         return mode == "relaxed" or (timestamp(self.observed_at) <= timestamp(cutoff) and timestamp(self.captured_at) <= timestamp(cutoff))
 
 
@@ -75,5 +81,5 @@ class Link:
 class Decision:
     case_id: str
     deletion_status: str
-    steps: list
-    diagnostics: dict = field(default_factory=dict)
+    steps: list[dict[str, Any]]
+    diagnostics: dict[str, Any] = field(default_factory=dict)

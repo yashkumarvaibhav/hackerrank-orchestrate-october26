@@ -1,17 +1,23 @@
 """Public-label scoring is isolated from prediction modules."""
+from __future__ import annotations
+from typing import Any, TYPE_CHECKING
+
 from collections import Counter
 import json
 
+if TYPE_CHECKING:
+    from audit.models import Decision, Row
 
-def ratio(numerator, denominator):
+
+def ratio(numerator: int, denominator: int) -> float:
     return numerator / denominator if denominator else 1.0
 
 
-def signature(step, numbering=True):
+def signature(step: dict, numbering: bool = True) -> tuple:
     return tuple((key, json.dumps(value, sort_keys=True)) for key, value in sorted(step.items()) if numbering or key != "step_no")
 
 
-def evaluate(decisions, expected_rows):
+def evaluate(decisions: list[Decision], expected_rows: list[Row]) -> dict[str, Any]:
     predicted = {d.case_id: d for d in decisions}
     if len(predicted) != len(decisions):
         raise ValueError("Duplicate predictions")

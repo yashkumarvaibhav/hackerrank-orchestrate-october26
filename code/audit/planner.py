@@ -1,14 +1,23 @@
+"""Turn policy assessments of reconstructed observations into ordered findings, remediation and verification steps."""
+from __future__ import annotations
+from typing import Iterable, TYPE_CHECKING
+
 from collections import defaultdict
 from .models import Decision, timestamp
 from .policy import OPERATIONS, STATES
 
+if TYPE_CHECKING:
+    from .models import Observation, Row
+    from .policy import Policy
 
-def step_key(step):
+
+def step_key(step: dict) -> tuple[int, int, str, str]:
     return (list(OPERATIONS).index(step["phase"]), OPERATIONS[step["phase"]].index(step["operation"]),
             step["system_id"], step["resource_id"])
 
 
-def plan(case, observations, policy, diagnostics, verification_obligations=()):
+def plan(case: Row, observations: list[Observation], policy: Policy, diagnostics: dict,
+         verification_obligations: Iterable[tuple[tuple[str, str], str]] = ()) -> Decision:
     groups = defaultdict(list)
     for observation in observations:
         groups[observation.key].append(observation)
@@ -70,6 +79,6 @@ def plan(case, observations, policy, diagnostics, verification_obligations=()):
     return Decision(case["case_id"], status, steps, diagnostics)
 
 
-def make_step(phase, key, operation, evidence_id=""):
+def make_step(phase: str, key: tuple[str, str], operation: str, evidence_id: str = "") -> dict:
     return {"step_no": 0, "phase": phase, "system_id": key[0], "resource_id": key[1],
             "operation": operation, "state": STATES[operation], "evidence_id": evidence_id}

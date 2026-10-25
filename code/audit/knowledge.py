@@ -3,11 +3,17 @@
 The CSV remains authoritative. Notes are interpretation, never resource evidence.
 Only explicitly indexed topic IDs can be read; callers cannot supply paths.
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from pathlib import Path
 import json
 
+if TYPE_CHECKING:
+    from .models import Row
 
-def read_note(path):
+
+def read_note(path: Path) -> dict:
     text = path.read_text(encoding='utf-8')
     parts = text.split('---\n', 2)
     if len(parts) != 3 or parts[0]:
@@ -27,7 +33,7 @@ def read_note(path):
 
 
 class KnowledgeBundle:
-    def __init__(self, directory, rules):
+    def __init__(self, directory: Path, rules: list[Row]) -> None:
         directory = Path(directory)
         self.notes = {p.stem: read_note(p) for p in sorted(directory.glob('*.md'))}
         self.rules = {r['rule_id']: dict(r) for r in rules}
@@ -54,7 +60,7 @@ class KnowledgeBundle:
             if f']({topic}.md)' not in self.notes['index']['content']:
                 raise ValueError('Knowledge index link is missing')
 
-    def read(self, topic):
+    def read(self, topic: str) -> dict:
         note = self.notes.get(topic)
         if note is None:
             return {'error': 'Unknown knowledge topic; read index for available topics'}

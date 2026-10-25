@@ -1,4 +1,7 @@
 """Normalize participant artifacts into observations, ownership links, and scopes."""
+from __future__ import annotations
+from typing import Any, Iterable, TYPE_CHECKING
+
 from collections import defaultdict
 from pathlib import Path
 import hashlib
@@ -10,6 +13,11 @@ import subprocess
 from .loaders import evidence_path
 from .models import Observation, Link, tokens, RESOURCE, timestamp
 from .state import infer_state
+
+if TYPE_CHECKING:
+    from .config import Config
+    from .identity import IdentityIndex
+    from .models import Row
 
 SYSTEM_CATEGORY = {
     "account_service": "USER_PROFILE", "search_service": "SEARCH_INDEX_ENTRY",
@@ -26,11 +34,11 @@ PREFIX_SYSTEM = {"account": "account_service", "search": "search_service", "anal
     "cache": "cache_service", "telemetry": "analytics_platform", "legal_hold": "legal_service"}
 
 
-def resource_system(resource):
+def resource_system(resource: str) -> str:
     return PREFIX_SYSTEM.get(resource.rsplit("_", 1)[0], "unknown_service")
 
 
-def category_for(system, collection="", data=None):
+def category_for(system: str, collection: str = "", data: dict | None = None) -> str:
     data = data or {}
     if data.get("record_type"):
         return data["record_type"]
@@ -44,7 +52,7 @@ def category_for(system, collection="", data=None):
     return SYSTEM_CATEGORY.get(system, "UNKNOWN")
 
 
-def flatten_record(data):
+def flatten_record(data: dict) -> dict:
     result = dict(data)
     for field in ("document", "profile"):
         if isinstance(data.get(field), dict):
@@ -53,7 +61,8 @@ def flatten_record(data):
 
 
 class EvidenceIndex:
-    def __init__(self, config, inputs, llm, identity=None):
+    def __init__(self, config: Config, inputs: dict[str, list[Row]], llm: Any,
+                 identity: IdentityIndex | None = None) -> None:
         self.config = config
         self.identity = identity
         self.semantic_diagnostics = []
@@ -128,7 +137,7 @@ class EvidenceIndex:
                     activity["activity_id"], "system_activity.csv:" + activity["activity_id"]))
         self.refresh_links()
 
-    def fork(self):
+    def fork(self) -> EvidenceIndex:
         """Share immutable participant sources; isolate all candidate-fact writes."""
         child=copy.copy(self)
         child.by_resource=defaultdict(list,{key:list(values) for key,values in self.by_resource.items()})
@@ -137,7 +146,7 @@ class EvidenceIndex:
         child.refresh_links()
         return child
 
-    def refresh_links(self):
+    def refresh_links(self) -> None:
         self._link_lookup = defaultdict(list)
         self.resource_links = defaultdict(list)
         for link in self.links:
@@ -145,7 +154,8 @@ class EvidenceIndex:
             for token in link.subject_tokens:
                 self._link_lookup[token].append(link)
 
-    def ingest_candidate(self, fact, row, text, location, cutoff=None, aliases=None, mode='strict'):
+    def ingest_candidate(self, fact: Any, row: Row, text: str, location: str, cutoff: str | None = None,
+                         aliases: set[str] | None = None, mode: str = 'strict') -> tuple[bool, str | None]:
         from .semantic import validated_fact
         valid, reason = validated_fact(fact, text, row, self.identity, cutoff, aliases, mode, getattr(self,'known_resources',None))
         if (not valid and row.get('file_path','').lower().endswith('.png')
@@ -238,7 +248,8 @@ class EvidenceIndex:
         target.write_text(run.stdout, encoding="utf8")
         return run.stdout
 
-    def add(self, data, system, category, row, location, copy="service", at=None, state=None, subject=None):
+    def add(self, data: dict, system: str, category: str, row: Row, location: str, copy: str = "service",
+            at: str | None = None, state: str | None = None, subject: set[str] | None = None) -> None:
         data = flatten_record(data)
         resource = data.get("resource_id")
         if not resource:
@@ -258,7 +269,8 @@ class EvidenceIndex:
         if source:
             self.edges.append((obs.key, (resource_system(source), source), at, row["captured_at"], row["file_id"]))
 
-    def scope(self, system, category, ids, row, location, copy="service", observed_at=None, subject_tokens=None):
+    def scope(self, system: str, category: str, ids: Iterable[str], row: Row, location: str, copy: str = "service",
+              observed_at: str | None = None, subject_tokens: set[str] | None = None) -> None:
         self.scopes.append({"system": system, "category": category, "resource_ids": set(ids),
             "captured_at": row["captured_at"], "observed_at": observed_at or row["captured_at"],
             "evidence_id": row["file_id"], "location": location, "copy": copy, "subject_tokens": subject_tokens})
@@ -343,7 +355,7 @@ class EvidenceIndex:
             connection.close()
 
     @staticmethod
-    def parse_log(line):
+    def parse_log(line: str) -> tuple[str, dict] | None:
         if not re.match(r"\d{4}-\d\d-\d\dT", line):
             return None
         at, body = line.split(" ", 1)
@@ -411,7 +423,8 @@ class EvidenceIndex:
             self.add({"resource_id": rid, "record_type": cat, "result": result, "subject_reference": subject},
                 sys, cat, row, f"line:{no}", at=at)
 
-    def resources_for(self, aliases, cutoff, mode):
+    def resources_for(self, aliases: set[str], cutoff: str, mode: str
+                      ) -> tuple[set[tuple[str, str]], dict[tuple[str, str], list[dict]]]:
         keys, sources = set(), defaultdict(list)
         for alias in aliases:
             for link in self._link_lookup.get(alias, []):
@@ -433,7 +446,7 @@ class EvidenceIndex:
                             sources[key].append({"evidence_id": eid, "observed_at": at, "captured_at": captured, "location": "source_resource_id"})
         return keys, sources
 
-    def search(self, query, limit=10):
+    def search(self, query: str, limit: int = 10) -> list[dict]:
         needle = query.lower()
         return [{"evidence_id": eid, "excerpt": text[max(0, text.lower().find(needle)-120):text.lower().find(needle)+600]}
             for eid, text in self.documents.items() if needle in text.lower()][:min(limit, 100)]

@@ -1,15 +1,21 @@
 """Bundle actual semantic responses used by a completed full pass, never decisions."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 import argparse
 import hashlib
 import json
 import sys
 from pathlib import Path
+
+if TYPE_CHECKING:
+    from audit.config import Config
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit.config import Config
 from audit.requests import canonical_json
 
 
-def export(config, destination):
+def export(config: Config, destination: Path) -> dict:
     summary=json.loads((config.root/'code/evaluation/full_run.json').read_text())
     if summary.get('requests')!=518 or summary.get('usage',{}).get('run_id')!=config.run_id or summary.get('degraded_cases'):
         raise ValueError('Export requires a completed matching 518-case full run with zero degraded cases')

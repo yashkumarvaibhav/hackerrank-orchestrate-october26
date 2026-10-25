@@ -3,6 +3,7 @@
 python3 code/evaluation/probe_media.py --file-id evidence_32 --ignore-cooldown
 Successful requests reuse the ordinary cache; failed variants make at most one attempt.
 """
+from __future__ import annotations
 from pathlib import Path
 import argparse
 import base64
@@ -16,7 +17,7 @@ from audit.loaders import load_inputs,evidence_path
 from audit.providers import ProviderClient,ProviderError,load_dotenv
 
 
-def main():
+def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--file-id',default='evidence_32')
     parser.add_argument('--run-id',default='audit-agent')

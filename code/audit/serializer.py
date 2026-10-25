@@ -1,3 +1,7 @@
+"""Validate every decision against the output contract and write output.csv in input order."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 import csv
 import json
 from pathlib import Path
@@ -5,15 +9,18 @@ from .models import timestamp
 from .planner import step_key
 from .policy import STATES, OPERATIONS
 
+if TYPE_CHECKING:
+    from .models import Decision, Row
+
 FIELDS = ["case_id", "deletion_status", "steps_json"]
 STEP_FIELDS = {"step_no", "phase", "system_id", "resource_id", "operation", "state", "evidence_id"}
 
 
-def numeric_case_key(value):
+def numeric_case_key(value: str) -> int:
     return int(value.rsplit("_", 1)[1])
 
 
-def validate(decision, case, citation_times):
+def validate(decision: Decision, case: Row, citation_times: dict[str, str]) -> None:
     if decision.deletion_status not in {"COMPLETE", "INCOMPLETE", "NOT_APPLICABLE"}:
         raise ValueError("Invalid status")
     if decision.deletion_status == "NOT_APPLICABLE" and decision.steps:
@@ -41,7 +48,8 @@ def validate(decision, case, citation_times):
             raise ValueError("Future work must have empty citation")
 
 
-def write_output(path, decisions, cases, citation_times):
+def write_output(path: str | Path, decisions: list[Decision], cases: list[Row],
+                 citation_times: dict[str, str]) -> None:
     by_case = {c["case_id"]: c for c in cases}
     if len(decisions) != len(cases) or {d.case_id for d in decisions} != set(by_case):
         raise ValueError("Missing, duplicate, or extra cases")

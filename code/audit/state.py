@@ -1,10 +1,17 @@
 """Observation interpretation and cutoff-safe reconstruction, separate from ownership."""
+from __future__ import annotations
+from typing import Any, Iterable, TYPE_CHECKING
+
 from dataclasses import replace
 import json
 from .models import tokens, timestamp
 
+if TYPE_CHECKING:
+    from .evidence_index import EvidenceIndex
+    from .models import Observation
 
-def yes(value):
+
+def yes(value: Any) -> bool:
     return str(value).lower() in {"true", "1", "yes", "allow", "allowed"}
 
 
@@ -31,7 +38,7 @@ LINKING_IDENTIFIER_FIELDS = frozenset({
 CLEARED_IDENTIFIERS = {'', 'null', 'none', '[redacted]', '[anonymized]', 'no direct identifier', 'no direct identifiers'}
 
 
-def exposed_identifier_fields(data, linking=False):
+def exposed_identifier_fields(data: dict, linking: bool = False) -> list[str]:
     """Report field paths, never identifier values, including nested record content."""
     fields = DIRECT_IDENTIFIER_FIELDS | LINKING_IDENTIFIER_FIELDS if linking else DIRECT_IDENTIFIER_FIELDS
     prohibited = ('email:', 'phone:', 'hash:', 'user:') if linking else ('email:', 'phone:', 'hash:')
@@ -54,11 +61,11 @@ def exposed_identifier_fields(data, linking=False):
     return sorted(set(exposed))
 
 
-def identifier_exposed(data, linking=False):
+def identifier_exposed(data: dict, linking: bool = False) -> bool:
     return bool(exposed_identifier_fields(data, linking))
 
 
-def infer_state(category, data):
+def infer_state(category: str, data: dict) -> str:
     explicit = str(data.get("result", "")).upper()
     if explicit in {"NOT_FOUND", "ABSENT"}:
         return "ABSENT"
@@ -114,7 +121,8 @@ def infer_state(category, data):
     return "PRESENT"
 
 
-def reconstruct(index, keys, cutoff, aliases=None):
+def reconstruct(index: EvidenceIndex, keys: Iterable[tuple[str, str]], cutoff: str,
+                aliases: set[str] | None = None) -> tuple[list[Observation], list[str]]:
     """Latest observation per physical copy; a surviving replica prevents COMPLETE."""
     selected = []
     issues = []

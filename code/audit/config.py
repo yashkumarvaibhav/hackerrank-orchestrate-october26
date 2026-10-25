@@ -1,3 +1,5 @@
+"""Run configuration: paths, caps and execution flags shared by all stages."""
+from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 import os
@@ -42,5 +44,5 @@ class Config:
             object.__setattr__(self, "cache_dir", self.root / ".cache" / "audit")
 
     @property
-    def dataset(self):
+    def dataset(self) -> Path:
         return self.root / "dataset"

@@ -2,6 +2,7 @@
 
 Run: python3 code/evaluation/workflow_ablation.py. Does not rewrite predictions.
 """
+from __future__ import annotations
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ from audit.loaders import read_csv
 from evaluation.scoring import evaluate
 
 
-def measure():
+def measure() -> dict:
     engine = AuditEngine(Config(live=False))
     cases = engine.inputs['sample_deletion_requests']
     expected = read_csv(engine.config.dataset / 'sample_output.csv')  # scoring only

@@ -1,4 +1,6 @@
 """Shared prompt/transport contracts. Shape checks never replace source grounding."""
+from __future__ import annotations
+from typing import Any
 from copy import deepcopy
 import json
 from .semantic import CATEGORIES
@@ -6,7 +8,7 @@ from .models import RESOURCE
 import re
 
 
-def obj(properties, required=None):
+def obj(properties: dict, required: list[str] | None = None) -> dict:
     return {'type':'object', 'properties':properties,
             'required':list(properties) if required is None else required, 'additionalProperties':False}
 
@@ -44,7 +46,7 @@ SCHEMAS = {'intent':INTENT_SCHEMA, 'intent_review':INVESTIGATOR_SCHEMA,
            'plan_reviewer':REVIEWER_SCHEMA}
 
 
-def validate_shape(value, schema):
+def validate_shape(value: Any, schema: dict) -> bool:
     """The small schema subset used here; reject additional keys even on replay."""
     if 'anyOf' in schema:
         return any(validate_shape(value, branch) for branch in schema['anyOf'])
@@ -67,5 +69,5 @@ def validate_shape(value, schema):
     return True
 
 
-def schema_text(name):
+def schema_text(name: str) -> str:
     return json.dumps(SCHEMAS[name], ensure_ascii=False, separators=(',',':'))

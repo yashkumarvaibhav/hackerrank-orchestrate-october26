@@ -1,4 +1,7 @@
 """Run from any directory: python3 /path/to/repo/code/main.py."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from pathlib import Path
 import argparse
 import json
@@ -13,8 +16,13 @@ from audit.models import Decision
 from audit.serializer import write_output
 from audit.investigation import execution_counts, degraded_cases
 
+if TYPE_CHECKING:
+    from audit.config import Config
+    from audit.engine import AuditEngine
+    from audit.models import Row
 
-def main():
+
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--attribution", choices=["strict", "relaxed"], default="relaxed")
     parser.add_argument("--output", type=Path)
@@ -70,7 +78,7 @@ def main():
     persist_run(engine, decisions, cases, destination, time.monotonic()-start)
 
 
-def load_previous(config, destination, cases):
+def load_previous(config: Config, destination: Path, cases: list[Row]) -> list[Decision]:
     """Reject partial/mismatched checkpoints before any prediction is replaced."""
     folder=config.root/'code/evaluation'
     previous=json.loads((folder/'full_run.json').read_text())
@@ -85,7 +93,8 @@ def load_previous(config, destination, cases):
     return [Decision(r['case_id'],r['deletion_status'],json.loads(r['steps_json']),diagnostics[r['case_id']]) for r in rows]
 
 
-def persist_run(engine, decisions, cases, destination, seconds, recovery=None):
+def persist_run(engine: AuditEngine, decisions: list[Decision], cases: list[Row], destination: Path,
+                seconds: float, recovery: list[dict] | None = None) -> None:
     config = engine.config
     write_output(destination, decisions, cases, engine.citation_times)
     summary = {"requests": len(cases), "statuses": dict(Counter(d.deletion_status for d in decisions)),

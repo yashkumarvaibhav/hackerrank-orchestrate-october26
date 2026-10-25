@@ -1,3 +1,7 @@
+"""Named audit stages (intent, identity, evidence, state, policy, plan, review, validate, investigate) over one case."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from collections import defaultdict
 from .loaders import load_inputs
 from .identity import IdentityIndex
@@ -11,9 +15,13 @@ from .tools import AuditTools
 from .workflow import WorkflowAttribution
 from .investigation import investigation_reasons
 
+if TYPE_CHECKING:
+    from .config import Config
+    from .models import Row
+
 
 class AuditEngine:
-    def __init__(self, config):
+    def __init__(self, config: Config) -> None:
         self.config = config
         self.inputs = load_inputs(config.dataset)
         self.identity = IdentityIndex(self.inputs["user_identities"], self.inputs["user_audit_log"])
@@ -35,7 +43,8 @@ class AuditEngine:
                 self.token_owners[alias].add(uid)
         self.workflow = WorkflowAttribution(self.inputs, self.identity, self.index, self.token_owners)
 
-    def audit(self, case, mode=None, _investigated=False, intent_override=None, reviewer_result=None, tool_budget=None):
+    def audit(self, case: Row, mode: str | None = None, _investigated: bool = False, intent_override: dict | None = None,
+              reviewer_result: dict | None = None, tool_budget: int | None = None) -> Decision:
         if not _investigated and getattr(self.config,'live',False) and isinstance(getattr(self,'index',None),EvidenceIndex):
             previous_index, previous_workflow = self.index, self.workflow
             self.index = previous_index.fork()
@@ -65,16 +74,17 @@ class AuditEngine:
             return Decision(case["case_id"], "INCOMPLETE", [], decision.diagnostics)
         return decision
 
-    def audit_state(self, case, mode=None, _investigated=False, intent_override=None,tool_budget=None):
+    def audit_state(self, case: Row, mode: str | None = None, _investigated: bool = False,
+                    intent_override: dict | None = None, tool_budget: int | None = None) -> dict:
         return {"case": case, "mode": mode or self.config.attribution,
                 "investigated": _investigated, "intent_override": intent_override,
                 "tool_budget":max(0,min(6,getattr(self.config,'max_tool_calls',6),tool_budget if tool_budget is not None else 6))}
 
     @staticmethod
-    def should_investigate(s):
+    def should_investigate(s: dict) -> bool:
         return s["diagnostics"]["needs_investigation"] and (not s["investigated"] or s.get('reviewer_handoff_pending', False))
 
-    def stage_intent(self, s):
+    def stage_intent(self, s: dict) -> None:
         case, mode = s["case"], s["mode"]
         _investigated, intent_override = s["investigated"], s["intent_override"]
         intent = self.llm.classify_intent(case["request_text"])
@@ -100,14 +110,14 @@ class AuditEngine:
             diagnostics["uncertainty"].append("intent_uncertain")
         s.update(authorized=authorized, diagnostics=diagnostics)
 
-    def stage_identity(self, s):
+    def stage_identity(self, s: dict) -> None:
         case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
         uid, aliases, issues = self.identity.resolve(case["email"], case["audit_at"], mode)
         diagnostics["user_id"] = uid
         diagnostics["uncertainty"].extend(issues)
         s.update(uid=uid, aliases=aliases)
 
-    def stage_evidence(self, s):
+    def stage_evidence(self, s: dict) -> None:
         case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
         uid, aliases = s["uid"], s["aliases"]
         keys, sources = self.index.resources_for(aliases, case["audit_at"], mode)
@@ -144,7 +154,7 @@ class AuditEngine:
             diagnostics["uncertainty"].append("account_resource_unattributed")
         s["keys"] = keys
 
-    def stage_state(self, s):
+    def stage_state(self, s: dict) -> None:
         case, diagnostics = s["case"], s["diagnostics"]
         keys, aliases = s["keys"], s["aliases"]
         observations, issues = reconstruct(self.index, keys, case["audit_at"], aliases)
@@ -170,7 +180,7 @@ class AuditEngine:
             "exposed_identifier_fields": exposed_identifier_fields(o.data, linking=o.category in {"ANALYTICS_PROFILE","PRODUCT_TELEMETRY"})} for o in observations]
         s["observations"] = observations
 
-    def stage_policy(self, s):
+    def stage_policy(self, s: dict) -> None:
         # Retention obligations are prepared here; plan() still owns policy.assess().
         keys, observations = s["keys"], s["observations"]
         obligations = []
@@ -182,13 +192,13 @@ class AuditEngine:
                     obligations.append((key, category))
         s["obligations"] = obligations
 
-    def stage_plan(self, s):
+    def stage_plan(self, s: dict) -> None:
         case, diagnostics = s["case"], s["diagnostics"]
         observations, obligations = s["observations"], s["obligations"]
         decision = plan(case, observations, self.policy, diagnostics, obligations)
         s["decision"] = decision
 
-    def stage_validate(self, s):
+    def stage_validate(self, s: dict) -> None:
         from .serializer import validate
         case, diagnostics, decision = s["case"], s["diagnostics"], s["decision"]
         if decision.deletion_status == "NOT_APPLICABLE":
@@ -209,7 +219,7 @@ class AuditEngine:
         if diagnostics["authorization_resolved"]:
             validate(decision, case, self.citation_times)
 
-    def stage_plan_reviewer(self, s):
+    def stage_plan_reviewer(self, s: dict) -> None:
         if s.get('authorized') is not True or not self.config.live:
             return
         review = s.get('reviewer_result')
@@ -223,7 +233,7 @@ class AuditEngine:
         s['diagnostics']['reviewer_handoff'] = review['handoff']
         s['diagnostics']['reviewer_handoff_brief'] = review.get('brief')
 
-    def stage_investigator(self, s):
+    def stage_investigator(self, s: dict) -> None:
         case, mode, diagnostics = s["case"], s["mode"], s["diagnostics"]
         aliases, keys = s["aliases"], s["keys"]
         authorized, _investigated = s["authorized"], s["investigated"]
@@ -274,5 +284,5 @@ class AuditEngine:
             diagnostics["investigation"] = {"status": "not_needed" if not _investigated else "already_investigated", "tool_calls": 0}
 
 
-    def run(self, cases, mode=None):
+    def run(self, cases: list[Row], mode: str | None = None) -> list[Decision]:
         return [self.audit(case, mode) for case in cases]

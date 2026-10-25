@@ -1,4 +1,7 @@
 """Live semantic intake and bounded tool investigation; code owns all audit decisions."""
+from __future__ import annotations
+from typing import Any, TYPE_CHECKING
+
 import base64
 import hashlib
 import json
@@ -10,22 +13,28 @@ from .llm import fallback_intent
 from .models import RESOURCE
 from .response_schemas import SCHEMAS, validate_shape
 
+if TYPE_CHECKING:
+    from pathlib import Path
+    from .config import Config
+    from .models import Row
+    from .tools import AuditTools
+
 
 class _StageTools:
     """Count actual dispatches even if a later completion is unavailable."""
-    def __init__(self, tools):
+    def __init__(self, tools: AuditTools) -> None:
         self.tools, self.calls = tools, 0
 
     def __getattr__(self, name):
         return getattr(self.tools, name)
 
-    def dispatch(self, *args):
+    def dispatch(self, *args: Any) -> Any:
         self.calls += 1
         return self.tools.dispatch(*args)
 
 
 class LiveLLM:
-    def __init__(self, config):
+    def __init__(self, config: Config) -> None:
         self.config = config
         self.client = ProviderClient(config)
         self.intents = {}
@@ -33,13 +42,13 @@ class LiveLLM:
         self.intent_diagnostics = []
 
     @property
-    def stats(self):
+    def stats(self) -> dict:
         return self.client.stats
 
-    def prompt(self, name):
+    def prompt(self, name: str) -> str:
         return (self.config.root / 'code' / 'prompts' / (name + '.md')).read_text()
 
-    def prepare_intents(self, cases, batch_size=12):
+    def prepare_intents(self, cases: list[Row], batch_size: int = 12) -> None:
         texts = sorted({c['request_text'] for c in cases})
         for start in range(0, len(texts), batch_size):
             batch = texts[start:start+batch_size]
@@ -84,7 +93,7 @@ class LiveLLM:
                 atomic_json(self.client.run_dir/'intent_progress.json',{'stage':'intent','completed':len(self.intents),'total':len(texts),'comparison':self.intent_summary})
 
     @property
-    def intent_summary(self):
+    def intent_summary(self) -> dict:
         values = list(self.intents.values())
         return {'unique_texts':len(values), 'flagged_texts':sum(v['disagreement'] for v in values),
             'primary_valid':sum(v['primary'] is not None for v in values),
@@ -93,12 +102,12 @@ class LiveLLM:
             'comparison_regex_disagreements':sum(v['comparison'] is not None and v['comparison']['authorized'] != v['regex'] for v in values),
             'model_disagreements':sum(v['primary'] is not None and v['comparison'] is not None and v['primary']['authorized'] != v['comparison']['authorized'] for v in values)}
 
-    def classify_intent(self, text):
+    def classify_intent(self, text: str) -> dict:
         if text not in self.intents:
             self.prepare_intents([{'request_text':text}])
         return self.intents[text]
 
-    def review_plan(self, case, tools, diagnostics, steps):
+    def review_plan(self, case: Row, tools: AuditTools, diagnostics: dict, steps: list[dict]) -> dict:
         from .reviewer import review_plan
         counted = _StageTools(tools)
         start = len(getattr(self.client, 'events', []))
@@ -112,7 +121,7 @@ class LiveLLM:
                                    'http_attempts':sum(e.get('status')=='started' for e in events)}
             return result
 
-    def case_complete(self, *args, **kwargs):
+    def case_complete(self, *args: Any, **kwargs: Any) -> dict:
         """Retry the failed completion, preserving tool history and all token caps."""
         attempt, waited = 0, 0
         wait_limit = getattr(self.client, 'cooldown_wait_seconds', 600)
@@ -146,7 +155,7 @@ class LiveLLM:
                 'reason_type':'budget_exhausted' if isinstance(exc, BudgetExceeded) else 'cache_miss' if self.config.cache_only else 'provider_failure',
                 'decision_preserved':True}
 
-    def read_artifact(self, path, manifest, extracted_text):
+    def read_artifact(self, path: Path, manifest: Row, extracted_text: str) -> list[dict]:
         """One image request per PNG; PDFs use their clean text, without rendering."""
         image = path.suffix == '.png'
         metadata = {'file_id':manifest['file_id'],'captured_at':manifest['captured_at']}
@@ -187,7 +196,7 @@ class LiveLLM:
                  'invalid_shape':invalid or bool(rejected_shapes),'rejected_fact_shapes':rejected_shapes,'input_kind':'png' if image else 'pdf_text',
                  'provider_model':response.get('model'),'pages':1 if image else len([p for p in extracted_text.split('\f') if p.strip()])}]
 
-    def investigate(self, case, tools, diagnostics, _scope_review=False):
+    def investigate(self, case: Row, tools: AuditTools, diagnostics: dict, _scope_review: bool = False) -> dict:
         counted = _StageTools(tools)
         start = len(getattr(self.client, 'events', []))
         try:
@@ -226,7 +235,8 @@ class LiveLLM:
             'all_model_responses':responses,'http_attempts':sum(e.get('status')=='started' for e in events)}
         return result
 
-    def _investigate_core(self, case, tools, diagnostics, _scope_review=False):
+    def _investigation_messages(self, case, diagnostics, _scope_review):
+        """Opening prompt for the investigator, plus any plan-reviewer handoff."""
         system = self.prompt('investigator')
         if _scope_review:
             system += '\n\n' + self.prompt('intent_review')
@@ -238,6 +248,29 @@ class LiveLLM:
                 'flags':diagnostics['reviewer_handoff'],
                 'brief':diagnostics.get('reviewer_handoff_brief'),
                 'task':'Investigate these flags with read-only tools; return new grounded facts only. Flags are leads, not facts.'},sort_keys=True)})
+        return messages
+
+    def _run_tool_calls(self, calls, count, tool_limit, tools, messages):
+        """Answer exactly one tool result per call within the limit; returns the new dispatch count."""
+        for call in calls:
+            if count >= tool_limit:
+                result = {'error':'Tool budget exhausted; return supported candidates now'}
+            else:
+                fn = call.get('function',{})
+                try:
+                    args = json.loads(fn.get('arguments','{}'))
+                except (ValueError,TypeError):
+                    args = None
+                result = tools.dispatch(fn.get('name'),args)
+                count += 1
+            content = canonical_json(result)
+            if len(content) > self.config.max_tool_chars:
+                content = json.dumps({'truncated':True,'excerpt':content[:self.config.max_tool_chars]},ensure_ascii=False)
+            messages.append({'role':'tool','tool_call_id':call['id'],'content':content})
+        return count
+
+    def _investigate_core(self, case, tools, diagnostics, _scope_review=False):
+        messages = self._investigation_messages(case, diagnostics, _scope_review)
         count = 0
         reasons = set(diagnostics.get('investigation_reasons',[]))
         intent_only = bool(reasons) and reasons <= {'intent_disagreement','unclear_intent'}
@@ -295,19 +328,5 @@ class LiveLLM:
             # OpenAI protocol: preserve assistant call ids, then exactly one result per call.
             assistant,calls=tool_turn(message,round_no,'i')
             messages.append(assistant)
-            for call in calls:
-                if count >= tool_limit:
-                    result = {'error':'Tool budget exhausted; return supported candidates now'}
-                else:
-                    fn = call.get('function',{})
-                    try:
-                        args = json.loads(fn.get('arguments','{}'))
-                    except (ValueError,TypeError):
-                        args = None
-                    result = tools.dispatch(fn.get('name'),args)
-                    count += 1
-                content = canonical_json(result)
-                if len(content) > self.config.max_tool_chars:
-                    content = json.dumps({'truncated':True,'excerpt':content[:self.config.max_tool_chars]},ensure_ascii=False)
-                messages.append({'role':'tool','tool_call_id':call['id'],'content':content})
+            count = self._run_tool_calls(calls, count, tool_limit, tools, messages)
         return {'status':'round_limit','tool_calls':count,'facts':[]}

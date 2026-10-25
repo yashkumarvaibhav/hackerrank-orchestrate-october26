@@ -1,4 +1,10 @@
 """Policy is data-driven; model output never chooses operations or final status."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .models import Observation, Row
+
 
 OPERATIONS = {
     "FINDING": ["REPORT_REMAINING_RECORD", "REPORT_EXPOSED_PII", "REPORT_ACTIVE_DATA_FLOW", "REPORT_RESTORE_RISK"],
@@ -21,10 +27,11 @@ from .state import yes
 
 
 class Policy:
-    def __init__(self, rules):
+    def __init__(self, rules: list[Row]) -> None:
         self.rules = {r["data_category"]: r for r in rules}
 
-    def assess(self, observation, audit_at=None):
+    def assess(self, observation: Observation, audit_at: str | None = None
+               ) -> tuple[bool | None, str | None, str | None, str | None, list[str]]:
         cat, state = observation.category, observation.state
         uncertainty = []
         if state == "UNKNOWN":

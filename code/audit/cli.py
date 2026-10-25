@@ -1,4 +1,7 @@
 """Full-agent defaults: cache replay, live providers, or an explicit loud fallback."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from pathlib import Path
 from dataclasses import replace
 import os
@@ -6,8 +9,13 @@ import sys
 from .config import Config
 from .providers import load_dotenv, ENDPOINTS, ProviderError
 
+if TYPE_CHECKING:
+    import argparse
+    from .config import Config
+    from .engine import AuditEngine
 
-def add_live_arguments(parser):
+
+def add_live_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--no-alias-investigation",action="store_true",help="Ablate bounded gap retrieval")
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--live',dest='execution_mode',action='store_const',const='live',help='Require live-capable agent; use caches before calling providers')
@@ -19,11 +27,11 @@ def add_live_arguments(parser):
     parser.add_argument('--token-cap',type=int,default=200000,help='Cumulative cap across resumes, including unknown failed attempts')
 
 
-def credentials_present():
+def credentials_present() -> bool:
     return any(os.getenv(name) for _,name in ENDPOINTS.values())
 
 
-def live_config(args,scope):
+def live_config(args: argparse.Namespace, scope: str) -> Config:
     root=Config().root
     if args.execution_mode!='deterministic':load_dotenv(root/'.env')
     if args.token_cap<=0:raise ValueError('Token cap must be positive')
@@ -40,7 +48,7 @@ def live_config(args,scope):
         run_id=args.run_id,run_scope=scope,token_cap=args.token_cap,execution_mode=args.execution_mode,runtime_fallback=reason)
 
 
-def build_engine(config):
+def build_engine(config: Config) -> AuditEngine:
     from .engine import AuditEngine
     try:
         return AuditEngine(config)

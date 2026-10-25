@@ -4,6 +4,7 @@ Run: python3 code/evaluation/main.py [--attribution strict|relaxed|both] [--out-
 Scores, per-case details and sample predictions go to --out-dir (default .cache/evaluation);
 the shipped evaluation and usage reports are curated files and are never rewritten here.
 """
+from __future__ import annotations
 from pathlib import Path
 import argparse
 import json
@@ -20,7 +21,7 @@ SUMMARY_KEYS = ["status_accuracy", "step_accuracy", "field_accuracy", "sequence_
                 "unordered_step_f1", "failure_groups", "uncertain_cases"]
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--attribution", choices=["strict", "relaxed", "both"], default="both")
     parser.add_argument("--out-dir", type=Path, help="Where to write scores and sample predictions")

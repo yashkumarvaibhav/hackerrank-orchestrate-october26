@@ -8,23 +8,41 @@ remain candidate sets. We accept only singleton ownership,
 and primary slots eliminate alternatives to a fixed point. No timestamp rank,
 resource suffix, case number, or canonical step is used to break a tie.
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from collections import defaultdict
 from .models import timestamp
 from .llm import fallback_intent
 
+if TYPE_CHECKING:
+    from .evidence_index import EvidenceIndex
+    from .identity import IdentityIndex
+    from .models import Row
+
 
 class WorkflowAttribution:
-    def __init__(self, inputs, identity, index, token_owners):
+    def __init__(self, inputs: dict[str, list[Row]], identity: IdentityIndex, index: EvidenceIndex,
+                 token_owners: dict[str, set[str]]) -> None:
         self.identity, self.index, self.token_owners = identity, index, token_owners
         self.requests = inputs["sample_deletion_requests"] + inputs["deletion_requests"]
         self.events = [a for a in inputs["system_activity"] if a["source_system"] == "deletion_worker"
             and a["event_type"] in {"DELETE_RECORD", "ANONYMIZE_RECORD", "REDACT_RECORD", "DISABLE_DATA_FLOW", "BLOCK_RESTORE"}]
         self.cache = {}
 
-    def resolve(self, cutoff, mode):
+    def resolve(self, cutoff: str, mode: str) -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
         cache_key = cutoff, mode
         if cache_key in self.cache:
             return self.cache[cache_key]
+        owners, primary = self._link_owners(cutoff, mode)
+        requests = self._active_requests(cutoff, mode)
+        candidates = self._candidates(cutoff, owners, primary, requests)
+        self._eliminate_primary_slots(candidates, primary)
+        self.cache[cache_key] = self._classify(candidates, primary)
+        return self.cache[cache_key]
+
+    def _link_owners(self, cutoff, mode):
+        """Owners from independently grounded links, and each subject's primary profiles."""
         owners = defaultdict(set)
         for link in self.index.links:
             if link.eligible(cutoff, mode):
@@ -35,6 +53,10 @@ class WorkflowAttribution:
             if key[0] == "account_service":
                 for uid in users:
                     primary[uid].add(key)
+        return owners, primary
+
+    def _active_requests(self, cutoff, mode):
+        """(case, user) pairs for deletion requests whose window is visible at the cutoff."""
         requests = []
         for case in self.requests:
             if timestamp(case["requested_at"]) > timestamp(cutoff) or fallback_intent(case["request_text"])[0] is False:
@@ -44,6 +66,10 @@ class WorkflowAttribution:
             uid, _, _ = self.identity.resolve(case["email"], cutoff, mode)
             if uid:
                 requests.append((case, uid))
+        return requests
+
+    def _candidates(self, cutoff, owners, primary, requests):
+        """One candidate record per visible worker event, with its possible owners."""
         # Non-primary events need an independent same-window workflow anchor;
         # an otherwise empty window is not evidence of an entire anonymous run.
         anchors = defaultdict(set)
@@ -77,8 +103,13 @@ class WorkflowAttribution:
             anchored_users = {uid for c, uid in eligible if any(anchor[0] == "account_service" for anchor in anchors[c["case_id"]])}
             candidates.append({"event": event, "key": key, "choices": choices, "boundary": boundary,
                                "anchored_users": anchored_users, "independent_owners": owners[key]})
-        # Eliminate already-attributed primary profiles. Do not assign by iteration
-        # order: competing singleton profiles for one subject remain ambiguous.
+        return candidates
+
+    @staticmethod
+    def _eliminate_primary_slots(candidates, primary):
+        """Eliminate already-attributed primary profiles until nothing changes."""
+        # Do not assign by iteration order: competing singleton profiles for one
+        # subject remain ambiguous.
         changed = True
         while changed:
             changed = False
@@ -96,6 +127,10 @@ class WorkflowAttribution:
                     if remaining != item["choices"]:
                         item["choices"] = remaining
                         changed = True
+
+    @staticmethod
+    def _classify(candidates, primary):
+        """Accept only singleton, anchored, unique-slot ownership; the rest stays ambiguous."""
         # A unique profile slot cannot absorb two competing anonymous resources.
         singleton_slots = defaultdict(set)
         key_claimants = defaultdict(set)
@@ -125,9 +160,8 @@ class WorkflowAttribution:
                 detail["ambiguity_reason"] = "multiple_eligible_subjects"
             for uid in choices:
                 ambiguous[uid].append(detail)
-        self.cache[cache_key] = accepted, ambiguous
         return accepted, ambiguous
 
-    def resources_for(self, user_id, cutoff, mode):
+    def resources_for(self, user_id: str, cutoff: str, mode: str) -> tuple[list[dict], list[dict]]:
         accepted, ambiguous = self.resolve(cutoff, mode)
         return accepted.get(user_id, []), ambiguous.get(user_id, [])

@@ -1,14 +1,23 @@
 """Bounded exact-alias retrieval before optional, separately capped interpretation."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from dataclasses import replace
 import json
 from .models import RESOURCE, tokens
 from .providers import ProviderError, BudgetExceeded, atomic_json, parse_json
 from .response_schemas import SCHEMAS, validate_shape
 
+if TYPE_CHECKING:
+    from .config import Config
+    from .providers import ProviderClient
+    from .tools import AuditTools
+
 GAP_REASONS = {'missing_account_attribution', 'unavailable_state'}
 
 
-def alias_search(tools, diagnostics, client, config, tool_budget=3):
+def alias_search(tools: AuditTools, diagnostics: dict, client: ProviderClient, config: Config,
+                 tool_budget: int = 3) -> dict:
     # Prefer a stable reference and historical/current emails; never enumerate strangers.
     aliases = sorted(tools.aliases, key=lambda a: (not a.startswith('user:'), not a.startswith('email:'), a))
     queries = [a.split(':',1)[1] for a in aliases[:min(3,tool_budget)]]

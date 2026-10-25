@@ -6,17 +6,25 @@ reviewer; three review-only or six general investigator) and may truncate serial
 An empty/truncated result is a coverage limit, never proof of absence. No tool
 executes SQL, writes files, changes records, accesses arbitrary paths or browses.
 """
+from __future__ import annotations
+from typing import Any, TYPE_CHECKING
+
 from .models import timestamp
+
+if TYPE_CHECKING:
+    from .engine import AuditEngine
+    from .models import Row
 
 
 class AuditTools:
-    def __init__(self, engine, case, aliases, keys, mode, dispatch_budget=6):
+    def __init__(self, engine: AuditEngine, case: Row, aliases: set[str], keys: set[tuple[str, str]],
+                 mode: str, dispatch_budget: int = 6) -> None:
         self.engine, self.case = engine, case
         self.aliases, self.keys, self.mode = aliases, keys, mode
         self.dispatch_budget = max(0,min(6,dispatch_budget))
 
     @staticmethod
-    def schemas():
+    def schemas() -> list[dict]:
         specs = [
             ("resolve_identity",
              "Use to anchor this case or inspect alias ambiguity; no arguments. Returns user_id (or null), sorted typed current/historical aliases and issues from participant identity/audit tables. Strict mode bounds identity history by audit_at; relaxed mode can use later ownership information only. Identity resolution never establishes resource state or deletion authorization. Unresolved/ambiguous aliases must not be guessed.", {}),
@@ -42,7 +50,7 @@ class AuditTools:
                            "required": [k for k in properties if k != "limit"]}}}
             for name, description, properties in specs]
 
-    def dispatch(self, name, arguments):
+    def dispatch(self, name: str, arguments: Any) -> dict | list:
         """Validate the allowlisted call, then return bounded read-only data.
 
         State reads enforce both timestamps in strict and relaxed modes. Search
