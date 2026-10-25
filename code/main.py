@@ -9,7 +9,7 @@ from audit.cli import add_live_arguments, live_config, build_engine
 from dataclasses import replace
 from audit.engine import AuditEngine
 from audit.serializer import write_output
-from audit.investigation import execution_counts
+from audit.investigation import execution_counts, degraded_cases
 
 
 def main():
@@ -55,8 +55,10 @@ def main():
         "intent_disagreements": len(engine.llm.intent_diagnostics) if config.live else 0,
         "intent_comparison": engine.llm.intent_summary if config.live else {}}
     summary["investigation_execution"] = execution_counts(decisions)
+    summary["degraded_cases"] = degraded_cases(decisions)
     report_dir = config.root / "code" / "evaluation"
     report_dir.mkdir(parents=True, exist_ok=True)
+    (report_dir / 'degraded_cases.json').write_text(json.dumps(summary['degraded_cases'], indent=2) + '\n')
     (report_dir / "full_run.json").write_text(json.dumps(summary, indent=2) + "\n")
     (report_dir / f"full_run_{args.attribution}.json").write_text(json.dumps(summary, indent=2) + "\n")
     (report_dir / "full_run_diagnostics.json").write_text(json.dumps({d.case_id: d.diagnostics for d in decisions}, indent=2) + "\n")

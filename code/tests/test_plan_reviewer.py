@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from audit.config import Config
 from audit.engine import AuditEngine
-from audit.providers import ProviderClient, BudgetExceeded
+from audit.providers import ProviderClient, ProviderError, GenerationError, BudgetExceeded
 from audit.reviewer import validate_flags, review_plan, compact_brief
 from test_live import completion, FakeHTTP
 
@@ -23,6 +23,39 @@ def flag(kind='possible_missing_resource', eid='fixture'):
 
 
 class ReviewerTests(unittest.TestCase):
+    def test_provider_outage_preserves_code_decision_and_next_case_finishes(self):
+        from audit.live import LiveLLM
+        from audit.investigation import degraded_cases
+        cases=[{'case_id':'fixture_case_'+str(i),'email':'fictional@example.test','request_text':'Delete me',
+                'audit_at':AT,'requested_at':AT,'reported_at':AT} for i in (1,2)]
+        inputs={'deletion_requests':cases,'sample_deletion_requests':[], 'user_audit_log':[],
+                'system_activity':[],'deletion_rules':[],'evidence_files':[],
+                'user_identities':[{'user_id':'user_900001','email':cases[0]['email'],
+                                    'phone':'','email_hash':'','updated_at':AT}]}
+        llm=object.__new__(LiveLLM)
+        llm.config=Config(live=True,workflow_attribution=False)
+        llm.intents={};llm.prompt=lambda n:'fixture';llm.prepare_intents=lambda c:None
+        llm.classify_intent=lambda t:{'authorized':True,'disagreement':True}
+        calls,sleeps=[],[]
+        def complete(role,messages,*args,**kwargs):
+            calls.append(role)
+            if 'fixture_case_1' in json.dumps(messages):
+                raise ProviderError(role+': all providers unavailable')
+            return completion('{"flags":[]}' if role=='reviewer' else '{"facts":[]}')
+        llm.client=SimpleNamespace(events=[],complete=complete,sleep=sleeps.append)
+        with patch('audit.engine.load_inputs',return_value=inputs),patch('audit.live.LiveLLM',return_value=llm):
+            decisions=AuditEngine(llm.config).run(cases)
+        self.assertEqual(len(decisions),2)
+        self.assertEqual([(d.deletion_status,d.steps) for d in decisions],[('COMPLETE',[])]*2)
+        for stage in ('plan_review','investigation'):
+            self.assertEqual(decisions[0].diagnostics[stage]['status'],'unavailable')
+            self.assertTrue(decisions[0].diagnostics[stage]['decision_preserved'])
+        self.assertEqual(calls[:6],['reviewer']*3+['investigator']*3)
+        self.assertEqual(sleeps,[1,2,1,2])
+        self.assertNotEqual(decisions[1].diagnostics['plan_review']['status'],'unavailable')
+        self.assertEqual(degraded_cases(decisions)[0]['case_id'],'fixture_case_1')
+        self.assertEqual(degraded_cases(decisions)[0]['stages'],['reviewer','investigator'])
+
     def test_brief_distinguishes_current_observations_from_future_targets(self):
         steps=[{'step_no':1,'phase':'FINDING','state':'PRESENT','evidence_id':'fixture'},
                {'step_no':2,'phase':'REMEDIATION','state':'ABSENT','evidence_id':''},
@@ -87,6 +120,22 @@ class ReviewerTests(unittest.TestCase):
         self.assertEqual(result['tool_calls'],3);self.assertEqual(len(dispatched),3)
         self.assertEqual(json.loads(seen[0][2]['content'])['brief'],brief)
 
+    def test_invalid_tool_generation_gets_one_final_format_recovery(self):
+        from audit.live import LiveLLM
+        llm=object.__new__(LiveLLM);llm.config=Config();llm.intents={};llm.prompt=lambda n:'fixture'
+        calls=[]
+        def complete(role,messages,tools,**kw):
+            calls.append(tools)
+            if len(calls)==1:
+                return completion(None,[{'id':'read','type':'function','function':{'name':'get_policy','arguments':'{}'}}])
+            if len(calls)==2:raise GenerationError('fixture invalid tool output')
+            return completion('{"facts":[],"notes":"Flag unsupported after policy read."}')
+        llm.client=SimpleNamespace(complete=complete)
+        tools=SimpleNamespace(schemas=lambda:[{'fixture':True}],dispatch=lambda *a:{'required_action':'DELETE'})
+        r=llm._investigate_core({'request_text':'Delete my account'},tools,{'investigation_reasons':['plan_review_flag']})
+        self.assertEqual(r['tool_calls'],1);self.assertEqual(r['facts'],[])
+        self.assertEqual(len(calls),3);self.assertIsNone(calls[-1])
+
     def test_flags_do_not_enter_steps_without_validated_investigator_facts(self):
         from audit.models import Decision
         engine=object.__new__(AuditEngine)
@@ -146,6 +195,26 @@ class ReviewerTests(unittest.TestCase):
         self.assertTrue(investigations[1]['reviewer_handoff'])
         self.assertEqual(decision.deletion_status,'COMPLETE'); self.assertEqual(decision.steps,[])
         self.assertEqual(len(decision.diagnostics['investigation_history']),2)
+
+    def test_intent_and_review_handoffs_share_six_dispatches(self):
+        case={'case_id':'fixture_case','email':'fictional@example.test','request_text':'Unclear request',
+              'audit_at':AT,'requested_at':AT,'reported_at':AT}
+        inputs={'deletion_requests':[case],'sample_deletion_requests':[], 'user_audit_log':[],
+                'system_activity':[],'deletion_rules':[],'evidence_files':[],
+                'user_identities':[{'user_id':'user_900001','email':case['email'],'phone':'','email_hash':'','updated_at':AT}]}
+        budgets=[]
+        def investigate(case,tools,diag):
+            budgets.append(tools.dispatch_budget)
+            return {'facts':[],'status':'finished','tool_calls':5 if len(budgets)==1 else tools.dispatch_budget,
+                    'intent':{'authorized':True,'quote':'request'} if len(budgets)==1 else None}
+        fake=SimpleNamespace(prepare_intents=lambda c:None,
+            classify_intent=lambda t:{'authorized':None,'disagreement':True},investigate=investigate,
+            review_plan=lambda *a:{'flags':[flag()],'handoff':[flag()],'status':'finished'})
+        with patch('audit.engine.load_inputs',return_value=inputs),patch('audit.live.LiveLLM',return_value=fake):
+            d=AuditEngine(Config(live=True,workflow_attribution=False)).audit(case)
+        self.assertEqual(budgets,[6,1])
+        self.assertEqual(sum(i['tool_calls'] for i in d.diagnostics['investigation_history']),6)
+        self.assertNotIn('intent_disagreement',d.diagnostics['uncertainty'])
 
 
 if __name__=='__main__':unittest.main()

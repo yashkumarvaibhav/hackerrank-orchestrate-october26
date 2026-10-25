@@ -319,3 +319,83 @@ Worktree: /home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrat
 Parent Agent: none
 Language: py
 Time Remaining: not configured
+
+## [2026-10-25T00:26:36.819315+00:00] SESSION METADATA CORRECTION
+
+The earlier session-start harness label is superseded by the authoritative session originator below.
+tool=Codex Desktop
+model=gpt-6.1-sol
+
+## [2026-10-25T00:26:36.819315+00:00] Implement explicit agent stages and contracts
+
+User Prompt (verbatim, secrets redacted):
+Read README.md, code/docs/decisions.md and code/evaluation/evaluation_report.md first; main is clean at 838bd2e. Right now the LLM touches very few cases: in the last full run only 14 of 518 cases used any investigator or model response, and the main flow is fixed code. I want the agent design to be stronger and clearer in the code, without losing accuracy:
+1. Add a plan-reviewer agent with an explicit handoff. After code drafts the plan for an authorized case, an LLM reviewer (mistral ministral-14b-latest, fallback cerebras gpt-oss-120b) gets a compact brief (identity, draft steps, eligible observations) plus the read-only tools, and returns flags only: possible missing resource, policy mismatch, unsupported step, or ok, each with the evidence it looked at. Flags hand off to the existing investigator; code validates any new facts and replans. The reviewer can never write steps or status. Run it on every authorized case, cached, with a hard token cap, and make it its own stage in the state machine and the README diagram.
+2. Rewrite the prompts in code/prompts/ as structured prompts: role, inputs, rules (including untrusted-data handling), the exact JSON output schema, and explicit refuse/abstain conditions, with one short example each. Pass the schema as response_format where the provider supports it, and keep the code-side validation.
+3. Make the tool descriptions in tools.py complete: when to use each tool, what the arguments mean, what it returns, and its limits and cutoff rules.
+Guards: the samples must not regress, and every 518 row that changes needs its evidence listed. Extra steps are penalized, so the reviewer must not add unsupported steps. Commit after each item. Report sample metrics before/after, the 518 diff with reasons, reviewer tokens, and how many cases each agent stage touched.
+
+
+Agent Response Summary:
+Read the required design/evaluation docs, then committed the plan reviewer, structured prompts with shared response schemas, and complete tool contracts as three commits. Integration checks found media attribution and two null-authorization regressions; source validation fixes and focused intent review restored all strict/relaxed sample metrics. The first full run stopped on the reported connectivity outage; prefix responses and reservations remain cached.
+
+Actions:
+* Read repository design/evaluation instructions and updated source, prompts, tests and reports.
+* Ran public sample checks and unit tests; resumed the cached full run.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none
+
+## [2026-10-25T00:26:36.819315+00:00] Recover the interrupted full run
+
+User Prompt (verbatim, secrets redacted):
+Heads-up: my internet dropped for a few minutes around 05:20 IST and I switched to a mobile hotspot, so the Groq HTTP transport_error that crashed the full run was that outage, not a provider bug. Two changes, then resume the same run id from cache:
+1. A provider outage must not crash the whole 518-case run. If every provider fails for one case's review or investigation, retry with backoff; if it still fails, record that stage as unavailable in diagnostics, keep the code's decision for that case, and let the run finish and write output.csv. List any degraded cases at the end so they can be rerun, and add a test.
+2. Cerebras keeps hitting its hourly cap and Groq returns 400 tool_use_failed on some investigator turns, so add mistral:ministral-14b-latest as an investigator fallback after Groq, with the same validation and caps.
+Then resume and finish the round as planned.
+
+
+Agent Response Summary:
+Accepted the user report that the transport failure was a local connectivity outage. Inspected existing retry/cooldown and generation-failure behavior while preserving the same logical run and cache. The user redirected the work into smaller implementation steps before the recovery was completed.
+
+Actions:
+* Read repository design/evaluation instructions and updated source, prompts, tests and reports.
+* Ran public sample checks and unit tests; resumed the cached full run.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none
+
+## [2026-10-25T00:26:36.819315+00:00] Implement case outage guard in small steps
+
+User Prompt (verbatim, secrets redacted):
+Let's implement the outage handling now in small steps rather than planning it all at once:
+
+1. In providers/live, wrap a case's review and investigation so that when every provider fails after the bounded retries, that stage is recorded as unavailable in diagnostics and the case keeps the code's decision; the run continues. Add one test.
+2. Add mistral:ministral-14b-latest after Groq in the investigator fallback chain.
+3. Run the tests, then resume run id reviewer-contract-v1 from cache and finish the round as planned, listing any degraded cases.
+
+
+Agent Response Summary:
+Implemented bounded case-completion retries and stage-unavailable diagnostics that discard partial facts and preserve the code decision. Added Mistral after Groq for investigator fallback, retained the null-authorization scope fix, and added a two-case outage regression test. All 119 tests pass and reviewer-contract-v1 has resumed from cache.
+
+Actions:
+* Read repository design/evaluation instructions and updated source, prompts, tests and reports.
+* Ran public sample checks and unit tests; resumed the cached full run.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none

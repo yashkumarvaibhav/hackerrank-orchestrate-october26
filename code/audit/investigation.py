@@ -21,6 +21,22 @@ def investigation_reasons(diagnostics, include_gaps=True):
     return sorted(reasons)
 
 
+def degraded_cases(decisions):
+    """List case/stage failures so an operator can rerun after recovery."""
+    result=[]
+    for decision in decisions:
+        diag=decision.diagnostics
+        reviews=[diag.get('plan_review',{})]
+        investigations=diag.get('investigation_history',[diag.get('investigation',{})])
+        stages=[name for name,items in (('reviewer',reviews),('investigator',investigations))
+                if any(item.get('status')=='unavailable' for item in items)]
+        if stages:
+            result.append({'case_id':decision.case_id,'stages':stages,
+                           'reasons':[item.get('reason','') for item in reviews+investigations
+                                      if item.get('status')=='unavailable']})
+    return result
+
+
 def execution_counts(decisions):
     """Count actual per-case execution, including cached model response replay."""
     counts = {name: 0 for name in (
@@ -31,7 +47,10 @@ def execution_counts(decisions):
         'reviewer_tool_dispatches', 'reviewer_input_tokens', 'reviewer_output_tokens')}
     counts.update(intent_stage_cases=0, intent_valid_response_cases=0,
                   comparison_valid_response_cases=0, any_postplan_model_cases=0,
-                  reviewer_valid_flags=0, reviewer_rejected_flags=0)
+                  reviewer_valid_flags=0, reviewer_rejected_flags=0,
+                  investigator_tool_dispatches=0, max_case_investigator_dispatches=0,
+                  investigator_budget_exhausted_cases=0, reviewer_attempted_cases=0,
+                  reviewer_unavailable_cases=0, investigator_unavailable_cases=0)
     for decision in decisions:
         intake = decision.diagnostics.get('llm_intent')
         counts['intent_stage_cases'] += isinstance(intake, dict)
@@ -40,8 +59,15 @@ def execution_counts(decisions):
             counts['comparison_valid_response_cases'] += intake.get('comparison') is not None
         inv = decision.diagnostics.get('investigation', {})
         history = decision.diagnostics.get('investigation_history', [inv])
+        dispatches=sum(h.get('tool_calls',0) for h in history)
+        counts['investigator_tool_dispatches']+=dispatches
+        counts['max_case_investigator_dispatches']=max(counts['max_case_investigator_dispatches'],dispatches)
+        counts['investigator_budget_exhausted_cases']+=any(h.get('status')=='case_tool_budget_exhausted' for h in history)
         review = decision.diagnostics.get('plan_review', {})
         review_run = review.get('execution', {})
+        counts['reviewer_attempted_cases'] += bool(review)
+        counts['reviewer_unavailable_cases'] += review.get('status')=='unavailable'
+        counts['investigator_unavailable_cases'] += any(h.get('status')=='unavailable' for h in history)
         counts['reviewer_cases'] += bool(review_run.get('model_responses'))
         counts['reviewer_flagged_cases'] += bool(review.get('handoff'))
         counts['reviewer_abstained_cases'] += review.get('status') == 'abstained'

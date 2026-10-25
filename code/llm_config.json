@@ -15,7 +15,8 @@
     ],
     "investigator": [
       "cerebras:gpt-oss-120b",
-      "groq:openai/gpt-oss-120b"
+      "groq:openai/gpt-oss-120b",
+      "mistral:ministral-14b-latest"
     ],
     "reviewer": [
       "mistral:ministral-14b-latest",
@@ -24,8 +25,8 @@
   },
   "tokens_per_minute": {
     "groq": 8000,
-    "mistral": 60000,
-    "cerebras": 60000,
+    "mistral": 900000,
+    "cerebras": 30000,
     "gemini": 60000
   },
   "retries": 1,

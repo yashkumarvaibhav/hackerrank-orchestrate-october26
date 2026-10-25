@@ -1,7 +1,7 @@
 """Bounded plan review. Its only capability is to hand evidence-linked flags off."""
 import json
 from .models import timestamp
-from .providers import parse_json
+from .providers import parse_json, GenerationError
 from .response_schemas import SCHEMAS, validate_shape
 
 KINDS = {'possible_missing_resource', 'policy_mismatch', 'unsupported_step', 'ok'}
@@ -83,14 +83,20 @@ def review_plan(llm, case, tools, diagnostics, steps):
     event_start = len(client.events)
     for _ in range(config.reviewer_max_tool_calls+1):
         final_turn = count >= config.reviewer_max_tool_calls
-        response = client.complete('reviewer', messages, None if final_turn else tools.schemas(), max_tokens=config.reviewer_max_tokens,
-            tool_choice='none' if final_turn else 'auto', token_limits=limits, response_schema=SCHEMAS['plan_reviewer'])
+        try:
+            response = getattr(llm, 'case_complete', client.complete)('reviewer', messages, None if final_turn else tools.schemas(), max_tokens=config.reviewer_max_tokens,
+                tool_choice='none' if final_turn else 'auto', token_limits=limits, response_schema=SCHEMAS['plan_reviewer'])
+        except GenerationError:
+            messages.append({'role':'user','content':'Generation failed validation. Return flags only using the inspected brief/tool evidence; abstain with flags=[] if unsupported.'})
+            response=getattr(llm, 'case_complete', client.complete)('reviewer',messages,None,max_tokens=config.reviewer_max_tokens,
+                token_limits=limits,response_schema=SCHEMAS['plan_reviewer'])
+            final_turn=True
         message = response['choices'][0]['message']
         calls = message.get('tool_calls') or []
         if not calls:
             from .providers import ProviderClient
             if not final_turn and not response.get('_schema_applied') and isinstance(client, ProviderClient):
-                response = client.complete('reviewer', messages, None, max_tokens=config.reviewer_max_tokens,
+                response = getattr(llm, 'case_complete', client.complete)('reviewer', messages, None, max_tokens=config.reviewer_max_tokens,
                     token_limits=limits, response_schema=SCHEMAS['plan_reviewer'])
                 message = response['choices'][0]['message']
             try:

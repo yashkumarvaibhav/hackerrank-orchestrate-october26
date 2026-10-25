@@ -218,3 +218,7 @@ rejected individually so independently valid candidates survive. No source/time
 check is relaxed. HTTP 429 now advances to the configured fallback with persisted
 Retry-After; only allowlisted numeric quota headers are retained. Actual Cerebras
 request quotas, rather than the earlier token-only estimate, explained the waits.
+
+Case-stage outage recovery preserves the code plan. An exhausted review or investigator provider chain retries the same completion twice with 1s/2s backoff, retaining tool history and the original hard token/dispatch caps. If still unavailable, the stage records status=unavailable and decision_preserved=true, discards partial facts/flags, and the run continues. The final summary and degraded_cases.json name affected case IDs/stages. Cache-only misses and hard budget exhaustion remain visible failures. The investigator chain is Cerebras, Groq, then Mistral ministral-14b-latest. The reported 05:20 IST transport interruption was a local network outage; it is not evidence of a Groq defect.
+
+Positive intake followed by a negative or null investigator authorization receives the same focused scope check. Accepted quoted intent clears stale disagreement on replan. All investigation passes, including alias retrieval and the reviewer handoff, share six total dispatches per case; models still cannot write output status or steps.

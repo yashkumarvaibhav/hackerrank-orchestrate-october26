@@ -35,8 +35,8 @@ class AuditEngine:
                 self.token_owners[alias].add(uid)
         self.workflow = WorkflowAttribution(self.inputs, self.identity, self.index, self.token_owners)
 
-    def audit(self, case, mode=None, _investigated=False, intent_override=None, reviewer_result=None):
-        s = self.audit_state(case, mode, _investigated, intent_override)
+    def audit(self, case, mode=None, _investigated=False, intent_override=None, reviewer_result=None, tool_budget=None):
+        s = self.audit_state(case, mode, _investigated, intent_override,tool_budget)
         self.stage_intent(s)
         if s.get("decision") is None:
             for stage in (self.stage_identity, self.stage_evidence, self.stage_state,
@@ -54,9 +54,10 @@ class AuditEngine:
             return Decision(case["case_id"], "INCOMPLETE", [], decision.diagnostics)
         return decision
 
-    def audit_state(self, case, mode=None, _investigated=False, intent_override=None):
+    def audit_state(self, case, mode=None, _investigated=False, intent_override=None,tool_budget=None):
         return {"case": case, "mode": mode or self.config.attribution,
-                "investigated": _investigated, "intent_override": intent_override}
+                "investigated": _investigated, "intent_override": intent_override,
+                "tool_budget":max(0,min(6,getattr(self.config,'max_tool_calls',6),tool_budget if tool_budget is not None else 6))}
 
     @staticmethod
     def should_investigate(s):
@@ -74,6 +75,7 @@ class AuditEngine:
             disagreement = intent['disagreement']
         if intent_override is not None:
             authorized, intent_source = intent_override, 'investigator_quote_validated' 
+            disagreement = False
         diagnostics = {"attribution_mode": mode, "intent_source": intent_source, "llm_intent": "stub",
             "uncertainty": [], "pending_artifacts": [], "ownership_links": {},
             "authorization_resolved": type(authorized) is bool}
@@ -215,8 +217,10 @@ class AuditEngine:
         aliases, keys = s["aliases"], s["keys"]
         authorized, _investigated = s["authorized"], s["investigated"]
         if self.should_investigate(s):
-            result = self.llm.investigate(case, AuditTools(self, case, aliases, keys, mode), diagnostics)
+            result = self.llm.investigate(case, AuditTools(self, case, aliases, keys, mode,s.get('tool_budget',6)), diagnostics)
             diagnostics['investigation'] = result
+            if result.get('status') == 'unavailable':
+                return  # Keep the code plan; partial model facts are unusable.
             if self.config.live:
                 accepted, rejected = 0, []
                 for fact in result.get('facts', []):
@@ -242,7 +246,8 @@ class AuditEngine:
                     self.workflow = WorkflowAttribution(self.inputs,self.identity,self.index,self.token_owners)
                     updated = self.audit(case,mode,_investigated=True,
                                          intent_override=override if override is not None else s.get('intent_override'),
-                                         reviewer_result=diagnostics.get('plan_review'))
+                                         reviewer_result=diagnostics.get('plan_review'),
+                                         tool_budget=max(0,s.get('tool_budget',6)-result.get('tool_calls',0)))
                     result['replanned'] = True
                     updated.diagnostics['investigation_history'] = [result]+updated.diagnostics.get('investigation_history', [])
                     updated.diagnostics['investigation'] = result

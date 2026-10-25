@@ -13,7 +13,7 @@ import unittest
 import urllib.error
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit.config import Config
-from audit.providers import ProviderClient, ProviderError, BudgetExceeded, load_dotenv
+from audit.providers import ProviderClient, ProviderError, GenerationError, BudgetExceeded, load_dotenv
 from audit.live import LiveLLM
 from audit.semantic import validated_fact, artifact_context
 from audit.identity import IdentityIndex
@@ -145,6 +145,42 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(http.bodies[1]['model'],'openai/gpt-oss-120b')
         self.assertEqual(c.tpm['cerebras'],30000)
         self.assertNotIn('never-save-this',c.quota_path.read_text())
+
+    def test_invalid_generation_does_not_disable_the_model(self):
+        error=urllib.error.HTTPError('https://example.test',400,'redacted',{},
+            io.BytesIO(b'{"error":{"code":"tool_use_failed","message":"do not log this body"}}'))
+        http=FakeHTTP([error,completion(),completion()]);c=ProviderClient(self.config,opener=http)
+        c.complete('intent',[{'role':'user','content':'first'}])
+        c.complete('intent',[{'role':'user','content':'second'}])
+        self.assertEqual([b['model'] for b in http.bodies],['ministral-14b-latest','openai/gpt-oss-20b','ministral-14b-latest'])
+        self.assertEqual(next(e for e in c.events if e['status']=='error')['error_category'],'tool_use_failed')
+        self.assertNotIn('do not log this body',c.ledger.read_text())
+
+    def test_generation_failure_and_repaired_final_are_replayable_without_http(self):
+        error=urllib.error.HTTPError('https://example.test',400,'redacted',{},
+            io.BytesIO(b'{"error":{"code":"tool_use_failed"}}'))
+        c=ProviderClient(self.config,opener=FakeHTTP([error,completion()]))
+        c.roles['intent']=['mistral:ministral-14b-latest']
+        first=[{'role':'user','content':'initial'}];final=first+[{'role':'user','content':'final format'}]
+        with self.assertRaises(GenerationError):c.complete('intent',first)
+        c.complete('intent',final)
+        http=FakeHTTP([]);resumed=ProviderClient(replace(self.config,cache_only=True),opener=http)
+        resumed.roles['intent']=c.roles['intent']
+        with self.assertRaises(GenerationError):resumed.complete('intent',first)
+        resumed.complete('intent',final)
+        self.assertFalse(http.bodies)
+
+    def test_groq_schema_final_turn_serializes_tool_trace_as_untrusted_data(self):
+        from audit.response_schemas import SCHEMAS
+        c=ProviderClient(self.config,opener=FakeHTTP([completion('{"facts":[]}')]))
+        c.roles['investigator']=['groq:openai/gpt-oss-120b'];http=c.opener
+        messages=[{'role':'system','content':'fixture'}, {'role':'user','content':'inspect'},
+            {'role':'assistant','tool_calls':[{'id':'call-1','type':'function','function':{'name':'get_policy','arguments':'{}'}}]},
+            {'role':'tool','tool_call_id':'call-1','content':'{"evidence_id":"fixture_source"}'}]
+        c.complete('investigator',messages,None,response_schema=SCHEMAS['investigator'])
+        sent=http.bodies[0]['messages']
+        self.assertTrue(all(m['role'] in {'system','user'} for m in sent))
+        self.assertIn('call-1',sent[-1]['content']);self.assertIn('fixture_source',sent[-1]['content'])
     def test_target_errors_fall_back_without_leaking_body(self):
         http = FakeHTTP([urllib.error.HTTPError('https://example.test',401,'secret-test',{},None),
                          urllib.error.HTTPError('https://example.test',403,'secret-test',{},None)])
@@ -320,6 +356,22 @@ class SemanticTests(unittest.TestCase):
 
 
 class OrchestrationTests(unittest.TestCase):
+    def test_unresolved_positive_intake_gets_bounded_focused_scope_review(self):
+        client=object.__new__(LiveLLM);client.config=Config();client.prompt=lambda name:name
+        text='Erase my contact fields, retain the shared thread.'
+        client.intents={text:{'regex':True,'primary':{'authorized':None}}}
+        def complete(role,messages,tools,**kwargs):
+            if kwargs['tool_choice']=='required':
+                return completion(None,[{'id':'anchor','type':'function','function':{'name':'resolve_identity','arguments':'{}'}}])
+            scoped='intent_review' in messages[0]['content']
+            return completion(json.dumps({'facts':[],'intent':{'authorized':True if scoped else None,'quote':'my contact fields'}}))
+        client.client=SimpleNamespace(complete=complete)
+        dispatches=[]
+        tools=SimpleNamespace(schemas=lambda:[{'function':{'name':'resolve_identity'}}],
+                             dispatch=lambda *args:dispatches.append(args) or {'user_id':'user_900001'})
+        result=client.investigate({'request_text':text},tools,{'investigation_reasons':['intent_disagreement','unclear_intent']})
+        self.assertTrue(result['intent']['authorized']);self.assertIsNone(result['initial_intent']['authorized'])
+        self.assertEqual(result['tool_calls'],2);self.assertEqual(len(dispatches),2)
     def test_intent_missing_or_conflicting_quote_routes_investigation(self):
         client=object.__new__(LiveLLM);client.intents={};client.intent_diagnostics=[];client.prompt=lambda name:'fixture'
         def complete(role,messages,**kwargs):

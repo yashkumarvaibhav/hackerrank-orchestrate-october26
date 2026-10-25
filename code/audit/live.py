@@ -3,10 +3,23 @@ import base64
 import hashlib
 import json
 import subprocess
-from .providers import ProviderClient, parse_json, atomic_json
+from .providers import ProviderClient, ProviderError, GenerationError, parse_json, atomic_json
 from .llm import fallback_intent
 from .models import RESOURCE
 from .response_schemas import SCHEMAS, validate_shape
+
+
+class _StageTools:
+    """Count actual dispatches even if a later completion is unavailable."""
+    def __init__(self, tools):
+        self.tools, self.calls = tools, 0
+
+    def __getattr__(self, name):
+        return getattr(self.tools, name)
+
+    def dispatch(self, *args):
+        self.calls += 1
+        return self.tools.dispatch(*args)
 
 
 class LiveLLM:
@@ -80,7 +93,35 @@ class LiveLLM:
 
     def review_plan(self, case, tools, diagnostics, steps):
         from .reviewer import review_plan
-        return review_plan(self, case, tools, diagnostics, steps)
+        counted = _StageTools(tools)
+        start = len(getattr(self.client, 'events', []))
+        try:
+            return review_plan(self, case, counted, diagnostics, steps)
+        except ProviderError as exc:
+            result = self._unavailable(exc, counted.calls)
+            result.update(flags=[], handoff=[])
+            events = getattr(self.client, 'events', [])[start:]
+            result['execution'] = {'model_responses':sum(e.get('status') in {'cached','success'} for e in events),
+                                   'http_attempts':sum(e.get('status')=='started' for e in events)}
+            return result
+
+    def case_complete(self, *args, **kwargs):
+        """Retry the failed completion, preserving tool history and all token caps."""
+        for attempt in range(3):
+            try:
+                return self.client.complete(*args, **kwargs)
+            except GenerationError:
+                raise  # The controller has its own single format-only repair.
+            except ProviderError:
+                if self.config.cache_only or attempt == 2:
+                    raise
+                self.client.sleep(2 ** attempt)
+
+    def _unavailable(self, exc, count):
+        if self.config.cache_only:
+            raise exc  # A missing replay is not evidence of a live outage.
+        return {'status':'unavailable', 'reason':str(exc), 'tool_calls':count, 'facts':[],
+                'decision_preserved':True}
 
     def read_artifact(self, path, manifest, extracted_text):
         """One image request per PNG; PDFs use their clean text, without rendering."""
@@ -119,10 +160,21 @@ class LiveLLM:
                  'provider_model':response.get('model'),'pages':1 if image else len([p for p in extracted_text.split('\f') if p.strip()])}]
 
     def investigate(self, case, tools, diagnostics, _scope_review=False):
+        counted = _StageTools(tools)
+        start = len(getattr(self.client, 'events', []))
+        try:
+            return self._investigate(case, counted, diagnostics, _scope_review)
+        except ProviderError as exc:
+            return self._record_investigation_execution(self._unavailable(exc, counted.calls), True, start)
+
+    def _investigate(self, case, tools, diagnostics, _scope_review=False):
         from .alias_search import GAP_REASONS, alias_search
         reasons=set(diagnostics.get('investigation_reasons',[]))
         core=reasons-GAP_REASONS
         event_start=len(getattr(self.client,'events',[]))
+        budget=max(0,min(6,self.config.max_tool_calls,getattr(tools,'dispatch_budget',6)))
+        if not budget:
+            return self._record_investigation_execution({'status':'case_tool_budget_exhausted','tool_calls':0,'facts':[]},False,event_start)
         if not reasons&GAP_REASONS:
             result=self._investigate_core(case,tools,diagnostics,_scope_review)
             return self._record_investigation_execution(result,True,event_start)
@@ -130,7 +182,7 @@ class LiveLLM:
         # retrieval never changes intent or consumes more than six total dispatches.
         result=self._investigate_core(case,tools,{**diagnostics,'investigation_reasons':sorted(core)},_scope_review) if core else {
             'status':'alias_only','tool_calls':0,'facts':[]}
-        remaining=max(0,min(6,self.config.max_tool_calls)-result['tool_calls'])
+        remaining=max(0,budget-result['tool_calls'])
         phase=alias_search(tools,diagnostics,self.client,self.config,min(3,remaining))
         result['facts']=result.get('facts',[])+phase['facts']
         result['tool_calls']+=phase['tool_calls']
@@ -162,19 +214,30 @@ class LiveLLM:
         reasons = set(diagnostics.get('investigation_reasons',[]))
         intent_only = bool(reasons) and reasons <= {'intent_disagreement','unclear_intent'}
         review_only = reasons == {'plan_review_flag'} and bool(diagnostics.get('reviewer_handoff_brief'))
-        tool_limit = 1 if intent_only else min(3 if review_only else 6,self.config.max_tool_calls)
+        budget=max(0,min(6,self.config.max_tool_calls,getattr(tools,'dispatch_budget',6)))
+        tool_limit = min(1 if intent_only else 3 if review_only else 6,budget)
         for round_no in range(7):
             schemas = tools.schemas()
             if intent_only:
                 schemas = [s for s in schemas if s['function']['name'] == 'resolve_identity']
             choice = 'required' if round_no == 0 else ('none' if count >= tool_limit else 'auto')
-            response = self.client.complete('investigator',messages,schemas if choice != 'none' else None,max_tokens=1500,
-                tool_choice=choice, response_schema=SCHEMAS['investigator'])
+            try:
+                response = self.case_complete('investigator',messages,schemas if choice != 'none' else None,max_tokens=1500,
+                    tool_choice=choice, response_schema=SCHEMAS['investigator'])
+            except GenerationError:
+                # One format-only recovery, without more tool dispatches. Facts
+                # and intent remain unusable unless a tool was actually read.
+                messages.append({'role':'user','content':'Tool/output generation failed validation. Finish with JSON using the inspected sources; return facts=[] if no new grounded fact is available.'})
+                try:
+                    response=self.case_complete('investigator',messages,None,max_tokens=1500,response_schema=SCHEMAS['investigator'])
+                except GenerationError:
+                    return {'status':'invalid_generation','tool_calls':count,'facts':[]}
+                choice='none'
             message = response['choices'][0]['message']
             calls = message.get('tool_calls') or []
             if not calls:
                 if schemas and choice != 'none' and not response.get('_schema_applied') and isinstance(self.client, ProviderClient):
-                    response = self.client.complete('investigator',messages,None,max_tokens=1500,
+                    response = self.case_complete('investigator',messages,None,max_tokens=1500,
                                                    response_schema=SCHEMAS['investigator'])
                     message = response['choices'][0]['message']
                 try:
@@ -188,9 +251,9 @@ class LiveLLM:
                 proposal = finished.get('intent')
                 intake = self.intents.get(case['request_text'],{})
                 positive = intake.get('regex') is True or (intake.get('primary') or {}).get('authorized') is True
-                if (not _scope_review and intent_only and self.config.max_tool_calls >= 2 and isinstance(proposal,dict)
-                        and proposal.get('authorized') is False and positive):
-                    # A negative review that overturns explicit intake requires a
+                if (not _scope_review and intent_only and budget >= 2 and isinstance(proposal,dict)
+                        and proposal.get('authorized') is not True and positive):
+                    # Negative or unresolved reviews of positive intake require a
                     # focused scope check. Reuse the same read-only identity tool;
                     # both passes together dispatch at most two calls (under six).
                     reviewed = self._investigate_core(case,tools,diagnostics,_scope_review=True)

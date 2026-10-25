@@ -10,9 +10,10 @@ from .models import timestamp
 
 
 class AuditTools:
-    def __init__(self, engine, case, aliases, keys, mode):
+    def __init__(self, engine, case, aliases, keys, mode, dispatch_budget=6):
         self.engine, self.case = engine, case
         self.aliases, self.keys, self.mode = aliases, keys, mode
+        self.dispatch_budget = max(0,min(6,dispatch_budget))
 
     @staticmethod
     def schemas():

@@ -15,7 +15,8 @@
     ],
     "investigator": [
       "cerebras:gpt-oss-120b",
-      "groq:openai/gpt-oss-120b"
+      "groq:openai/gpt-oss-120b",
+      "mistral:ministral-14b-latest"
     ],
     "reviewer": [
       "mistral:ministral-14b-latest",
