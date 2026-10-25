@@ -16,6 +16,35 @@ AT = '2026-10-01T00:00:00Z'
 
 
 class SubmissionFixes(unittest.TestCase):
+    def test_malformed_provider_bodies_fall_back_without_caching(self):
+        import io
+        import json
+        import os
+        from tempfile import TemporaryDirectory
+        from audit.providers import ProviderClient, ProviderError
+        valid = {'choices': [{'message': {'content': '{}'}}],
+                 'usage': {'prompt_tokens': 1, 'completion_tokens': 1}}
+        malformed = [[], None, {}, {'choices': []}, {'choices': [{}]},
+                     {'choices': [{'message': None}]}, {'choices': [{'message': 'bad'}]},
+                     {**valid, 'usage': None}, {**valid, 'usage': {'completion_tokens': 'bad'}}]
+        for bad in malformed:
+            with self.subTest(body=bad), TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                    'MISTRAL_API_KEY': 'fixture', 'GROQ_API_KEY': 'fixture'}):
+                responses = iter([bad, valid])
+                client = ProviderClient(Config(root=Path(tmp)),
+                    opener=lambda *a, **k: io.BytesIO(json.dumps(next(responses)).encode()))
+                self.assertEqual(client.complete('intent', [{'role': 'user', 'content': 'fixture'}])['choices'], valid['choices'])
+                cached = list((client.config.cache_dir/'live').glob('*.json'))
+                self.assertEqual(len(cached), 1)
+                self.assertEqual(json.loads(cached[0].read_text())['choices'], valid['choices'])
+                self.assertTrue(any(e['status'] == 'invalid_response' for e in client.events))
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, {'MISTRAL_API_KEY': 'fixture', 'GROQ_API_KEY': 'fixture'}):
+            client = ProviderClient(Config(root=Path(tmp)), opener=lambda *a, **k: io.BytesIO(b'null'))
+            with self.assertRaises(ProviderError):
+                client.complete('intent', [{'role': 'user', 'content': 'fixture'}])
+            self.assertFalse(list(client.config.cache_dir.rglob('requests/*.json')))
+            self.assertFalse(list(client.config.cache_dir.rglob('live/*.json')))
+
     def test_dependencies_override_operation_order_and_survive_serialization(self):
         from audit.evidence_index import EvidenceIndex
         from collections import defaultdict

@@ -529,20 +529,40 @@ class ProviderClient:
     def _accept_response(self, result, item, attempt_id, estimate, start, state, role, token_limits):
         """Account a parsed response and cache it; None when it has no completion choices."""
         target,provider,model,endpoint,key_name,body,key,path,timeout,api_style = item
-        if api_style=='gemini_native': result=self.normalize_native(result,model)
+        try:
+            if api_style=='gemini_native': result=self.normalize_native(result,model)
+            if not isinstance(result,dict) or not isinstance(result.get('usage',{}),dict):
+                raise ValueError('Invalid response object')
+            choices=result.get('choices')
+            if not isinstance(choices,list) or not choices:
+                raise ValueError('Missing completion choices')
+            for choice in choices:
+                if not isinstance(choice,dict) or not isinstance(choice.get('message'),dict):
+                    raise ValueError('Missing completion message')
+                message=choice['message']
+                if message.get('content') is not None and not isinstance(message['content'],str):
+                    raise ValueError('Invalid completion content')
+                calls=message.get('tool_calls') or []
+                if not isinstance(calls,list) or any(not isinstance(call,dict) or not isinstance(call.get('function'),dict)
+                        or not isinstance(call['function'].get('name'),str) or not isinstance(call['function'].get('arguments'),str)
+                        for call in calls):
+                    raise ValueError('Invalid tool calls')
+            if any(value is not None and (type(value) is not int or value < 0)
+                   for field,value in result.get('usage',{}).items() if field in {'prompt_tokens','completion_tokens','total_tokens'}):
+                raise ValueError('Invalid token usage')
+        except (ValueError,TypeError,AttributeError,KeyError):
+            state.real_failure = True
+            self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
+                status='invalid_response', attempt_id=attempt_id, input_tokens=None, output_tokens=None,
+                reserved_tokens=estimate, latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=0)
+            self.unavailable.add(target)
+            state.last=ProviderError(f'{provider}: malformed completion response')
+            return None
         usage = result.get('usage', {})
         inp, out = usage.get('prompt_tokens'), usage.get('completion_tokens')
         reported_out=out
         if type(inp) is int and type(usage.get('total_tokens')) is int and usage['total_tokens'] >= inp+(out or 0):
             out=usage['total_tokens']-inp
-        if not result.get('choices'):
-            state.real_failure = True
-            self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
-                status='invalid_response', attempt_id=attempt_id, input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
-                latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=0)
-            self.unavailable.add(target)
-            state.last=ProviderError(f'{provider}: missing completion choices')
-            return None
         rates = self.rates.get(target)
         paid = ((inp or 0)*rates[0] + (out or 0)*rates[1])/1e6 if rates else None
         self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
