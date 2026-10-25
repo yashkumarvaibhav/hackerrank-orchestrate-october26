@@ -7,7 +7,7 @@ For each request in `dataset/deletion_requests.csv` the agent decides whether th
 ## Setup
 
 - Python 3.10+ (developed and tested on 3.12). The code uses only the standard library; there is nothing to `pip install`. SQLite with JSON support (bundled with Python) reads the SQL snapshots.
-- `pdftotext` and `tesseract` on `PATH`, **only for a live run on new evidence**. The text extracted from the 15 PDF/PNG evidence files (default OCR and the second `--psm 6` pass) ships in `code/replay/extracted_text.json`, keyed by file SHA-256, and is read after the local cache and before any tool is run, so the default replay needs only Python. If a needed tool is missing, fails or times out, one warning names it, that file's text is treated as empty, the failure is recorded in `extraction_errors` (the case is flagged `artifact_extraction_errors`) and the run continues. On Debian/Ubuntu: `sudo apt-get install poppler-utils tesseract-ocr`.
+- `pdftotext` and `tesseract` on `PATH`, **only for a live run on new evidence**. The text extracted from the 15 PDF/PNG evidence files (default OCR and the second `--psm 6` pass) ships in `code/replay/extracted_text.json`, keyed by file SHA-256, and is read after the local cache and before any tool is run, so the default replay needs only Python. Missing manifest-listed files produce a warning and an `extraction_errors` entry instead of stopping the batch. If a needed tool is missing, fails or times out, one warning names it, that file's text is treated as empty, the failure is recorded in `extraction_errors` (the case is flagged `artifact_extraction_errors`) and the run continues. On Debian/Ubuntu: `sudo apt-get install poppler-utils tesseract-ocr`.
 - The challenge `dataset/` directory next to `code/` (it is not part of `code.zip`).
 
 ## Run
@@ -24,7 +24,7 @@ This reads `dataset/` and writes `output.csv` in the repository root.
 Other commands:
 
 ```bash
-python3 -m unittest discover -s code/tests -v        # 128 tests, about a second
+python3 -m unittest discover -s code/tests -v        # 138 tests, about a second
 python3 code/evaluation/main.py                       # score the 32 public samples (strict and relaxed) and run the custom cases; works keyless from the snapshot
 python3 code/evaluation/verify_clean_replay.py        # clean-copy, no-key, network-blocked replay check (about 5 minutes)
 python3 code/main.py --cache-only                     # replay with no network at all and no live fallback
@@ -74,8 +74,8 @@ These choices rest on cost, free-tier availability and observed behaviour, not o
 ## Scalability and robustness
 
 - **Content-addressed cache.** A request's identity is a hash of its role, canonical inputs, tools, schema and generation settings, excluding time, retries, paths and run ID. The first successful response is pinned, so reruns cannot drift when providers change. Wire-level responses are cached separately and each case's candidate facts are isolated from other cases.
-- **Resumable runs.** A logical run (`--run-id`) keeps an append-only call ledger and a persistent token budget under `.cache/`; repeating the command resumes with cached completions. Files are written atomically. `--rerun-degraded` recovers only unavailable cases from a complete checkpoint. One process should write a run/cache directory at a time.
-- **Rate-limit-aware fallback.** HTTP 429 moves immediately to the next configured model and records `Retry-After` as a persisted cooldown; numeric quota headers are kept so exhausted buckets are skipped; a full local per-minute token window advances to the next target; 5xx and transport errors get bounded backoff and fallback.
+- **Resumable runs.** A logical run (`--run-id`) keeps an append-only call ledger and a persistent token budget under `.cache/`; repeating the command resumes with cached completions. Files are written atomically. `--rerun-degraded` recovers cases with unavailable intent, comparison, media, reviewer or investigator stages from a complete checkpoint. A media outage conservatively marks every applicable case because unread evidence may hide its subject link. One process should write a run/cache directory at a time.
+- **Rate-limit-aware fallback.** Malformed HTTP 200 response envelopes are rejected before caching and advance to the next configured model. HTTP 429 moves immediately to the next configured model and records `Retry-After` as a persisted cooldown; numeric quota headers are kept so exhausted buckets are skipped; a full local per-minute token window advances to the next target; 5xx and transport errors get bounded backoff and fallback.
 - **Cooldown waits.** If every eligible target is only cooling down, the controller waits for the earliest expiry (up to 600 s per completion, in sleeps of at most 30 s) without spending retries or tokens.
 - **Token caps.** A persistent global cap (`--token-cap`, default 200,000; 15,000,000 for the full run) charges a conservative reservation before every attempt and stops new inference when reached. Smaller hard caps apply per case (45,000 for the reviewer), for the reviewer (4,000,000) and for optional alias interpretation (12,000), plus output limits (600 tokens for the reviewer, 1,500 for the investigator) and at most six tool dispatches per case.
 - **Outage degradation.** If a model stage is unavailable after retries, the case keeps its code-derived decision, the stage is recorded as unavailable and listed in `degraded_cases.json`, and the batch continues. Cache misses without keys degrade the same way and print a warning.

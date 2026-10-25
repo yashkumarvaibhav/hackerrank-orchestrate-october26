@@ -6,6 +6,7 @@
       "hash_seed": 17,
       "exit_code": 0,
       "no_env_file": true,
+      "path_only_python3": true,
       "no_initial_runtime_cache": true,
       "no_initial_output": true,
       "no_prior_case_diagnostics": true,
@@ -18,13 +19,14 @@
       "rows": 518,
       "byte_identical": true,
       "sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
-      "seconds": 159.006
+      "seconds": 134.742
     },
     {
       "command": "python3 code/main.py",
       "hash_seed": 101,
       "exit_code": 0,
       "no_env_file": true,
+      "path_only_python3": true,
       "no_initial_runtime_cache": true,
       "no_initial_output": true,
       "no_prior_case_diagnostics": true,
@@ -37,7 +39,7 @@
       "rows": 518,
       "byte_identical": true,
       "sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
-      "seconds": 141.486
+      "seconds": 154.74
     }
   ]
 }

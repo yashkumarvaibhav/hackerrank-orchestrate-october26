@@ -136,3 +136,17 @@ Sample non-regression does not establish hidden-label accuracy. Missing attribut
 ## Reproduce
 
 `python3 code/main.py --live --run-id reproducible-full-v2 --token-cap 15000000` generates root output.csv. Repeat with --cache-only for replay. Run the public evaluator with the same run ID/cap and both attribution modes; the design-report CLI accepts its saved metrics JSON. Cache content and credentials are not committed.
+
+## Final submission hardening
+
+Five independent fixes, each with a regression test in `code/tests/test_submission_fixes.py`:
+
+- Remediation enforces downstream-before-source dependencies, with canonical ties, while keeping flow shutdowns and restore blocks first. Dependency evidence must meet the audit cutoff; serialization validates the resulting order.
+- Malformed HTTP 200 completion envelopes (including null/array bodies and absent choices/messages) advance provider fallback without entering response caches; exhaustion becomes a stage-unavailable result.
+- Strict identity resolution ignores future identity-change events, including their old values. Relaxed identity resolution is unchanged.
+- Missing manifest-listed evidence produces a warning and an extraction error, preserving the rest of the batch, including when a PDF/PNG is missing in live mode.
+- Intent, comparison and media outages enter degraded-case recovery alongside reviewer/investigator failures. Media outages conservatively select applicable cases because an unread file may hide its subject link. Successful retries clear the failure markers.
+
+The repository suite passes all 138 tests. The source archive omits AGENTS.md, so its repository-only integrity check is skipped: 138 tests run, 137 pass, one skips. A fresh keyless, network-blocked `python3 code/evaluation/main.py` reproduces all strict and relaxed metrics above, with no unavailable stages; all seven custom cases pass. The strict fix does not change aliases on the supplied requests, so the sample numbers and shipped model-response bundle remain unchanged.
+
+After all five fixes, `python3 code/evaluation/verify_clean_replay.py` passes seeds 17 and 101 with only python3 on PATH. Both runs reproduce all 518 rows byte-for-byte and the same 2,450-response semantic sequence, with zero network attempts, zero fresh model calls and zero degraded cases. Output SHA-256 remains `ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9`.
