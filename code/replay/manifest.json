@@ -1,12 +1,12 @@
 {
-  "run_id": "data-fixes-20261025",
+  "run_id": "account-outcome-20261025",
   "scope": "full",
-  "requests": 2743,
-  "full_scope_requests": 2450,
-  "sample_only_requests": 293,
-  "successful_responses": 2450,
-  "successful_request_sequence_sha256": "d1be7e6f284768333f288eae7657561ba00dabd1441b2e6bf845c8673b5d30a8",
+  "requests": 2816,
+  "full_scope_requests": 2517,
+  "sample_only_requests": 299,
+  "successful_responses": 2517,
+  "successful_request_sequence_sha256": "d9d8982e9688f307c3f331ffad9d19b88fe8201d1366a8b7ef7aced5c9a069c1",
   "generation_failure_records": 0,
-  "bundle_sha256": "679a90f48646fdfb0ee8c8ff827b6b87c0043df2800777b6e2c458cce8886867",
+  "bundle_sha256": "d2fa47ec6894e9335f1f7716f0be90554ebf060a82e8039dc2d678e27f1989e5",
   "contents": "Actual model responses/control outcomes only; no final decisions or output rows."
 }

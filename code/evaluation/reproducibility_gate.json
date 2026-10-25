@@ -12,14 +12,14 @@
       "no_prior_case_diagnostics": true,
       "network_attempts": 0,
       "same_successful_request_sequence": true,
-      "replayed_responses": 2450,
+      "replayed_responses": 2517,
       "fresh_model_calls": 0,
       "degraded_cases": 0,
       "row_order_matches_requests": true,
       "rows": 518,
       "byte_identical": true,
-      "sha256": "39b68d4aff1dfb9dfbf1999c16d28558f02b1e2fbb3b723f4a8be5fa1952af71",
-      "seconds": 129.537
+      "sha256": "68eb91baab3ef10ebb1edb6f2ee52f082d6336865431eafb65a67aaf576849ab",
+      "seconds": 139.213
     },
     {
       "command": "python3 code/main.py",
@@ -32,14 +32,14 @@
       "no_prior_case_diagnostics": true,
       "network_attempts": 0,
       "same_successful_request_sequence": true,
-      "replayed_responses": 2450,
+      "replayed_responses": 2517,
       "fresh_model_calls": 0,
       "degraded_cases": 0,
       "row_order_matches_requests": true,
       "rows": 518,
       "byte_identical": true,
-      "sha256": "39b68d4aff1dfb9dfbf1999c16d28558f02b1e2fbb3b723f4a8be5fa1952af71",
-      "seconds": 125.793
+      "sha256": "68eb91baab3ef10ebb1edb6f2ee52f082d6336865431eafb65a67aaf576849ab",
+      "seconds": 125.534
     }
   ]
 }

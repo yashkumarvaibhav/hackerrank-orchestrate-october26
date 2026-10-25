@@ -18,13 +18,13 @@ python3 code/main.py
 
 This reads `dataset/` and writes `output.csv` in the repository root.
 
-- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json` and every extracted evidence text from `code/replay/extracted_text.json`; the former is a snapshot of the 2,743 model response/control records used by the final refreshed run (2,450 for the 518 requests, 293 more for scoring the public samples). No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
+- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json` and every extracted evidence text from `code/replay/extracted_text.json`; the former is a snapshot of the 2,816 model response/control records used by the final refreshed run (2,517 for the 518 requests, 299 more for scoring the public samples). No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
 - **With keys: live.** Put `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `GROQ_API_KEY` and `CEREBRAS_API_KEY` in a `.env` file in the repository root (or export them). Requests that the snapshot or the local cache already answers are still reused, and providers are called only for the rest. For a fully fresh generation, remove `code/replay/responses.json` and pass a new `--run-id`, for example `python3 code/main.py --live --run-id my-run --token-cap 15000000`.
 
 Other commands:
 
 ```bash
-python3 -m unittest discover -s code/tests -v        # 141 tests, about a second
+python3 -m unittest discover -s code/tests -v        # 143 tests, about a second
 python3 code/evaluation/main.py                       # score the 32 public samples (strict and relaxed) and run the custom cases; works keyless from the snapshot
 python3 code/evaluation/verify_clean_replay.py        # clean-copy, no-key, network-blocked replay check (about 5 minutes)
 python3 code/main.py --cache-only                     # replay with no network at all and no live fallback
@@ -77,7 +77,7 @@ These choices rest on cost, free-tier availability and observed behaviour, not o
 - **Resumable runs.** A logical run (`--run-id`) keeps an append-only call ledger and a persistent token budget under `.cache/`; repeating the command resumes with cached completions. Files are written atomically. `--rerun-degraded` recovers cases with unavailable intent, comparison, media, reviewer or investigator stages from a complete checkpoint. A media outage conservatively marks every applicable case because unread evidence may hide its subject link. One process should write a run/cache directory at a time.
 - **Rate-limit-aware fallback.** Malformed HTTP 200 response envelopes are rejected before caching and advance to the next configured model. HTTP 429 moves immediately to the next configured model and records `Retry-After` as a persisted cooldown; numeric quota headers are kept so exhausted buckets are skipped; a full local per-minute token window advances to the next target; 5xx and transport errors get bounded backoff and fallback.
 - **Cooldown waits.** If every eligible target is only cooling down, the controller waits for the earliest expiry (up to 600 s per completion, in sleeps of at most 30 s) without spending retries or tokens.
-- **Token caps.** A persistent global cap (`--token-cap`, default 200,000; 15,000,000 for the full run) charges a conservative reservation before every attempt and stops new inference when reached. Smaller hard caps apply per case (45,000 for the reviewer), for the reviewer (4,000,000) and for optional alias interpretation (12,000), plus output limits (600 tokens for the reviewer, 1,500 for the investigator) and at most six tool dispatches per case.
+- **Token caps.** A persistent global cap (`--token-cap`, default 200,000; 15,000,000 for the historical baseline; 3,000,000 for the current refresh) charges a conservative reservation before every attempt and stops new inference when reached. Smaller hard caps apply per case (45,000 for the reviewer), for the reviewer (4,000,000) and for optional alias interpretation (12,000), plus output limits (600 tokens for the reviewer, 1,500 for the investigator) and at most six tool dispatches per case.
 - **Outage degradation.** If a model stage is unavailable after retries, the case keeps its code-derived decision, the stage is recorded as unavailable and listed in `degraded_cases.json`, and the batch continues. Cache misses without keys degrade the same way and print a warning.
 - **Deterministic output.** Ordering, JSON serialization and tie-breaking are fixed; the clean-replay check runs two hash seeds and requires identical bytes.
 
@@ -87,20 +87,20 @@ All numbers are on the 32 public samples (`dataset/sample_output.csv`); the full
 
 | Attribution | Status | Step | Field | Sequence | Unordered step F1 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| strict | 100.00% | 61.54% | 71.94% | 31.25% | 90.76% |
-| relaxed (used for `output.csv`) | 100.00% | 68.72% | 77.80% | 40.62% | 93.15% |
+| strict | 100.00% | 66.67% | 75.46% | 34.38% | 91.97% |
+| relaxed (used for `output.csv`) | 100.00% | 76.92% | 83.37% | 50.00% | 94.88% |
 
 *Strict* also requires the evidence that links a resource to the user to be available at `audit_at`. *Relaxed* lets later evidence establish who owned an earlier resource; every state assertion and citation must still be captured and observed at or before `audit_at`. Relaxed recovers more grounded resources on the samples, but it departs from the strictest reading of the availability rule, which is why both are reported. The submitted `output.csv` has 351 `INCOMPLETE`, 157 `COMPLETE` and 10 `NOT_APPLICABLE` rows.
 
 ## Cost
 
-The data-fix refresh `data-fixes-20261025` made 62 additional HTTP attempts and measured 246,002 new tokens (474.91 per evaluation request), with a paid-equivalent estimate of $0.055841. Including the previously reported baseline logical run, measured consumption is 9,385,983 tokens and estimated paid equivalent is $2.068898. Actual cost is assumed $0 on free tiers, without billing verification. Full per-model, full/sample-scope and historical accounting is in [usage_report.md](code/evaluation/usage_report.md). A keyless replay makes zero fresh model calls.
+The account-ownership refresh `account-outcome-20261025` made 386 additional HTTP attempts and measured 1,388,547 new tokens (2680.59 per evaluation request), with a paid-equivalent estimate of $0.316628. Including the two previously reported logical runs, measured consumption is 10,774,530 tokens and estimated paid equivalent is $2.385526. Actual cost is assumed $0 on free tiers, without billing verification. Per-model and full/sample-scope accounting is in [usage_report.md](code/evaluation/usage_report.md). A keyless replay makes zero fresh model calls.
 
 ## Known limitations
 
-- Zero degraded cases means no unavailable provider/cache stages. The refreshed run separately records 80 cases with invalid investigator results (80 attempts); these results are discarded under the existing validators. Per-status counts and invalid alias interpretations are reported in full_run.json and evaluation_report.md.
-- Sample sequence accuracy is 31–41% and step-level accuracy 62–69%: some expected retained-record checks and resource links are not recovered, so scores for the 518 hidden rows may differ from the samples.
-- Where workflow evidence cannot assign a resource to one person (412 of 518 cases have ambiguous candidates), the resource is left out rather than guessed.
+- Zero degraded cases means no unavailable provider/cache stages. The refreshed run separately records 82 cases with invalid investigator results (82 attempts); these results are discarded under the existing validators. Per-status counts and invalid alias interpretations are reported in full_run.json and evaluation_report.md.
+- Sample sequence accuracy is 34–50% and step-level accuracy 67–77%: some expected retained-record checks and resource links are not recovered, so scores for the 518 hidden rows may differ from the samples.
+- Where workflow evidence cannot assign a resource to one person (379 of 518 cases have ambiguous candidates), the resource is left out rather than guessed.
 - Applicable cases with no observed violation and no recoverable verification are `COMPLETE` with `[]`, following the organizers' clarification.
 - PNG and PDF reading depends on vision models plus OCR cross-checks; ungrounded candidates are dropped (the final run accepted 28 of 50 candidate facts across 15 media files), so some facts visible to a human are missing.
 - Live runs on free tiers are bounded by provider quotas and cooldowns; a fresh live run is much slower than a replay and is not bit-reproducible, which is why the response snapshot is shipped.
@@ -110,4 +110,6 @@ The data-fix refresh `data-fixes-20261025` made 62 additional HTTP attempts and 
 
 `code/main.py` entry point · `code/audit/` engine, evidence index, policy, planner, providers, replay · `code/prompts/` role prompts · `code/knowledge/` source-linked policy notes · `code/replay/` response snapshot · `code/tests/` · `code/evaluation/` scoring, reports, replay check · `code/docs/decisions.md` design decisions.
 
-The legal-service and escaped-log fixes change exactly eight rows, with no status changes. Every step delta and its source evidence is listed in [data_fix_report.md](code/evaluation/data_fix_report.md).
+The preceding legal-service and escaped-log refresh changed exactly eight rows, with no status changes. Every step delta and its source evidence is listed in [data_fix_report.md](code/evaluation/data_fix_report.md).
+
+The account outcome tie-breaker adds exactly 68 account absence-verification steps in 68 rows, with no status changes or removed steps. Outcomes select a unique owner only; evidence still establishes state. The six relaxed sample additions all match the public expected output.

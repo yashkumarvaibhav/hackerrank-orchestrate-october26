@@ -242,36 +242,38 @@ Default no-key cache misses record a loud unavailable stage and preserve the cod
 
 Final comparison rejected one candidate-row change: a mixed resource/intent investigation confused required audit retention with withdrawal of an explicit deletion request. Positive-intake mixed investigations now reserve one of the same six dispatches for a focused consent-only review with resource/policy handoff context removed. Valid initial facts survive this review. Code rejects a negative consent override when its own affirmative quote contradicts that answer. Synthetic tests cover both the six-dispatch bound and this policy/consent separation; no case-specific prediction rule is added. The complete final pass is replayed under the same logical run and cumulative 15M cap; candidate/preliminary costs remain in round totals. Export selects only the final complete pass rather than earlier failed optional attempts.
 
-## 15. Abstain on resources whose owner is not in the data
+## 15. Abstain when ownership remains ambiguous
 
-In the default relaxed mode the 32 public samples expect 193 steps; 170 match and 23 are missed
-(plus 2 extra). All 23 are verification steps: 14 `VERIFY_RECORD_ABSENT`, 7 `VERIFY_RECORD_ANONYMIZED`
-and 2 `VERIFY_RECORD_PRESENT`. For 20 of them the resource appears in the participant data only in
-`deletion_worker` activity rows, whose details name no person. Eleven of those are also listed in bulk
-exports such as `evidence_92`, which show the resource's state (404, anonymized) but not whose it is; the
-other nine appear nowhere else. The remaining three (`account_004`, `audit_record_6645`,
-`audit_record_5569`) occur in no participant file at all, so nothing can recover them.
+The relaxed public samples expect 193 steps. After the account-only tie-breaker,
+176 match, 17 are missing and 2 are extra. The missing verification steps are
+8 VERIFY_RECORD_ABSENT, 7 VERIFY_RECORD_ANONYMIZED and 2 VERIFY_RECORD_PRESENT.
+The prior counts were 170 matches, 23 missing and 2 extra; the six recovered account
+checks are all public expected steps. Of the remaining 17 missing checks, 14 have
+worker records without direct subject identifiers. The other three resources
+(account_004, audit_record_6645, audit_record_5569) are absent from participant files.
 
-Ownership of those 20 can only come from the request windows, and the windows tie. Of the 550 requests
-(32 samples and 518 evaluation cases), 464 share their `reported_at` with at least one other request
-(37 pairs, 122 triples and 5 larger groups; only 86 are alone). Using the attribution rule in code,
-19 of the 20 worker events fall in a window with two or more candidate cases, and for three the worker row
-is later than the true owner's `reported_at`, so no window rule reaches it.
+Request windows still overlap: 464 of 550 requests share reported_at with another
+request. Request order is not a valid tie-breaker: the known sample batch pairs
+have six agreeing and seven disagreeing worker orders. A universal status/result
+mapping also fails across systems; the earlier narrow PARTIALLY_COMPLETE/PARTIAL
+mapping agreed on only 52 of 85 known sample pairs. It must not be applied to
+analytics, downstream copies or resource state.
 
-Two tempting tie-breakers do not hold up:
+The account-only exception below resolves six sample checks. Remaining zero/multiple
+matches retain their original candidate set. More model voting cannot supply a
+missing ownership fact, so unresolved resources remain omitted with diagnostics.
+These sample limitations do not establish hidden-label accuracy.
 
-- **Request order.** The 2026-08-30 batch was requested in the order case_29, case_28, case_27 (and 539),
-  but its worker deletions ran for 28 (10:46), 27 (10:57), 29 (11:06). Across the sample pairs that share a
-  batch and have a known worker event, 6 pairs agree on order and 7 disagree.
-- **Reported status against worker result** (COMPLETE with SUCCESS, NOT_STARTED with FAILED,
-  PARTIALLY_COMPLETE with PARTIAL). Among the 85 known sample pairs the mapping holds for 52 (61%). On the
-  20 missed events it leaves exactly one candidate for 4 (all correct), leaves 16 tied or empty, and removes
-  the true owner from 3 of the 17 events a window can reach (a successful anonymization for a NOT_STARTED
-  request, for example).
+## 16. Account outcome compatibility as an ownership tie-breaker
 
-Decision: leave these resources out rather than guess. Wrong steps are penalized as extras, and a guess
-would be right for only a minority of the tied events. A small judge model, more model voting or a
-different orchestration (see 7) cannot help, because the missing fact is not in the data: no field links
-these worker rows to a person. This is a known cap on sample sequence accuracy, not an unfinished fix. The
-figures come from the relaxed-mode sample predictions and the participant CSVs; they describe the public
-samples, and the same ambiguity is expected in the 518 evaluation cases.
+After the primary-slot filter in _candidates, a tied account_service event may keep
+one compatible subject: COMPLETE/SUCCESS, NOT_STARTED/FAILED, or
+PARTIALLY_COMPLETE/PARTIAL or SUCCESS. Apply the filter only if exactly one subject
+remains; otherwise preserve the tie. Existing singleton/primary ownership takes
+precedence. No operation result establishes state and no other system uses this rule.
+
+Deterministic relaxed comparison: six added public account absence checks
+(case_18, 20, 22, 25, 31, 32), all expected; 68 added checks in 68 of the 518 rows.
+No statuses, existing step content or relative order change. Strict deterministic
+samples separately gain four valid checks. The final refresh uses a new logical run,
+prior pinned responses and unchanged caps; only changed request hashes call models.

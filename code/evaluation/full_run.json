@@ -5,35 +5,35 @@
     "INCOMPLETE": 351,
     "NOT_APPLICABLE": 10
   },
-  "uncertain_cases": 483,
-  "cases_with_diagnostics": 493,
+  "uncertain_cases": 470,
+  "cases_with_diagnostics": 487,
   "investigation_reason_counts": {
-    "unavailable_state": 126,
-    "plan_review_flag": 337,
-    "missing_account_attribution": 228,
-    "intent_disagreement": 3
+    "unavailable_state": 127,
+    "plan_review_flag": 354,
+    "missing_account_attribution": 156,
+    "intent_disagreement": 4
   },
-  "workflow_new_resources": 35,
-  "workflow_ambiguous_cases": 412,
+  "workflow_new_resources": 107,
+  "workflow_ambiguous_cases": 379,
   "incomplete_without_findings": 0,
   "no_verification_cases": 2,
   "attribution_mode": "relaxed",
-  "seconds": 172.53,
+  "seconds": 1064.412,
   "usage": {
     "per_scope": {
       "full": {
-        "calls": 62,
-        "input_tokens": 236013,
-        "output_tokens": 9989,
-        "cache_hits": 4838,
-        "paid_equivalent_usd": 0.055841100000000005
+        "calls": 338,
+        "input_tokens": 1167931,
+        "output_tokens": 45628,
+        "cache_hits": 2181,
+        "paid_equivalent_usd": 0.2774811500000002
       },
       "sample": {
-        "calls": 0,
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "cache_hits": 301,
-        "paid_equivalent_usd": 0
+        "calls": 48,
+        "input_tokens": 168665,
+        "output_tokens": 6323,
+        "cache_hits": 259,
+        "paid_equivalent_usd": 0.03914694999999999
       }
     },
     "per_provider": {
@@ -41,7 +41,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 30,
+        "cache_hits": 15,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0,
@@ -50,531 +50,273 @@
         "charged_tokens": 0
       },
       "mistral": {
-        "calls": 48,
-        "successes": 48,
+        "calls": 311,
+        "successes": 311,
         "errors": 0,
-        "cache_hits": 4481,
-        "input_tokens": 188765,
-        "output_tokens": 7569,
-        "paid_equivalent_usd": 0.03926680000000001,
-        "reserved_tokens": 823442,
+        "cache_hits": 2118,
+        "input_tokens": 1065694,
+        "output_tokens": 41155,
+        "paid_equivalent_usd": 0.22136980000000017,
+        "reserved_tokens": 4718835,
         "unsettled_reserved_tokens": 0,
-        "charged_tokens": 196334
+        "charged_tokens": 1106849
       },
       "groq": {
-        "calls": 2,
-        "successes": 2,
-        "errors": 0,
-        "cache_hits": 79,
-        "input_tokens": 8301,
-        "output_tokens": 782,
-        "paid_equivalent_usd": 0.00171435,
-        "reserved_tokens": 36473,
-        "unsettled_reserved_tokens": 0,
-        "charged_tokens": 9083
+        "calls": 12,
+        "successes": 10,
+        "errors": 2,
+        "cache_hits": 41,
+        "input_tokens": 36904,
+        "output_tokens": 1824,
+        "paid_equivalent_usd": 0.006629999999999999,
+        "reserved_tokens": 204296,
+        "unsettled_reserved_tokens": 33978,
+        "charged_tokens": 72706
       },
       "cerebras": {
-        "calls": 12,
-        "successes": 12,
+        "calls": 63,
+        "successes": 63,
         "errors": 0,
-        "cache_hits": 549,
-        "input_tokens": 38947,
-        "output_tokens": 1638,
-        "paid_equivalent_usd": 0.01485995,
-        "reserved_tokens": 179121,
+        "cache_hits": 266,
+        "input_tokens": 233998,
+        "output_tokens": 8972,
+        "paid_equivalent_usd": 0.0886283,
+        "reserved_tokens": 1094887,
         "unsettled_reserved_tokens": 0,
-        "charged_tokens": 40585
+        "charged_tokens": 242970
       }
     },
-    "run_id": "data-fixes-20261025",
-    "live_calls": 62,
-    "cache_hits": 5139,
-    "input_tokens": 236013,
-    "output_tokens": 9989,
+    "run_id": "account-outcome-20261025",
+    "live_calls": 386,
+    "cache_hits": 2440,
+    "input_tokens": 1336596,
+    "output_tokens": 51951,
     "actual_cost_usd": 0,
-    "estimated_cost_usd": 0.05584110000000001,
-    "budget_charged_tokens": 246002,
+    "estimated_cost_usd": 0.3166281000000002,
+    "budget_charged_tokens": 1422525,
     "token_cap": 3000000,
     "budget_stops": [
       {
-        "cap": 12000,
-        "charged": 4411,
-        "requested_reservation": 8344,
-        "time": "2026-10-25T07:36:30.820533+00:00"
-      },
-      {
-        "cap": 12000,
-        "charged": 4411,
-        "requested_reservation": 8330,
-        "time": "2026-10-25T07:36:31.215135+00:00"
-      },
-      {
-        "cap": 12000,
-        "charged": 4411,
+        "cap": 282846,
+        "charged": 275783,
         "requested_reservation": 8329,
-        "time": "2026-10-25T07:36:33.323592+00:00"
+        "time": "2026-10-25T11:55:07.797044+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 8404,
-        "time": "2026-10-25T07:37:09.243766+00:00"
+        "time": "2026-10-25T11:56:59.062832+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 8371,
-        "time": "2026-10-25T07:37:10.944638+00:00"
+        "time": "2026-10-25T11:57:00.756470+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:37:11.438398+00:00"
+        "time": "2026-10-25T11:57:01.135060+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 8384,
-        "time": "2026-10-25T07:37:11.830018+00:00"
+        "time": "2026-10-25T11:57:01.475095+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 9251,
-        "time": "2026-10-25T07:37:11.984493+00:00"
+        "time": "2026-10-25T11:57:01.668194+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 9248,
-        "time": "2026-10-25T07:37:12.733971+00:00"
+        "time": "2026-10-25T11:57:02.223539+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:37:13.010255+00:00"
+        "time": "2026-10-25T11:57:02.493818+00:00"
       },
       {
-        "cap": 22006,
-        "charged": 14417,
+        "cap": 461008,
+        "charged": 453945,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:37:13.155270+00:00"
+        "time": "2026-10-25T11:57:02.645205+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 718087,
+        "charged": 711024,
         "requested_reservation": 8302,
-        "time": "2026-10-25T07:39:19.021712+00:00"
+        "time": "2026-10-25T11:59:11.091863+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 718087,
+        "charged": 711024,
         "requested_reservation": 8329,
-        "time": "2026-10-25T07:39:20.041202+00:00"
+        "time": "2026-10-25T11:59:11.969104+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 762879,
+        "charged": 755816,
         "requested_reservation": 8387,
-        "time": "2026-10-25T07:39:21.406481+00:00"
+        "time": "2026-10-25T11:59:37.368231+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 762879,
+        "charged": 755816,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:39:21.517277+00:00"
+        "time": "2026-10-25T11:59:37.469072+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 762879,
+        "charged": 755816,
         "requested_reservation": 8384,
-        "time": "2026-10-25T07:39:21.949502+00:00"
+        "time": "2026-10-25T11:59:37.870099+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 762879,
+        "charged": 755816,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:39:22.216047+00:00"
+        "time": "2026-10-25T11:59:38.047368+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 762879,
+        "charged": 755816,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:39:22.390567+00:00"
+        "time": "2026-10-25T11:59:38.207619+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 762879,
+        "charged": 755816,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:39:22.674197+00:00"
+        "time": "2026-10-25T11:59:38.361042+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 762879,
+        "charged": 755816,
         "requested_reservation": 8384,
-        "time": "2026-10-25T07:39:22.847070+00:00"
+        "time": "2026-10-25T11:59:38.601607+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 899890,
+        "charged": 892827,
         "requested_reservation": 8329,
-        "time": "2026-10-25T07:39:29.808763+00:00"
+        "time": "2026-10-25T12:01:00.738542+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 899890,
+        "charged": 892827,
         "requested_reservation": 9308,
-        "time": "2026-10-25T07:39:30.065154+00:00"
+        "time": "2026-10-25T12:01:01.074099+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 899890,
+        "charged": 892827,
         "requested_reservation": 8329,
-        "time": "2026-10-25T07:39:30.258702+00:00"
+        "time": "2026-10-25T12:01:01.369589+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 899890,
+        "charged": 892827,
         "requested_reservation": 8329,
-        "time": "2026-10-25T07:39:30.416358+00:00"
+        "time": "2026-10-25T12:01:01.445773+00:00"
       },
       {
-        "cap": 156188,
-        "charged": 148599,
+        "cap": 899890,
+        "charged": 892827,
         "requested_reservation": 8404,
-        "time": "2026-10-25T07:39:36.441994+00:00"
+        "time": "2026-10-25T12:01:08.352579+00:00"
       },
       {
-        "cap": 187030,
-        "charged": 179441,
-        "requested_reservation": 8366,
-        "time": "2026-10-25T07:40:09.418566+00:00"
-      },
-      {
-        "cap": 187030,
-        "charged": 179441,
+        "cap": 1071804,
+        "charged": 1064741,
         "requested_reservation": 9281,
-        "time": "2026-10-25T07:40:09.885540+00:00"
+        "time": "2026-10-25T12:03:30.690407+00:00"
       },
       {
-        "cap": 210438,
-        "charged": 202849,
+        "cap": 1174341,
+        "charged": 1167278,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:40:27.982772+00:00"
+        "time": "2026-10-25T12:04:31.801039+00:00"
       },
       {
-        "cap": 210438,
-        "charged": 202849,
+        "cap": 1174341,
+        "charged": 1167278,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:40:28.072054+00:00"
+        "time": "2026-10-25T12:04:31.987481+00:00"
       },
       {
-        "cap": 210438,
-        "charged": 202849,
+        "cap": 1174341,
+        "charged": 1167278,
         "requested_reservation": 8387,
-        "time": "2026-10-25T07:40:28.226622+00:00"
+        "time": "2026-10-25T12:04:32.136382+00:00"
       },
       {
-        "cap": 210438,
-        "charged": 202849,
+        "cap": 1174341,
+        "charged": 1167278,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:40:28.444713+00:00"
+        "time": "2026-10-25T12:04:32.185762+00:00"
       },
       {
-        "cap": 210438,
-        "charged": 202849,
+        "cap": 1174341,
+        "charged": 1167278,
         "requested_reservation": 8387,
-        "time": "2026-10-25T07:40:28.493609+00:00"
+        "time": "2026-10-25T12:04:32.255093+00:00"
       },
       {
-        "cap": 210438,
-        "charged": 202849,
+        "cap": 1174341,
+        "charged": 1167278,
         "requested_reservation": 9248,
-        "time": "2026-10-25T07:40:28.561462+00:00"
+        "time": "2026-10-25T12:04:32.341871+00:00"
       },
       {
-        "cap": 210438,
-        "charged": 202849,
+        "cap": 1174341,
+        "charged": 1167278,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:40:28.678160+00:00"
+        "time": "2026-10-25T12:04:32.579519+00:00"
       },
       {
-        "cap": 253591,
-        "charged": 246002,
+        "cap": 1201385,
+        "charged": 1194322,
         "requested_reservation": 9306,
-        "time": "2026-10-25T07:40:53.339170+00:00"
+        "time": "2026-10-25T12:04:54.758575+00:00"
       },
       {
-        "cap": 253591,
-        "charged": 246002,
+        "cap": 1205752,
+        "charged": 1198689,
         "requested_reservation": 8403,
-        "time": "2026-10-25T07:40:53.498180+00:00"
+        "time": "2026-10-25T12:05:02.769239+00:00"
       },
       {
-        "cap": 253591,
-        "charged": 246002,
+        "cap": 1249153,
+        "charged": 1242090,
         "requested_reservation": 8383,
-        "time": "2026-10-25T07:40:54.179157+00:00"
+        "time": "2026-10-25T12:05:30.208474+00:00"
       },
       {
-        "cap": 253591,
-        "charged": 246002,
+        "cap": 1249153,
+        "charged": 1242090,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:40:54.438126+00:00"
+        "time": "2026-10-25T12:05:30.705511+00:00"
       },
       {
-        "cap": 253591,
-        "charged": 246002,
+        "cap": 1249153,
+        "charged": 1242090,
         "requested_reservation": 8383,
-        "time": "2026-10-25T07:40:54.706677+00:00"
+        "time": "2026-10-25T12:05:31.609935+00:00"
       },
       {
-        "cap": 253591,
-        "charged": 246002,
+        "cap": 1249153,
+        "charged": 1242090,
         "requested_reservation": 8385,
-        "time": "2026-10-25T07:40:55.023709+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8344,
-        "time": "2026-10-25T07:46:15.075181+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8330,
-        "time": "2026-10-25T07:46:15.443997+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8329,
-        "time": "2026-10-25T07:46:17.130427+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8404,
-        "time": "2026-10-25T07:46:28.614704+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8371,
-        "time": "2026-10-25T07:46:30.452327+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:46:30.910303+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8384,
-        "time": "2026-10-25T07:46:31.237031+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 9251,
-        "time": "2026-10-25T07:46:31.369736+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 9248,
-        "time": "2026-10-25T07:46:32.009176+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:46:32.233062+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:46:32.365705+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8302,
-        "time": "2026-10-25T07:46:49.461283+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8329,
-        "time": "2026-10-25T07:46:50.695661+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8387,
-        "time": "2026-10-25T07:46:52.207375+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:46:52.283211+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8384,
-        "time": "2026-10-25T07:46:52.692269+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:46:53.026505+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:46:53.365351+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:46:53.773692+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8384,
-        "time": "2026-10-25T07:46:54.070870+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8329,
-        "time": "2026-10-25T07:47:02.205360+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 9308,
-        "time": "2026-10-25T07:47:02.601712+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8329,
-        "time": "2026-10-25T07:47:02.899838+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8329,
-        "time": "2026-10-25T07:47:03.124041+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8404,
-        "time": "2026-10-25T07:47:12.196480+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8366,
-        "time": "2026-10-25T07:47:16.955599+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 9281,
-        "time": "2026-10-25T07:47:17.552060+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:47:20.671850+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:47:20.819608+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8387,
-        "time": "2026-10-25T07:47:21.124281+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:47:21.405536+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8387,
-        "time": "2026-10-25T07:47:21.502315+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 9248,
-        "time": "2026-10-25T07:47:21.616019+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:47:21.787267+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 9306,
-        "time": "2026-10-25T07:47:24.927513+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8403,
-        "time": "2026-10-25T07:47:25.182175+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8383,
-        "time": "2026-10-25T07:47:26.360830+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:47:26.814704+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8383,
-        "time": "2026-10-25T07:47:27.399474+00:00"
-      },
-      {
-        "cap": 253591,
-        "charged": 246002,
-        "requested_reservation": 8385,
-        "time": "2026-10-25T07:47:28.023252+00:00"
+        "time": "2026-10-25T12:05:32.052450+00:00"
       }
     ],
     "per_model": {
@@ -582,7 +324,7 @@
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 30,
+        "cache_hits": 15,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0,
@@ -591,22 +333,22 @@
         "charged_tokens": 0
       },
       "mistral/ministral-14b-latest": {
-        "calls": 48,
-        "successes": 48,
+        "calls": 311,
+        "successes": 311,
         "errors": 0,
-        "cache_hits": 4481,
-        "input_tokens": 188765,
-        "output_tokens": 7569,
-        "paid_equivalent_usd": 0.03926680000000001,
-        "reserved_tokens": 823442,
+        "cache_hits": 2118,
+        "input_tokens": 1065694,
+        "output_tokens": 41155,
+        "paid_equivalent_usd": 0.22136980000000017,
+        "reserved_tokens": 4718835,
         "unsettled_reserved_tokens": 0,
-        "charged_tokens": 196334
+        "charged_tokens": 1106849
       },
       "groq/openai/gpt-oss-20b": {
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 68,
+        "cache_hits": 34,
         "input_tokens": 0,
         "output_tokens": 0,
         "paid_equivalent_usd": 0,
@@ -615,31 +357,31 @@
         "charged_tokens": 0
       },
       "cerebras/gpt-oss-120b": {
-        "calls": 12,
-        "successes": 12,
+        "calls": 63,
+        "successes": 63,
         "errors": 0,
-        "cache_hits": 549,
-        "input_tokens": 38947,
-        "output_tokens": 1638,
-        "paid_equivalent_usd": 0.01485995,
-        "reserved_tokens": 179121,
+        "cache_hits": 266,
+        "input_tokens": 233998,
+        "output_tokens": 8972,
+        "paid_equivalent_usd": 0.0886283,
+        "reserved_tokens": 1094887,
         "unsettled_reserved_tokens": 0,
-        "charged_tokens": 40585
+        "charged_tokens": 242970
       },
       "groq/openai/gpt-oss-120b": {
-        "calls": 2,
-        "successes": 2,
-        "errors": 0,
-        "cache_hits": 11,
-        "input_tokens": 8301,
-        "output_tokens": 782,
-        "paid_equivalent_usd": 0.00171435,
-        "reserved_tokens": 36473,
-        "unsettled_reserved_tokens": 0,
-        "charged_tokens": 9083
+        "calls": 12,
+        "successes": 10,
+        "errors": 2,
+        "cache_hits": 7,
+        "input_tokens": 36904,
+        "output_tokens": 1824,
+        "paid_equivalent_usd": 0.006629999999999999,
+        "reserved_tokens": 204296,
+        "unsettled_reserved_tokens": 33978,
+        "charged_tokens": 72706
       }
     },
-    "unknown_usage_calls": 0
+    "unknown_usage_calls": 2
   },
   "extraction_errors": [],
   "live": true,
@@ -10379,42 +10121,42 @@
     "model_disagreements": 6
   },
   "investigation_execution": {
-    "routed_cases": 487,
-    "llm_investigator_cases": 346,
-    "alias_search_cases": 316,
-    "alias_interpretation_cases": 6,
-    "any_llm_investigation_cases": 348,
-    "new_http_cases": 0,
-    "core_model_responses": 1345,
-    "alias_model_responses": 6,
-    "alias_tool_dispatches": 944,
+    "routed_cases": 474,
+    "llm_investigator_cases": 362,
+    "alias_search_cases": 262,
+    "alias_interpretation_cases": 8,
+    "any_llm_investigation_cases": 366,
+    "new_http_cases": 71,
+    "core_model_responses": 1410,
+    "alias_model_responses": 8,
+    "alias_tool_dispatches": 782,
     "reviewer_cases": 508,
-    "reviewer_flagged_cases": 337,
-    "reviewer_abstained_cases": 81,
+    "reviewer_flagged_cases": 354,
+    "reviewer_abstained_cases": 73,
     "reviewer_model_responses": 1016,
     "reviewer_tool_dispatches": 508,
-    "reviewer_input_tokens": 0,
-    "reviewer_output_tokens": 0,
+    "reviewer_input_tokens": 359226,
+    "reviewer_output_tokens": 22529,
     "intent_stage_cases": 518,
     "intent_valid_response_cases": 512,
     "comparison_valid_response_cases": 514,
     "any_postplan_model_cases": 512,
-    "reviewer_valid_flags": 552,
-    "reviewer_rejected_flags": 311,
-    "investigator_tool_dispatches": 1880,
+    "reviewer_valid_flags": 571,
+    "reviewer_rejected_flags": 315,
+    "investigator_tool_dispatches": 1763,
     "max_case_investigator_dispatches": 6,
     "investigator_budget_exhausted_cases": 0,
     "reviewer_attempted_cases": 508,
     "reviewer_unavailable_cases": 0,
     "investigator_unavailable_cases": 0,
-    "investigator_invalid_result_cases": 80,
-    "investigator_invalid_result_attempts": 80,
+    "investigator_invalid_result_cases": 82,
+    "investigator_invalid_result_attempts": 82,
     "investigator_alias_invalid_response_cases": 1,
     "investigator_result_status_counts": {
-      "alias_only": 141,
-      "invalid_json": 80,
-      "finished": 266,
-      "not_needed": 25,
+      "alias_only": 112,
+      "invalid_json": 82,
+      "finished": 280,
+      "not_needed": 38,
       "unset": 6
     }
   },

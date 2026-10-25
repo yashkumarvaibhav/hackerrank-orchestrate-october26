@@ -90,6 +90,48 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(links)
         self.assertEqual(len(ambiguity), 2)
 
+    def test_account_outcome_singleton_breaks_only_ownership_ties(self):
+        for status, result, other in [("COMPLETE", "SUCCESS", "NOT_STARTED"),
+                                      ("NOT_STARTED", "FAILED", "COMPLETE"),
+                                      ("PARTIALLY_COMPLETE", "PARTIAL", "COMPLETE"),
+                                      ("PARTIALLY_COMPLETE", "SUCCESS", "NOT_STARTED")]:
+            with self.subTest(status=status, result=result):
+                cases = [dict(case("fixture_1", "subject-a"), reported_status=status),
+                         dict(case("fixture_2", "subject-b"), reported_status=other)]
+                worker = dict(event("event-a", "account_service", "account_990001"), reported_result=result)
+                wf = resolver(cases, [worker])
+                links, ambiguity = wf.resources_for("subject-a", CUTOFF, "strict")
+                self.assertEqual([x["resource_id"] for x in links], ["account_990001"])
+                self.assertFalse(ambiguity)
+                self.assertEqual(wf.resources_for("subject-b", CUTOFF, "strict"), ([], []))
+                self.assertFalse(any("state" in x or "reported_result" in x for x in links))
+
+    def test_outcome_filter_preserves_ties_nonaccounts_and_primary_slots(self):
+        cases = [dict(case("fixture_1", "subject-a"), reported_status="COMPLETE"),
+                 dict(case("fixture_2", "subject-b"), reported_status="PARTIALLY_COMPLETE")]
+        for result in ("SUCCESS", "FAILED", "UNKNOWN"):
+            with self.subTest(result=result):
+                worker = dict(event("event-a", "account_service", "account_990001"), reported_result=result)
+                links, ambiguity = resolver(cases, [worker]).resources_for("subject-a", CUTOFF, "strict")
+                self.assertFalse(links)
+                self.assertEqual(ambiguity[0]["candidate_users"], ["subject-a", "subject-b"])
+        third = dict(case("fixture_3", "subject-c"), reported_status="NOT_STARTED")
+        worker = dict(event("event-a", "account_service", "account_990001"), reported_result="SUCCESS")
+        links, ambiguity = resolver(cases + [third], [worker]).resources_for("subject-c", CUTOFF, "strict")
+        self.assertFalse(links)
+        self.assertEqual(ambiguity[0]["candidate_users"], ["subject-a", "subject-b", "subject-c"])
+        cases[1]["reported_status"] = "NOT_STARTED"
+        worker = dict(event("event-a", "analytics_platform", "analytics_990001"), reported_result="SUCCESS")
+        known = [("account_service", "account_990011", "subject-a")]
+        links, ambiguity = resolver(cases, [worker], known).resources_for("subject-a", CUTOFF, "strict")
+        self.assertFalse(links)
+        self.assertEqual(ambiguity[0]["candidate_users"], ["subject-a", "subject-b"])
+        worker["target_system"], worker["resource_id"] = "account_service", "account_990001"
+        # The primary-slot filter already leaves b; a mismatched claim cannot erase it.
+        links, ambiguity = resolver(cases, [worker], known).resources_for("subject-b", CUTOFF, "strict")
+        self.assertEqual([x["resource_id"] for x in links], ["account_990001"])
+        self.assertFalse(ambiguity)
+
     def test_multiple_singleton_profiles_are_not_assigned_by_order(self):
         wf = resolver([case("fixture_1", "subject-a")], [event("event-a", "account_service", "account_990001"),
             event("event-b", "account_service", "account_990002")])

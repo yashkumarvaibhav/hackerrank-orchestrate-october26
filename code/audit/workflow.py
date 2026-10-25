@@ -4,7 +4,8 @@ Requests compete for events. Independently attributed resources remove incompati
 owners; each stable subject's primary profile is a single slot. For a primary
 event we use the first compatible report boundary after it, explicitly recording
 this inference. Optional downstream copies retain all overlapping windows. Ties
-remain candidate sets. We accept only singleton ownership,
+remain candidate sets unless account-only outcome compatibility leaves one owner.
+We accept only singleton ownership,
 and primary slots eliminate alternatives to a fixed point. No timestamp rank,
 resource suffix, case number, or canonical step is used to break a tie.
 """
@@ -90,14 +91,21 @@ class WorkflowAttribution:
                 and (not owners[key] or uid in owners[key])]
             if not eligible:
                 continue
-            # Temporal inference is ownership-only. The reported operation result
-            # and the claimed workflow status play no part in the assignment.
+            # Temporal inference and outcome compatibility are ownership-only;
+            # neither reported claim establishes the resource's state.
             boundary = min(c["reported_at"] for c, uid in eligible)
             if key[0] == "account_service" or owners[key]:
                 eligible = [(c, uid) for c, uid in eligible if c["reported_at"] == boundary]
             choices = {uid for c, uid in eligible}
             if key[0] == "account_service":
                 choices = {uid for uid in choices if not primary[uid] or key in primary[uid]}
+                if len(choices) > 1:
+                    outcomes = {"COMPLETE": {"SUCCESS"}, "NOT_STARTED": {"FAILED"},
+                                "PARTIALLY_COMPLETE": {"PARTIAL", "SUCCESS"}}
+                    compatible = {uid for c, uid in eligible if uid in choices
+                                  and event.get("reported_result") in outcomes.get(c.get("reported_status"), set())}
+                    if len(compatible) == 1:
+                        choices = compatible
             # An unanchored peer is still a possible owner. Requiring an anchor
             # is an acceptance check, not permission to eliminate other peers.
             anchored_users = {uid for c, uid in eligible if any(anchor[0] == "account_service" for anchor in anchors[c["case_id"]])}
