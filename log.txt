@@ -444,3 +444,45 @@ branch=main
 repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 parent_agent=none
+
+## [2026-10-25T02:30:14.600058+00:00] Recover only cooldown-degraded cases and finalize evidence
+
+User Prompt (verbatim, secrets redacted):
+Continue where you left off. The full run finished at 06:59, but degraded_cases shows 100 cases with reviewer unavailable and 7 with investigator unavailable, all from "temporary retry cooldown" (rate-limit cooldowns, not outages). For a batch run that's the wrong trade: when every provider for a stage is only in a temporary cooldown, wait for it to expire (bounded) instead of degrading, and degrade only after the real retry budget is exhausted. Then rerun just the degraded cases with the same run id and the 10M cap until degraded_cases is empty. After that, do the sample check, report and commit as planned: sample metrics before/after (no regression), the 518 diff vs 838bd2e with evidence per changed row, measured vs reserved tokens per provider, and how many cases each agent stage touched.
+
+
+Agent Response Summary:
+Added a distinct cooldown-pending provider signal and bounded waiting that spends no HTTP retries or token reservations. Added targeted checkpoint recovery, reran exactly the 104 degraded cases in one pass and reached zero degraded stages; all 414 unaffected rows and diagnostics were preserved. All 120 tests and both seven-metric sample guards pass, and all 518 output rows are byte-identical to 838bd2e. Reports list actual stage participation, per-provider measured/gross-reserved/unsettled/charged tokens and unchanged prediction provenance.
+
+Actions:
+* Ran targeted reviewer-contract-v1 recovery, final cache-only samples, 120 tests and the 518-row schema/evidence/cap checks.
+* Wrote the evaluation, usage, stage-participation, baseline-diff and recovery-validation reports; prepared the final commit.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none
+
+## [2026-10-25T02:30:14.600252+00:00] Authorize only the 15M overall ceiling
+
+User Prompt (verbatim, secrets redacted):
+Raise only the overall ceiling to 15M (keep every per-case, reviewer, output and tool cap unchanged) and keep going: let the --rerun-degraded job finish until degraded_cases is empty, then do the sample check, report and commit as planned.
+
+
+Agent Response Summary:
+Kept the current recovery job running; it completed with zero degraded cases under its prior 10M invocation ceiling at 8,349,115 charged tokens. Final cache-only sample verification and reports use the newly authorized 15M overall ceiling. Every per-case, reviewer, output, alias and tool cap is unchanged.
+
+Actions:
+* Ran targeted reviewer-contract-v1 recovery, final cache-only samples, 120 tests and the 518-row schema/evidence/cap checks.
+* Wrote the evaluation, usage, stage-participation, baseline-diff and recovery-validation reports; prepared the final commit.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none

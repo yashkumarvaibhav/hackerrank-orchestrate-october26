@@ -5,147 +5,505 @@
     "INCOMPLETE": 351,
     "NOT_APPLICABLE": 10
   },
-  "uncertain_cases": 316,
+  "uncertain_cases": 443,
   "cases_with_diagnostics": 493,
   "investigation_reason_counts": {
     "unavailable_state": 127,
-    "artifact_only_evidence": 1,
+    "plan_review_flag": 263,
     "missing_account_attribution": 228,
-    "intent_disagreement": 6
+    "intent_disagreement": 5
   },
   "workflow_new_resources": 35,
   "workflow_ambiguous_cases": 412,
   "incomplete_without_findings": 0,
   "no_verification_cases": 2,
   "attribution_mode": "relaxed",
-  "seconds": 22.127,
+  "seconds": 988.943,
   "usage": {
     "per_scope": {
-      "media-diagnostic": {
-        "calls": 5,
-        "input_tokens": 2180,
-        "output_tokens": 463,
+      "sample-final": {
+        "calls": 242,
+        "input_tokens": 693069,
+        "output_tokens": 33992,
+        "cache_hits": 896,
+        "paid_equivalent_usd": 0.2033562499999999
+      },
+      "quota-probe": {
+        "calls": 1,
+        "input_tokens": 100,
+        "output_tokens": 24,
         "cache_hits": 0,
-        "paid_equivalent_usd": 0.00145275
+        "paid_equivalent_usd": 5.3e-05
       },
       "full": {
-        "calls": 52,
-        "input_tokens": 53057,
-        "output_tokens": 13845,
-        "cache_hits": 1778,
-        "paid_equivalent_usd": 0.03301289999999999
+        "calls": 2088,
+        "input_tokens": 6600389,
+        "output_tokens": 233706,
+        "cache_hits": 1442,
+        "paid_equivalent_usd": 1.5710476000000007
       },
-      "inspect-media": {
-        "calls": 0,
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "cache_hits": 11,
-        "paid_equivalent_usd": 0
-      },
-      "sample": {
-        "calls": 8,
-        "input_tokens": 6337,
-        "output_tokens": 1018,
-        "cache_hits": 2277,
-        "paid_equivalent_usd": 0.0029814499999999996
+      "fallback-probe": {
+        "calls": 4,
+        "input_tokens": 4607,
+        "output_tokens": 81,
+        "cache_hits": 174,
+        "paid_equivalent_usd": 0.0009376
       }
     },
     "per_provider": {
       "gemini": {
-        "calls": 33,
-        "successes": 29,
-        "errors": 4,
-        "cache_hits": 510,
-        "input_tokens": 39708,
-        "output_tokens": 10879,
-        "paid_equivalent_usd": 0.026458749999999996
+        "calls": 0,
+        "successes": 0,
+        "errors": 0,
+        "cache_hits": 195,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "paid_equivalent_usd": 0,
+        "reserved_tokens": 0,
+        "unsettled_reserved_tokens": 0,
+        "charged_tokens": 0
       },
       "mistral": {
-        "calls": 0,
-        "successes": 0,
-        "errors": 0,
-        "cache_hits": 1190,
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "paid_equivalent_usd": 0
+        "calls": 1825,
+        "successes": 1811,
+        "errors": 14,
+        "cache_hits": 1400,
+        "input_tokens": 5607458,
+        "output_tokens": 190605,
+        "paid_equivalent_usd": 1.1596125999999984,
+        "reserved_tokens": 25328446,
+        "unsettled_reserved_tokens": 211435,
+        "charged_tokens": 6009498
       },
       "groq": {
-        "calls": 0,
-        "successes": 0,
-        "errors": 0,
-        "cache_hits": 1190,
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "paid_equivalent_usd": 0
+        "calls": 67,
+        "successes": 43,
+        "errors": 24,
+        "cache_hits": 491,
+        "input_tokens": 162698,
+        "output_tokens": 8830,
+        "paid_equivalent_usd": 0.0297027,
+        "reserved_tokens": 1190472,
+        "unsettled_reserved_tokens": 446230,
+        "charged_tokens": 617758
       },
       "cerebras": {
-        "calls": 32,
-        "successes": 28,
-        "errors": 4,
-        "cache_hits": 1176,
-        "input_tokens": 21866,
-        "output_tokens": 4447,
-        "paid_equivalent_usd": 0.010988350000000003
+        "calls": 443,
+        "successes": 436,
+        "errors": 7,
+        "cache_hits": 426,
+        "input_tokens": 1528009,
+        "output_tokens": 68368,
+        "paid_equivalent_usd": 0.5860791499999998,
+        "reserved_tokens": 7248922,
+        "unsettled_reserved_tokens": 125482,
+        "charged_tokens": 1721859
       }
     },
-    "run_id": "audit-agent",
-    "live_calls": 65,
-    "cache_hits": 4066,
-    "input_tokens": 61574,
-    "output_tokens": 15326,
+    "run_id": "reviewer-contract-v1",
+    "live_calls": 2335,
+    "cache_hits": 2512,
+    "input_tokens": 7298165,
+    "output_tokens": 267803,
     "actual_cost_usd": 0,
-    "estimated_cost_usd": 0.0374471,
-    "budget_charged_tokens": 128013,
-    "token_cap": 200000,
-    "budget_stops": [],
+    "estimated_cost_usd": 1.7753944499999983,
+    "budget_charged_tokens": 8349115,
+    "token_cap": 10000000,
+    "budget_stops": [
+      {
+        "cap": 1378965,
+        "charged": 1371703,
+        "requested_reservation": 8302,
+        "time": "2026-10-25T00:27:12.982613+00:00"
+      },
+      {
+        "cap": 1419555,
+        "charged": 1412293,
+        "requested_reservation": 8302,
+        "time": "2026-10-25T00:28:40.786975+00:00"
+      },
+      {
+        "cap": 1421766,
+        "charged": 1414504,
+        "requested_reservation": 8304,
+        "time": "2026-10-25T00:28:42.983657+00:00"
+      },
+      {
+        "cap": 1499645,
+        "charged": 1492383,
+        "requested_reservation": 8413,
+        "time": "2026-10-25T00:29:52.956221+00:00"
+      },
+      {
+        "cap": 1548435,
+        "charged": 1541173,
+        "requested_reservation": 8302,
+        "time": "2026-10-25T00:34:22.663404+00:00"
+      },
+      {
+        "cap": 1548435,
+        "charged": 1541173,
+        "requested_reservation": 8304,
+        "time": "2026-10-25T00:34:23.109683+00:00"
+      },
+      {
+        "cap": 1655504,
+        "charged": 1648242,
+        "requested_reservation": 8413,
+        "time": "2026-10-25T00:35:23.742370+00:00"
+      },
+      {
+        "cap": 2313159,
+        "charged": 2305897,
+        "requested_reservation": 8344,
+        "time": "2026-10-25T00:41:30.808481+00:00"
+      },
+      {
+        "cap": 2894000,
+        "charged": 2886738,
+        "requested_reservation": 8344,
+        "time": "2026-10-25T00:47:32.146630+00:00"
+      },
+      {
+        "cap": 2955437,
+        "charged": 2948175,
+        "requested_reservation": 8330,
+        "time": "2026-10-25T00:47:52.168961+00:00"
+      },
+      {
+        "cap": 3051045,
+        "charged": 3043783,
+        "requested_reservation": 8329,
+        "time": "2026-10-25T00:48:56.453452+00:00"
+      },
+      {
+        "cap": 3256065,
+        "charged": 3248803,
+        "requested_reservation": 8302,
+        "time": "2026-10-25T00:51:21.469021+00:00"
+      },
+      {
+        "cap": 3256065,
+        "charged": 3248803,
+        "requested_reservation": 8304,
+        "time": "2026-10-25T00:51:22.171326+00:00"
+      },
+      {
+        "cap": 3256065,
+        "charged": 3248803,
+        "requested_reservation": 8413,
+        "time": "2026-10-25T00:51:24.605465+00:00"
+      },
+      {
+        "cap": 3266934,
+        "charged": 3259672,
+        "requested_reservation": 8344,
+        "time": "2026-10-25T00:51:36.482240+00:00"
+      },
+      {
+        "cap": 3272412,
+        "charged": 3265150,
+        "requested_reservation": 8344,
+        "time": "2026-10-25T00:51:46.878162+00:00"
+      },
+      {
+        "cap": 3272412,
+        "charged": 3265150,
+        "requested_reservation": 8330,
+        "time": "2026-10-25T00:51:47.093268+00:00"
+      },
+      {
+        "cap": 3272412,
+        "charged": 3265150,
+        "requested_reservation": 8329,
+        "time": "2026-10-25T00:51:48.243946+00:00"
+      },
+      {
+        "cap": 3611118,
+        "charged": 3603856,
+        "requested_reservation": 8371,
+        "time": "2026-10-25T00:55:33.388099+00:00"
+      },
+      {
+        "cap": 3633186,
+        "charged": 3625924,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T00:55:42.358649+00:00"
+      },
+      {
+        "cap": 3671142,
+        "charged": 3663880,
+        "requested_reservation": 8384,
+        "time": "2026-10-25T00:55:57.469088+00:00"
+      },
+      {
+        "cap": 3676150,
+        "charged": 3668888,
+        "requested_reservation": 9251,
+        "time": "2026-10-25T00:56:00.237346+00:00"
+      },
+      {
+        "cap": 3705321,
+        "charged": 3698059,
+        "requested_reservation": 9248,
+        "time": "2026-10-25T00:56:17.055317+00:00"
+      },
+      {
+        "cap": 3710608,
+        "charged": 3703346,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T00:56:20.796340+00:00"
+      },
+      {
+        "cap": 3733093,
+        "charged": 3725831,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T00:56:31.137944+00:00"
+      },
+      {
+        "cap": 4146467,
+        "charged": 4139205,
+        "requested_reservation": 8329,
+        "time": "2026-10-25T01:02:45.090818+00:00"
+      },
+      {
+        "cap": 4621031,
+        "charged": 4613769,
+        "requested_reservation": 8329,
+        "time": "2026-10-25T01:07:34.011300+00:00"
+      },
+      {
+        "cap": 4630385,
+        "charged": 4623123,
+        "requested_reservation": 9308,
+        "time": "2026-10-25T01:07:47.220948+00:00"
+      },
+      {
+        "cap": 4668874,
+        "charged": 4661612,
+        "requested_reservation": 8329,
+        "time": "2026-10-25T01:08:07.927406+00:00"
+      },
+      {
+        "cap": 4675378,
+        "charged": 4668116,
+        "requested_reservation": 8329,
+        "time": "2026-10-25T01:08:11.329533+00:00"
+      },
+      {
+        "cap": 5469549,
+        "charged": 5462287,
+        "requested_reservation": 8404,
+        "time": "2026-10-25T01:15:24.569120+00:00"
+      },
+      {
+        "cap": 5899588,
+        "charged": 5892326,
+        "requested_reservation": 8366,
+        "time": "2026-10-25T01:19:30.799286+00:00"
+      },
+      {
+        "cap": 5977009,
+        "charged": 5969747,
+        "requested_reservation": 9281,
+        "time": "2026-10-25T01:20:04.937191+00:00"
+      },
+      {
+        "cap": 6150261,
+        "charged": 6142999,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T01:22:26.960175+00:00"
+      },
+      {
+        "cap": 6608818,
+        "charged": 6601556,
+        "requested_reservation": 9306,
+        "time": "2026-10-25T01:26:55.149719+00:00"
+      },
+      {
+        "cap": 6630680,
+        "charged": 6623418,
+        "requested_reservation": 8403,
+        "time": "2026-10-25T01:27:09.178920+00:00"
+      },
+      {
+        "cap": 6731838,
+        "charged": 6724576,
+        "requested_reservation": 8383,
+        "time": "2026-10-25T01:28:18.658916+00:00"
+      },
+      {
+        "cap": 6735290,
+        "charged": 6728028,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T01:28:21.370761+00:00"
+      },
+      {
+        "cap": 6738724,
+        "charged": 6731462,
+        "requested_reservation": 8383,
+        "time": "2026-10-25T01:28:25.841142+00:00"
+      },
+      {
+        "cap": 6742206,
+        "charged": 6734944,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T01:28:42.568389+00:00"
+      },
+      {
+        "cap": 7001777,
+        "charged": 6994515,
+        "requested_reservation": 8404,
+        "time": "2026-10-25T02:10:03.466655+00:00"
+      },
+      {
+        "cap": 7833477,
+        "charged": 7826215,
+        "requested_reservation": 8302,
+        "time": "2026-10-25T02:19:04.184340+00:00"
+      },
+      {
+        "cap": 7888782,
+        "charged": 7881520,
+        "requested_reservation": 8387,
+        "time": "2026-10-25T02:19:35.717175+00:00"
+      },
+      {
+        "cap": 7893989,
+        "charged": 7886727,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T02:19:38.976380+00:00"
+      },
+      {
+        "cap": 7957011,
+        "charged": 7949749,
+        "requested_reservation": 8384,
+        "time": "2026-10-25T02:20:15.335567+00:00"
+      },
+      {
+        "cap": 7979208,
+        "charged": 7971946,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T02:20:27.381426+00:00"
+      },
+      {
+        "cap": 8005552,
+        "charged": 7998290,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T02:20:39.321845+00:00"
+      },
+      {
+        "cap": 8010792,
+        "charged": 8003530,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T02:20:41.407458+00:00"
+      },
+      {
+        "cap": 8030620,
+        "charged": 8023358,
+        "requested_reservation": 8384,
+        "time": "2026-10-25T02:20:49.039889+00:00"
+      },
+      {
+        "cap": 8278794,
+        "charged": 8271532,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T02:24:13.659308+00:00"
+      },
+      {
+        "cap": 8284360,
+        "charged": 8277098,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T02:24:17.089290+00:00"
+      },
+      {
+        "cap": 8323473,
+        "charged": 8316211,
+        "requested_reservation": 8387,
+        "time": "2026-10-25T02:24:31.095229+00:00"
+      },
+      {
+        "cap": 8345362,
+        "charged": 8338100,
+        "requested_reservation": 8385,
+        "time": "2026-10-25T02:24:44.482331+00:00"
+      },
+      {
+        "cap": 8350910,
+        "charged": 8343648,
+        "requested_reservation": 8387,
+        "time": "2026-10-25T02:24:48.548609+00:00"
+      },
+      {
+        "cap": 8356377,
+        "charged": 8349115,
+        "requested_reservation": 9248,
+        "time": "2026-10-25T02:24:52.063099+00:00"
+      }
+    ],
     "per_model": {
-      "gemini/gemini-3.8-flash": {
-        "calls": 5,
-        "successes": 1,
-        "errors": 4,
-        "cache_hits": 0,
-        "input_tokens": 8,
-        "output_tokens": 93,
-        "paid_equivalent_usd": 0.00035475
-      },
       "gemini/gemini-3.1-flash-lite": {
-        "calls": 28,
-        "successes": 28,
-        "errors": 0,
-        "cache_hits": 510,
-        "input_tokens": 39700,
-        "output_tokens": 10786,
-        "paid_equivalent_usd": 0.026103999999999995
-      },
-      "mistral/ministral-14b-latest": {
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 1190,
+        "cache_hits": 195,
         "input_tokens": 0,
         "output_tokens": 0,
-        "paid_equivalent_usd": 0
+        "paid_equivalent_usd": 0,
+        "reserved_tokens": 0,
+        "unsettled_reserved_tokens": 0,
+        "charged_tokens": 0
+      },
+      "mistral/ministral-14b-latest": {
+        "calls": 1825,
+        "successes": 1811,
+        "errors": 14,
+        "cache_hits": 1400,
+        "input_tokens": 5607458,
+        "output_tokens": 190605,
+        "paid_equivalent_usd": 1.1596125999999984,
+        "reserved_tokens": 25328446,
+        "unsettled_reserved_tokens": 211435,
+        "charged_tokens": 6009498
       },
       "groq/openai/gpt-oss-20b": {
         "calls": 0,
         "successes": 0,
         "errors": 0,
-        "cache_hits": 1190,
+        "cache_hits": 442,
         "input_tokens": 0,
         "output_tokens": 0,
-        "paid_equivalent_usd": 0
+        "paid_equivalent_usd": 0,
+        "reserved_tokens": 0,
+        "unsettled_reserved_tokens": 0,
+        "charged_tokens": 0
       },
       "cerebras/gpt-oss-120b": {
-        "calls": 32,
-        "successes": 28,
-        "errors": 4,
-        "cache_hits": 1176,
-        "input_tokens": 21866,
-        "output_tokens": 4447,
-        "paid_equivalent_usd": 0.010988350000000003
+        "calls": 443,
+        "successes": 436,
+        "errors": 7,
+        "cache_hits": 426,
+        "input_tokens": 1528009,
+        "output_tokens": 68368,
+        "paid_equivalent_usd": 0.5860791499999998,
+        "reserved_tokens": 7248922,
+        "unsettled_reserved_tokens": 125482,
+        "charged_tokens": 1721859
+      },
+      "groq/openai/gpt-oss-120b": {
+        "calls": 67,
+        "successes": 43,
+        "errors": 24,
+        "cache_hits": 49,
+        "input_tokens": 162698,
+        "output_tokens": 8830,
+        "paid_equivalent_usd": 0.0297027,
+        "reserved_tokens": 1190472,
+        "unsettled_reserved_tokens": 446230,
+        "charged_tokens": 617758
       }
     },
-    "unknown_usage_calls": 8
+    "unknown_usage_calls": 45
   },
   "extraction_errors": [],
   "live": true,
@@ -163,16 +521,18 @@
     {
       "file_id": "evidence_04",
       "page": 1,
-      "accepted": false,
-      "reason": "no_identifiers",
-      "resource_id": "support_9538"
+      "accepted": true,
+      "kind": "ownership",
+      "resource_id": "support_9538",
+      "reference_id": ""
     },
     {
       "file_id": "evidence_04",
       "page": 1,
-      "accepted_facts": 1,
+      "accepted_facts": 2,
       "accepted_by_kind": {
-        "observation": 1
+        "observation": 1,
+        "ownership": 1
       },
       "candidate_facts": 2,
       "finish_reason": "stop",
@@ -243,33 +603,23 @@
     {
       "file_id": "evidence_18",
       "page": 1,
-      "accepted": true,
-      "kind": "context",
-      "resource_id": "",
-      "reference_id": "NST-2026-0718-1842"
+      "accepted": false,
+      "reason": "resource_not_in_span",
+      "resource_id": "account_18"
     },
     {
       "file_id": "evidence_18",
       "page": 1,
       "accepted": false,
-      "reason": "no_identifiers",
+      "reason": "identifier_not_in_span",
       "resource_id": ""
     },
     {
       "file_id": "evidence_18",
       "page": 1,
-      "accepted": false,
-      "reason": "no_identifiers",
-      "resource_id": ""
-    },
-    {
-      "file_id": "evidence_18",
-      "page": 1,
-      "accepted_facts": 1,
-      "accepted_by_kind": {
-        "context": 1
-      },
-      "candidate_facts": 3,
+      "accepted_facts": 0,
+      "accepted_by_kind": {},
+      "candidate_facts": 2,
       "finish_reason": "stop",
       "invalid_shape": false,
       "input_kind": "pdf_text",
@@ -346,13 +696,6 @@
     {
       "file_id": "evidence_27",
       "page": 1,
-      "accepted": false,
-      "reason": "no_identifiers",
-      "resource_id": ""
-    },
-    {
-      "file_id": "evidence_27",
-      "page": 1,
       "accepted": true,
       "kind": "context",
       "resource_id": "",
@@ -405,7 +748,7 @@
       "accepted_by_kind": {
         "context": 6
       },
-      "candidate_facts": 7,
+      "candidate_facts": 6,
       "finish_reason": "stop",
       "invalid_shape": false,
       "input_kind": "pdf_text",
@@ -545,36 +888,15 @@
       "file_id": "evidence_42",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "orders_ORD-20263245"
-    },
-    {
-      "file_id": "evidence_42",
-      "page": 1,
-      "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_CS-3245"
-    },
-    {
-      "file_id": "evidence_42",
-      "page": 1,
-      "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_CS-3378"
-    },
-    {
-      "file_id": "evidence_42",
-      "page": 1,
-      "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "finance_FIN-7742"
+      "reason": "resource_not_grounded",
+      "resource_id": "account_17"
     },
     {
       "file_id": "evidence_42",
       "page": 1,
       "accepted_facts": 0,
       "accepted_by_kind": {},
-      "candidate_facts": 4,
+      "candidate_facts": 1,
       "finish_reason": "stop",
       "invalid_shape": false,
       "input_kind": "png",
@@ -585,57 +907,57 @@
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_attachment_delivery_confirmation_19.pdf"
+      "reason": "resource_not_grounded",
+      "resource_id": "object_19"
     },
     {
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_attachment_delivery_confirmation_20.pdf"
+      "reason": "resource_not_grounded",
+      "resource_id": "object_20"
     },
     {
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_attachment_return_label_4821.pdf"
+      "reason": "resource_not_grounded",
+      "resource_id": "object_4821"
     },
     {
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_attachment_return_label_4876.pdf"
+      "reason": "resource_not_grounded",
+      "resource_id": "object_4876"
     },
     {
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_attachment_invoice_NS-10493.pdf"
+      "reason": "resource_not_grounded",
+      "resource_id": "object_10493"
     },
     {
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "support_attachment_parcel_damage_7713.jpg"
+      "reason": "resource_not_grounded",
+      "resource_id": "object_7713"
     },
     {
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "user_export_customer_export_2026-02-10.zip"
+      "reason": "resource_not_grounded",
+      "resource_id": "export_20260210"
     },
     {
       "file_id": "evidence_46",
       "page": 1,
       "accepted": false,
-      "reason": "resource_not_in_span",
-      "resource_id": "user_export_customer_export_2026-02-12.zip"
+      "reason": "resource_not_grounded",
+      "resource_id": "export_20260212"
     },
     {
       "file_id": "evidence_46",
@@ -660,18 +982,11 @@
     {
       "file_id": "evidence_55",
       "page": 1,
-      "accepted": false,
-      "reason": "no_identifiers",
-      "resource_id": ""
-    },
-    {
-      "file_id": "evidence_55",
-      "page": 1,
       "accepted_facts": 1,
       "accepted_by_kind": {
         "observation": 1
       },
-      "candidate_facts": 2,
+      "candidate_facts": 1,
       "finish_reason": "stop",
       "invalid_shape": false,
       "input_kind": "pdf_text",
@@ -684,21 +999,14 @@
       "accepted": true,
       "kind": "observation",
       "resource_id": "support_001",
-      "reference_id": "CS-4827"
-    },
-    {
-      "file_id": "evidence_58",
-      "page": 1,
-      "accepted": false,
-      "reason": "no_identifiers",
-      "resource_id": ""
+      "reference_id": ""
     },
     {
       "file_id": "evidence_58",
       "page": 1,
       "accepted": false,
       "reason": "resource_not_in_span",
-      "resource_id": "delivery_address_correction.pdf"
+      "resource_id": "support_001"
     },
     {
       "file_id": "evidence_58",
@@ -707,7 +1015,7 @@
       "accepted_by_kind": {
         "observation": 1
       },
-      "candidate_facts": 3,
+      "candidate_facts": 2,
       "finish_reason": "stop",
       "invalid_shape": false,
       "input_kind": "pdf_text",
@@ -741,29 +1049,6 @@
     {
       "kind": "context",
       "resource_id": "",
-      "reference_id": "NST-2026-0718-1842",
-      "category": "BUSINESS_CONTEXT",
-      "state": "PRESENT",
-      "subjects": [
-        "email:ingrid.dahl@outlook.com",
-        "user:user_18"
-      ],
-      "observed_at": "2026-07-18T11:00:00Z",
-      "data": {
-        "resource_id": "",
-        "semantic_span": "Customer Ingrid Dahl\n\n Detail                        user_18\n\n Detail                        ingrid.dahl@outlook.com",
-        "grounding": {
-          "identity": "participant_index"
-        },
-        "discarded_identifier_count": 0
-      },
-      "file_id": "evidence_18",
-      "captured_at": "2026-07-18T11:00:00Z",
-      "location": "page:1"
-    },
-    {
-      "kind": "context",
-      "resource_id": "",
       "reference_id": "ORD-20264118",
       "category": "RETENTION_CONTEXT",
       "state": "PRESENT",
@@ -773,7 +1058,7 @@
       "observed_at": "2026-05-29T08:00:00Z",
       "data": {
         "resource_id": "",
-        "semantic_span": "ORD-20264118 | user_08 | Card dispute | 04 May 2026 | USD 184.20 | Retain until 04 May 2033",
+        "semantic_span": "ORD-20264118 | user_08 | Card dispute | 04 May 2026 | USD 184.20 | Retain until 04 May 2033 | AR",
         "grounding": {
           "identity": "participant_index"
         },
@@ -796,7 +1081,7 @@
       "observed_at": "2026-05-29T08:00:00Z",
       "data": {
         "resource_id": "",
-        "semantic_span": "ORD-20264207 | user_12 | Tax correction | 09 May 2026 | EUR 72.40 | Retain until 09 May 2033",
+        "semantic_span": "ORD-20264207 | user_12 | Tax correction | 09 May 2026 | EUR 72.40 | Retain until 09 May 2033 | ML",
         "grounding": {
           "identity": "participant_index"
         },
@@ -819,7 +1104,7 @@
       "observed_at": "2026-05-29T08:00:00Z",
       "data": {
         "resource_id": "",
-        "semantic_span": "ORD-20264319 | user_17 | Chargeback | 14 May 2026 | GBP 219.00 | Retain until 14 May 2033",
+        "semantic_span": "ORD-20264319 | user_17 | Chargeback | 14 May 2026 | GBP 219.00 | Retain until 14 May 2033 | SK",
         "grounding": {
           "identity": "participant_index"
         },
@@ -842,7 +1127,7 @@
       "observed_at": "2026-05-29T08:00:00Z",
       "data": {
         "resource_id": "",
-        "semantic_span": "ORD-20264402 | user_21 | Invoice inquiry | 18 May 2026 | CAD 96.55 | Retain until 18 May 2033",
+        "semantic_span": "ORD-20264402 | user_21 | Invoice inquiry | 18 May 2026 | CAD 96.55 | Retain until 18 May 2033 | AR",
         "grounding": {
           "identity": "participant_index"
         },
@@ -865,7 +1150,7 @@
       "observed_at": "2026-05-29T08:00:00Z",
       "data": {
         "resource_id": "",
-        "semantic_span": "ORD-20264511 | user_24 | Card dispute | 23 May 2026 | AUD 311.80 | Retain until 23 May 2033",
+        "semantic_span": "ORD-20264511 | user_24 | Card dispute | 23 May 2026 | AUD 311.80 | Retain until 23 May 2033 | ML",
         "grounding": {
           "identity": "participant_index"
         },
@@ -888,7 +1173,7 @@
       "observed_at": "2026-05-29T08:00:00Z",
       "data": {
         "resource_id": "",
-        "semantic_span": "ORD-20264600 | user_29 | Tax record | 28 May 2026 | USD 48.75 | Retain until 28 May 2033",
+        "semantic_span": "ORD-20264600 | user_29 | Tax record | 28 May 2026 | USD 48.75 | Retain until 28 May 2033 | SK",
         "grounding": {
           "identity": "participant_index"
         },
@@ -9947,25 +10232,157 @@
       "captured_at": "2026-09-26T10:38:56Z"
     }
   ],
-  "intent_disagreements": 13,
+  "intent_disagreements": 15,
   "intent_comparison": {
     "unique_texts": 398,
-    "flagged_texts": 13,
-    "primary_valid": 390,
-    "comparison_valid": 398,
-    "primary_regex_disagreements": 0,
-    "comparison_regex_disagreements": 7,
-    "model_disagreements": 5
+    "flagged_texts": 15,
+    "primary_valid": 392,
+    "comparison_valid": 395,
+    "primary_regex_disagreements": 2,
+    "comparison_regex_disagreements": 5,
+    "model_disagreements": 6
   },
   "investigation_execution": {
-    "routed_cases": 316,
-    "llm_investigator_cases": 7,
-    "alias_search_cases": 313,
-    "alias_interpretation_cases": 7,
-    "any_llm_investigation_cases": 14,
-    "new_http_cases": 0,
-    "core_model_responses": 15,
-    "alias_model_responses": 7,
-    "alias_tool_dispatches": 939
-  }
+    "routed_cases": 447,
+    "llm_investigator_cases": 271,
+    "alias_search_cases": 316,
+    "alias_interpretation_cases": 2,
+    "any_llm_investigation_cases": 273,
+    "new_http_cases": 360,
+    "core_model_responses": 1033,
+    "alias_model_responses": 2,
+    "alias_tool_dispatches": 948,
+    "reviewer_cases": 508,
+    "reviewer_flagged_cases": 263,
+    "reviewer_abstained_cases": 133,
+    "reviewer_model_responses": 1016,
+    "reviewer_tool_dispatches": 490,
+    "reviewer_input_tokens": 1703839,
+    "reviewer_output_tokens": 79932,
+    "intent_stage_cases": 518,
+    "intent_valid_response_cases": 512,
+    "comparison_valid_response_cases": 514,
+    "any_postplan_model_cases": 512,
+    "reviewer_valid_flags": 435,
+    "reviewer_rejected_flags": 260,
+    "investigator_tool_dispatches": 1631,
+    "max_case_investigator_dispatches": 6,
+    "investigator_budget_exhausted_cases": 0,
+    "reviewer_attempted_cases": 508,
+    "reviewer_unavailable_cases": 0,
+    "investigator_unavailable_cases": 0
+  },
+  "degraded_cases": [],
+  "recovery": [
+    {
+      "pass": 1,
+      "case_ids": [
+        "case_207",
+        "case_208",
+        "case_209",
+        "case_210",
+        "case_211",
+        "case_212",
+        "case_213",
+        "case_214",
+        "case_215",
+        "case_218",
+        "case_219",
+        "case_220",
+        "case_221",
+        "case_222",
+        "case_223",
+        "case_224",
+        "case_225",
+        "case_248",
+        "case_249",
+        "case_250",
+        "case_251",
+        "case_252",
+        "case_253",
+        "case_254",
+        "case_255",
+        "case_256",
+        "case_257",
+        "case_258",
+        "case_259",
+        "case_260",
+        "case_261",
+        "case_262",
+        "case_263",
+        "case_264",
+        "case_265",
+        "case_277",
+        "case_278",
+        "case_279",
+        "case_280",
+        "case_281",
+        "case_282",
+        "case_283",
+        "case_285",
+        "case_286",
+        "case_287",
+        "case_288",
+        "case_289",
+        "case_290",
+        "case_291",
+        "case_292",
+        "case_293",
+        "case_301",
+        "case_302",
+        "case_303",
+        "case_304",
+        "case_305",
+        "case_306",
+        "case_307",
+        "case_308",
+        "case_309",
+        "case_310",
+        "case_311",
+        "case_312",
+        "case_313",
+        "case_314",
+        "case_315",
+        "case_316",
+        "case_319",
+        "case_320",
+        "case_329",
+        "case_330",
+        "case_331",
+        "case_332",
+        "case_333",
+        "case_334",
+        "case_335",
+        "case_336",
+        "case_337",
+        "case_338",
+        "case_339",
+        "case_340",
+        "case_341",
+        "case_342",
+        "case_343",
+        "case_344",
+        "case_345",
+        "case_346",
+        "case_347",
+        "case_474",
+        "case_475",
+        "case_476",
+        "case_477",
+        "case_478",
+        "case_479",
+        "case_480",
+        "case_482",
+        "case_483",
+        "case_484",
+        "case_485",
+        "case_486",
+        "case_487",
+        "case_488",
+        "case_489",
+        "case_490"
+      ],
+      "remaining_degraded": 0
+    }
+  ]
 }

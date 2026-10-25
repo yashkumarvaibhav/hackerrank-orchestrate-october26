@@ -84,10 +84,13 @@ def make_report(config, metrics):
     if missing_media:
         raise ValueError('Previously grounded media observation/link lost: '+str(sorted(missing_media)))
     count = full['investigation_execution']
+    investigator_statuses=Counter(h.get('status') or 'unset' for d in diagnostics.values()
+        for h in d.get('investigation_history',[d.get('investigation',{})]))
     authorized = sum(r['deletion_status']!='NOT_APPLICABLE' and diagnostics[cid].get('authorization_resolved') is True
                      for cid,r in new.items())
     if count['reviewer_attempted_cases'] != authorized:
         raise ValueError('Every authorized case must attempt review (or explicitly record unavailability)')
+    accounting = ProviderClient(config).stats
     events = [json.loads(line) for line in (config.cache_dir/'runs'/config.run_id/'calls.jsonl').read_text().splitlines()]
     # The original full-run marker selects all resumed full attempts, including
     # replay events. Earlier interrupted/development attempts stay in total usage.
@@ -111,8 +114,16 @@ def make_report(config, metrics):
         if a==b: continue
         before,after = json.loads(a['steps_json']),json.loads(b['steps_json'])
         ac,bc = Counter(signature(s,False) for s in before),Counter(signature(s,False) for s in after)
-        added = [s for s in after if signature(s,False) not in ac]
-        removed = [s for s in before if signature(s,False) not in bc]
+        additions, removals = bc-ac, ac-bc
+        added, removed = [], []
+        for step in after:
+            key=signature(step,False)
+            if additions[key]:
+                added.append(step); additions[key]-=1
+        for step in before:
+            key=signature(step,False)
+            if removals[key]:
+                removed.append(step); removals[key]-=1
         keys = {(s['system_id'],s['resource_id']) for s in added+removed}
         observations = [o for o in diagnostics[cid].get('observations',[]) if (o['system_id'],o['resource_id']) in keys]
         sources = sorted({s['evidence_id'] for s in added+removed if s['evidence_id']}
@@ -145,14 +156,17 @@ def make_report(config, metrics):
                         'added':added,'removed':removed,'evidence_ids':sources,'reasons':reasons,
                         'before_steps':before,'after_steps':after,
                         'reviewer_flags':diagnostics[cid].get('plan_review',{}).get('handoff',[])})
-    result = {'baseline':BASELINE,'sample_guard':guard,'sample_metrics':{
+    waits=[e for e in final_events if e['status']=='cooldown_wait']
+    cooldown_waits={'events':len(waits),'seconds':sum(e['wait_seconds'] for e in waits),
+                    'http_attempts':0,'reserved_tokens':0}
+    result = {'baseline':BASELINE,'authorized_overall_token_cap':config.token_cap,'decision_run_token_cap':full['usage']['token_cap'],'sample_guard':guard,'sample_metrics':{
         mode:{k:{'before':previous[mode][k],'after':r[k]} for k in METRICS} for mode,r in metrics.items()},
         'changed_rows':len(changes),'unchanged_rows':518-len(changes),'changes':changes,
-        'execution':count,'reviewer_final_usage':reviewer,'reviewer_response_tokens':reviewer_footprint,
+        'execution':count,'investigator_result_statuses':dict(investigator_statuses),'reviewer_final_usage':reviewer,'reviewer_response_tokens':reviewer_footprint,
         'investigator_final_usage':investigator,'investigator_response_tokens':investigator_footprint,
         'degraded_cases':full.get('degraded_cases',[]),
-        'per_provider_accounting':full['usage'].get('per_provider',{}),
-        'recovery':full.get('recovery',[]),
+        'per_provider_accounting':accounting['per_provider'],
+        'recovery':full.get('recovery',[]),'cooldown_waits':cooldown_waits,
         'final_run_usage':final_usage,'round_usage':all_usage}
     (folder/'agent_design_round.json').write_text(json.dumps(result,indent=2)+'\n')
     lines = ['# Agent design evaluation — 25 October 2026','',f'Baseline: `{BASELINE}`. Prediction code reads participant data only. '
@@ -172,6 +186,8 @@ def make_report(config, metrics):
               'Every changed row below lists participant evidence, eligible observation times and the exact step delta. '
               'Future remediation/checks intentionally have empty evidence_id; their supporting current observations are listed separately.','']
     lines += [f"Media guard: all {len(accepted_media_keys(old_media))} previously grounded observations/ownership links are preserved under the current source/OCR validators.",'']
+    if full.get('recovery'):
+        lines += [f"Targeted recovery: {sum(len(p['case_ids']) for p in full['recovery'])} case executions over {len(full['recovery'])} pass(es); final degraded cases: {len(full.get('degraded_cases',[]))}. Cooldown waits: {cooldown_waits['events']} events, {cooldown_waits['seconds']:.3f} seconds, zero HTTP attempts and zero token reservations.", '']
     if not changes: lines += ['All 518 rows are unchanged; no changed-row evidence ledger is required.','']
     for c in changes:
         lines += [f"### {c['case_id']}: {c['before_status']} → {c['after_status']}",'',
@@ -181,18 +197,20 @@ def make_report(config, metrics):
             for step in c[direction]:
                 lines += [f"- {direction.capitalize()}: `{json.dumps(step,separators=(',',':'))}`."]
         lines += ['- Reviewer handoff flags: `'+json.dumps(c['reviewer_flags'],separators=(',',':'))+'`.','']
+    lines += [f"The decision checkpoint used a {full['usage']['token_cap']:,}-token invocation ceiling; final sample verification/reporting uses the authorized {config.token_cap:,} ceiling. Every per-case, reviewer, output and tool cap is unchanged.", '']
     lines += ['## Measured stage participation','',
               'Counts are per case unless explicitly named responses/dispatches/tokens. Cached model responses count as model participation, '
               'with zero fresh inference tokens. Intent/comparison are batched globally; media extraction operates on files, not per-case calls.','']
     lines += [f'- {key}: **{value}**.' for key,value in count.items()]
+    lines += ['- Investigator result diagnostics: '+', '.join(f'{k}={v}' for k,v in sorted(investigator_statuses.items()))+'. Invalid JSON candidates are discarded; code retains the validated plan.', '']
     lines += [f"- Global media extraction units: {len([u for u in full['semantic_validation'] if 'accepted_facts' in u])}.",'',
               '## Reviewer and final-run tokens','']
     for label,usage in [('Reviewer in resumed full run',reviewer),('Investigator in resumed full run',investigator),('All stages in resumed full run',final_usage),('Whole design round, including interrupted/development samples',all_usage)]:
         lines += [f"- {label}: {usage['http_attempts']} HTTP attempts; {usage['cache_hits']} replays; "
                   f"{usage['input_tokens']:,} input + {usage['output_tokens']:,} output = {usage['total_tokens']:,} measured tokens; "
                   f"{usage['unknown_usage_attempts']} unknown-usage attempts; paid equivalent ${usage['paid_equivalent_usd']:.6f}."]
-    lines += ['', '## Measured versus reserved tokens by provider', '']
-    for provider,usage in full['usage'].get('per_provider',{}).items():
+    lines += ['', '## Measured versus reserved tokens by provider', '', 'This accounting covers every scope and resume of logical run reviewer-contract-v1. Older exploratory run IDs appear separately in the whole design-round totals.', '']
+    for provider,usage in accounting['per_provider'].items():
         lines += [f"- {provider}: measured {usage['input_tokens']:,} input + {usage['output_tokens']:,} output; gross reserved {usage.get('reserved_tokens',0):,}; unsettled reservations {usage.get('unsettled_reserved_tokens',0):,}; charged {usage.get('charged_tokens',0):,}."]
     lines += ['', 'Gross reservations are conservative pre-request bounds; settled successful calls charge actual measured usage. Unknown/failed attempts retain unsettled reservations. Cooldown waits reserve zero tokens and make zero HTTP calls.', '', '## Degraded cases', '']
     degraded=full.get('degraded_cases',[])
@@ -228,7 +246,7 @@ def make_report(config, metrics):
               'COMPLETE with [] remains the previously documented empty-evidence approximation. Relaxed ownership does not relax observation/citation cutoffs. '
               'Abstention is diagnostic, never a proof of completeness. No organizer-only data, labels or case-family shortcuts are used.','',
               '## Reproduce','',
-              '`python3 code/main.py --live --run-id reviewer-contract-v1 --token-cap 10000000` generates root output.csv. '
+              '`python3 code/main.py --live --run-id reviewer-contract-v1 --token-cap 15000000` generates root output.csv. '
               'Repeat with --cache-only for replay. Run the public evaluator with the same run ID/cap and both attribution modes; '
               'the design-report CLI accepts its saved metrics JSON. Cache content and credentials are not committed.','']
     text='\n'.join(lines)
@@ -253,7 +271,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--metrics',type=Path,required=True,help='Saved strict/relaxed public scoring results')
     parser.add_argument('--run-id',default='reviewer-contract-v1')
-    parser.add_argument('--token-cap',type=int,default=10000000)
+    parser.add_argument('--token-cap',type=int,default=15000000)
     args=parser.parse_args()
     config=Config(live=True,llm_config=Config().root/'code/llm_config.json',run_id=args.run_id,token_cap=args.token_cap)
     r=make_report(config,json.loads(args.metrics.read_text()))

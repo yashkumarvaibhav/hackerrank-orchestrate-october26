@@ -1,0 +1,73 @@
+{
+  "baseline": "838bd2e",
+  "rows": 518,
+  "unique_case_ids": 518,
+  "schema_order_cutoffs": "PASS",
+  "changed_rows": [],
+  "byte_identical_to_baseline": true,
+  "output_sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
+  "recovery_cases": 104,
+  "unaffected_rows_and_diagnostics_preserved": 414,
+  "degraded_cases": 0,
+  "reviewer_flag_citation_guard": "PASS",
+  "all_tool_and_token_caps": "PASS",
+  "protected_dataset_and_contract_bytes": "PASS",
+  "per_provider_charges_reconcile": true,
+  "budget_charged": 8349115,
+  "authorized_overall_ceiling": 15000000,
+  "per_provider": {
+    "gemini": {
+      "calls": 0,
+      "successes": 0,
+      "errors": 0,
+      "cache_hits": 210,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "paid_equivalent_usd": 0,
+      "reserved_tokens": 0,
+      "unsettled_reserved_tokens": 0,
+      "charged_tokens": 0
+    },
+    "mistral": {
+      "calls": 1825,
+      "successes": 1811,
+      "errors": 14,
+      "cache_hits": 1562,
+      "input_tokens": 5607458,
+      "output_tokens": 190605,
+      "paid_equivalent_usd": 1.1596125999999984,
+      "reserved_tokens": 25328446,
+      "unsettled_reserved_tokens": 211435,
+      "charged_tokens": 6009498
+    },
+    "groq": {
+      "calls": 67,
+      "successes": 43,
+      "errors": 24,
+      "cache_hits": 540,
+      "input_tokens": 162698,
+      "output_tokens": 8830,
+      "paid_equivalent_usd": 0.0297027,
+      "reserved_tokens": 1190472,
+      "unsettled_reserved_tokens": 446230,
+      "charged_tokens": 617758
+    },
+    "cerebras": {
+      "calls": 443,
+      "successes": 436,
+      "errors": 7,
+      "cache_hits": 520,
+      "input_tokens": 1528009,
+      "output_tokens": 68368,
+      "paid_equivalent_usd": 0.5860791499999998,
+      "reserved_tokens": 7248922,
+      "unsettled_reserved_tokens": 125482,
+      "charged_tokens": 1721859
+    }
+  },
+  "unit_tests_passed": 120,
+  "sample_guard": {
+    "strict": true,
+    "relaxed": true
+  }
+}

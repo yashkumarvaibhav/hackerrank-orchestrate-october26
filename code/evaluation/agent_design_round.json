@@ -1,0 +1,330 @@
+{
+  "baseline": "838bd2e",
+  "authorized_overall_token_cap": 15000000,
+  "decision_run_token_cap": 10000000,
+  "sample_guard": {
+    "strict": true,
+    "relaxed": true
+  },
+  "sample_metrics": {
+    "strict": {
+      "status_accuracy": {
+        "before": 1.0,
+        "after": 1.0
+      },
+      "step_accuracy": {
+        "before": 0.6153846153846154,
+        "after": 0.6153846153846154
+      },
+      "field_accuracy": {
+        "before": 0.7194139194139194,
+        "after": 0.7194139194139194
+      },
+      "sequence_accuracy": {
+        "before": 0.3125,
+        "after": 0.3125
+      },
+      "unordered_step_f1": {
+        "before": 0.907563025210084,
+        "after": 0.907563025210084
+      },
+      "unordered_step_precision": {
+        "before": 0.9878048780487805,
+        "after": 0.9878048780487805
+      },
+      "unordered_step_recall": {
+        "before": 0.8393782383419689,
+        "after": 0.8393782383419689
+      }
+    },
+    "relaxed": {
+      "status_accuracy": {
+        "before": 1.0,
+        "after": 1.0
+      },
+      "step_accuracy": {
+        "before": 0.6871794871794872,
+        "after": 0.6871794871794872
+      },
+      "field_accuracy": {
+        "before": 0.778021978021978,
+        "after": 0.778021978021978
+      },
+      "sequence_accuracy": {
+        "before": 0.40625,
+        "after": 0.40625
+      },
+      "unordered_step_f1": {
+        "before": 0.9315068493150684,
+        "after": 0.9315068493150684
+      },
+      "unordered_step_precision": {
+        "before": 0.9883720930232558,
+        "after": 0.9883720930232558
+      },
+      "unordered_step_recall": {
+        "before": 0.8808290155440415,
+        "after": 0.8808290155440415
+      }
+    }
+  },
+  "changed_rows": 0,
+  "unchanged_rows": 518,
+  "changes": [],
+  "execution": {
+    "routed_cases": 447,
+    "llm_investigator_cases": 271,
+    "alias_search_cases": 316,
+    "alias_interpretation_cases": 2,
+    "any_llm_investigation_cases": 273,
+    "new_http_cases": 360,
+    "core_model_responses": 1033,
+    "alias_model_responses": 2,
+    "alias_tool_dispatches": 948,
+    "reviewer_cases": 508,
+    "reviewer_flagged_cases": 263,
+    "reviewer_abstained_cases": 133,
+    "reviewer_model_responses": 1016,
+    "reviewer_tool_dispatches": 490,
+    "reviewer_input_tokens": 1703839,
+    "reviewer_output_tokens": 79932,
+    "intent_stage_cases": 518,
+    "intent_valid_response_cases": 512,
+    "comparison_valid_response_cases": 514,
+    "any_postplan_model_cases": 512,
+    "reviewer_valid_flags": 435,
+    "reviewer_rejected_flags": 260,
+    "investigator_tool_dispatches": 1631,
+    "max_case_investigator_dispatches": 6,
+    "investigator_budget_exhausted_cases": 0,
+    "reviewer_attempted_cases": 508,
+    "reviewer_unavailable_cases": 0,
+    "investigator_unavailable_cases": 0
+  },
+  "investigator_result_statuses": {
+    "alias_only": 176,
+    "finished": 195,
+    "not_needed": 65,
+    "invalid_json": 76,
+    "unset": 6
+  },
+  "reviewer_final_usage": {
+    "http_attempts": 1023,
+    "cache_hits": 461,
+    "input_tokens": 2515151,
+    "output_tokens": 118591,
+    "unknown_usage_attempts": 7,
+    "paid_equivalent_usd": 0.54446945,
+    "total_tokens": 2633742
+  },
+  "reviewer_response_tokens": {
+    "input_tokens": 3653841,
+    "output_tokens": 174611,
+    "responses": 1477,
+    "unknown_usage_responses": 0,
+    "total_tokens": 3828452
+  },
+  "investigator_final_usage": {
+    "http_attempts": 1065,
+    "cache_hits": 400,
+    "input_tokens": 4085238,
+    "output_tokens": 115115,
+    "unknown_usage_attempts": 20,
+    "paid_equivalent_usd": 1.02657815,
+    "total_tokens": 4200353
+  },
+  "investigator_response_tokens": {
+    "input_tokens": 5624456,
+    "output_tokens": 164239,
+    "responses": 1445,
+    "unknown_usage_responses": 0,
+    "total_tokens": 5788695
+  },
+  "degraded_cases": [],
+  "per_provider_accounting": {
+    "gemini": {
+      "calls": 0,
+      "successes": 0,
+      "errors": 0,
+      "cache_hits": 210,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "paid_equivalent_usd": 0,
+      "reserved_tokens": 0,
+      "unsettled_reserved_tokens": 0,
+      "charged_tokens": 0
+    },
+    "mistral": {
+      "calls": 1825,
+      "successes": 1811,
+      "errors": 14,
+      "cache_hits": 1562,
+      "input_tokens": 5607458,
+      "output_tokens": 190605,
+      "paid_equivalent_usd": 1.1596125999999984,
+      "reserved_tokens": 25328446,
+      "unsettled_reserved_tokens": 211435,
+      "charged_tokens": 6009498
+    },
+    "groq": {
+      "calls": 67,
+      "successes": 43,
+      "errors": 24,
+      "cache_hits": 540,
+      "input_tokens": 162698,
+      "output_tokens": 8830,
+      "paid_equivalent_usd": 0.0297027,
+      "reserved_tokens": 1190472,
+      "unsettled_reserved_tokens": 446230,
+      "charged_tokens": 617758
+    },
+    "cerebras": {
+      "calls": 443,
+      "successes": 436,
+      "errors": 7,
+      "cache_hits": 520,
+      "input_tokens": 1528009,
+      "output_tokens": 68368,
+      "paid_equivalent_usd": 0.5860791499999998,
+      "reserved_tokens": 7248922,
+      "unsettled_reserved_tokens": 125482,
+      "charged_tokens": 1721859
+    }
+  },
+  "recovery": [
+    {
+      "pass": 1,
+      "case_ids": [
+        "case_207",
+        "case_208",
+        "case_209",
+        "case_210",
+        "case_211",
+        "case_212",
+        "case_213",
+        "case_214",
+        "case_215",
+        "case_218",
+        "case_219",
+        "case_220",
+        "case_221",
+        "case_222",
+        "case_223",
+        "case_224",
+        "case_225",
+        "case_248",
+        "case_249",
+        "case_250",
+        "case_251",
+        "case_252",
+        "case_253",
+        "case_254",
+        "case_255",
+        "case_256",
+        "case_257",
+        "case_258",
+        "case_259",
+        "case_260",
+        "case_261",
+        "case_262",
+        "case_263",
+        "case_264",
+        "case_265",
+        "case_277",
+        "case_278",
+        "case_279",
+        "case_280",
+        "case_281",
+        "case_282",
+        "case_283",
+        "case_285",
+        "case_286",
+        "case_287",
+        "case_288",
+        "case_289",
+        "case_290",
+        "case_291",
+        "case_292",
+        "case_293",
+        "case_301",
+        "case_302",
+        "case_303",
+        "case_304",
+        "case_305",
+        "case_306",
+        "case_307",
+        "case_308",
+        "case_309",
+        "case_310",
+        "case_311",
+        "case_312",
+        "case_313",
+        "case_314",
+        "case_315",
+        "case_316",
+        "case_319",
+        "case_320",
+        "case_329",
+        "case_330",
+        "case_331",
+        "case_332",
+        "case_333",
+        "case_334",
+        "case_335",
+        "case_336",
+        "case_337",
+        "case_338",
+        "case_339",
+        "case_340",
+        "case_341",
+        "case_342",
+        "case_343",
+        "case_344",
+        "case_345",
+        "case_346",
+        "case_347",
+        "case_474",
+        "case_475",
+        "case_476",
+        "case_477",
+        "case_478",
+        "case_479",
+        "case_480",
+        "case_482",
+        "case_483",
+        "case_484",
+        "case_485",
+        "case_486",
+        "case_487",
+        "case_488",
+        "case_489",
+        "case_490"
+      ],
+      "remaining_degraded": 0
+    }
+  ],
+  "cooldown_waits": {
+    "events": 5,
+    "seconds": 173.50449442863464,
+    "http_attempts": 0,
+    "reserved_tokens": 0
+  },
+  "final_run_usage": {
+    "http_attempts": 2088,
+    "cache_hits": 1442,
+    "input_tokens": 6600389,
+    "output_tokens": 233706,
+    "unknown_usage_attempts": 27,
+    "paid_equivalent_usd": 1.5710476,
+    "total_tokens": 6834095
+  },
+  "round_usage": {
+    "http_attempts": 3046,
+    "cache_hits": 3848,
+    "input_tokens": 8765032,
+    "output_tokens": 384326,
+    "unknown_usage_attempts": 94,
+    "paid_equivalent_usd": 2.233145175,
+    "total_tokens": 9149358
+  }
+}
