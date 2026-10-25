@@ -135,7 +135,9 @@ def make_report(config, metrics):
             if isinstance(intake,dict):
                 for role in ('primary','comparison'):
                     if intake.get(role): reasons.append('Authorization '+role+': '+json.dumps(intake[role],ensure_ascii=False))
-        if not added and not removed: reasons.append('Only serialization/order changed; no resource was added or removed')
+        if not added and not removed:
+            reasons.append('Only serialization/order changed; no resource was added or removed')
+            sources=sorted(set(sources)|{step['evidence_id'] for step in before+after if step['evidence_id']})
         if not reasons: reasons.append('Code recomputed the plan from the listed eligible evidence; exact source/step changes are listed below')
         if not sources and (added or removed):
             raise ValueError('Changed resource lacks evidence listing: '+cid)

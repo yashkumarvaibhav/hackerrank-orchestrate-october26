@@ -181,6 +181,13 @@ class TransportTests(unittest.TestCase):
         sent=http.bodies[0]['messages']
         self.assertTrue(all(m['role'] in {'system','user'} for m in sent))
         self.assertIn('call-1',sent[-1]['content']);self.assertIn('fixture_source',sent[-1]['content'])
+        c.roles['investigator']=['mistral:ministral-14b-latest']
+        http.responses.append(completion())
+        schemas=[{'type':'function','function':{'name':'get_policy','parameters':{'type':'object','properties':{}}}}]
+        c.complete('investigator',[{'role':'user','content':'inspect'}],schemas,
+                   tool_choice='required',response_schema=SCHEMAS['investigator'])
+        self.assertEqual(http.bodies[-1]['tool_choice'],'required')
+        self.assertNotIn('response_format',http.bodies[-1])
     def test_target_errors_fall_back_without_leaking_body(self):
         http = FakeHTTP([urllib.error.HTTPError('https://example.test',401,'secret-test',{},None),
                          urllib.error.HTTPError('https://example.test',403,'secret-test',{},None)])
@@ -221,6 +228,15 @@ class TransportTests(unittest.TestCase):
         d=ProviderClient(self.config,opener=FakeHTTP([]),now=lambda:clock[0],sleep=sleep)
         d.throttle('groq',2000)
         self.assertGreaterEqual(sum(sleeps),61)
+        # With a configured investigator fallback, a full window advances
+        # instead of waiting or spending more Groq tokens.
+        http=FakeHTTP([completion()]);d.opener=http
+        d.roles['investigator']=['groq:openai/gpt-oss-120b','mistral:ministral-14b-latest']
+        d.windows['groq']=[[clock[0],8000]]
+        before=sum(sleeps)
+        d.complete('investigator',[{'role':'user','content':'fixture'}])
+        self.assertEqual(http.bodies[0]['model'],'ministral-14b-latest')
+        self.assertEqual(sum(sleeps),before)
     def test_dotenv_literal_no_override_or_shell_execution(self):
         p=self.root/'.env'; p.write_text('GROQ_API_KEY=override\nexport NEW_TEST_KEY="$(do_not_execute)"\nBAD LINE\n# secret\n')
         try:

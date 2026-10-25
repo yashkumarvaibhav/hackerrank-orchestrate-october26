@@ -265,8 +265,9 @@ class ProviderClient:
                 if value is None: body.pop(option,None)
                 else: body[option] = value
             # Groq prohibits tools + structured output; Cerebras advises separate
-            # turns. Mistral accepts the combined contract. Final turns omit tools.
-            if response_schema is not None and (not tools or provider == 'mistral'):
+            # turns. Mistral accepts auto tools + schema, but rejects required
+            # tools + schema (3051); the controller requests a separate final JSON.
+            if response_schema is not None and (not tools or (provider == 'mistral' and tool_choice != 'required')):
                 body['response_format'] = {'type':'json_schema', 'json_schema':{
                     'name':role+'_response', 'strict':False, 'schema':response_schema}}
             identity = {'version':2,'provider':provider,'endpoint':endpoint,'role':role,'body':body}
@@ -310,10 +311,10 @@ class ProviderClient:
             if response_schema is not None:
                 estimate += len(json.dumps(body.get('response_format',{})).encode())
             admission = self.admission_estimate(provider, estimate-max_tokens, max_tokens)
-            if provider=='cerebras' and len(prepared)>1:
+            if (provider=='cerebras' or role=='investigator') and target!=prepared[-1][0]:
                 active=[x for x in self.windows.get(provider,[]) if self.now()-x[0]<61]
                 if sum(x[1] for x in active)+admission>self.tpm[provider]:
-                    last=ProviderError('cerebras: local quota window full; advancing fallback')
+                    last=ProviderError(f'{provider}: local quota window full; advancing fallback')
                     deferred.add(target)
                     continue
             # Text reservation also keeps Groq below the user-supplied 8K TPM.
