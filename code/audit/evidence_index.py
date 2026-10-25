@@ -67,6 +67,7 @@ class EvidenceIndex:
         self.config = config
         self.identity = identity
         self.semantic_diagnostics = []
+        self.media_failures = []
         self.context_facts = []
         self.new_ownership_sources = []
         self.extraction_errors = []
@@ -116,6 +117,9 @@ class EvidenceIndex:
                     result = llm.read_artifact(path, row, text)
                     if config.live:
                         for page in result:
+                            if page.get('finish_reason') == 'unavailable':
+                                self.media_failures.append({'stage': 'media', 'file_id': row['file_id'],
+                                    **page.get('failure', {'status': 'unavailable', 'reason': 'Media reader unavailable'})})
                             accepted = 0
                             accepted_types = {}
                             for fact in page['facts']:

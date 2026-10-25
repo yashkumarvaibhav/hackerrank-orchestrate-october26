@@ -100,6 +100,17 @@ class AuditEngine:
         diagnostics = {"attribution_mode": mode, "intent_source": intent_source, "llm_intent": "stub",
             "uncertainty": [], "pending_artifacts": [], "ownership_links": {},
             "authorization_resolved": type(authorized) is bool}
+        failures = [{'stage': stage, **failure} for stage, failure in
+                    getattr(self.llm, 'intent_failures', {}).get(case['request_text'], {}).items()]
+        if authorized is not False or disagreement:
+            # A global media outage can hide the subject link itself. Conservatively
+            # recover every applicable case, even when the unread file has no aliases.
+            failures.extend(getattr(self.index, 'media_failures', []))
+            failures.extend({'stage': 'media', 'status': 'unavailable', 'reason': error['error'], 'file_id': error['file_id']}
+                            for error in getattr(self.index, 'extraction_errors', [])
+                            if self.index.manifest.get(error['file_id'], {}).get('file_path', '').lower().endswith(('.png', '.pdf')))
+        if failures:
+            diagnostics['stage_failures'] = failures
         if disagreement:
             diagnostics['uncertainty'].append('intent_disagreement')
         diagnostics['llm_intent'] = intent if self.config.live else 'stub'

@@ -36,9 +36,11 @@ def degraded_cases(decisions: list[Decision]) -> list[dict]:
         investigations=diag.get('investigation_history',[diag.get('investigation',{})])
         stages=[name for name,items in (('reviewer',reviews),('investigator',investigations))
                 if any(item.get('status')=='unavailable' for item in items)]
+        failures = diag.get('stage_failures', [])
+        stages = list(dict.fromkeys(stages + [item['stage'] for item in failures if item.get('status') == 'unavailable']))
         if stages:
             result.append({'case_id':decision.case_id,'stages':stages,
-                           'reasons':[item.get('reason','') for item in reviews+investigations
+                           'reasons':[item.get('reason','') for item in reviews+investigations+failures
                                       if item.get('status')=='unavailable']})
     return result
 

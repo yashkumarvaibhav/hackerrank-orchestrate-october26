@@ -16,6 +16,51 @@ AT = '2026-10-01T00:00:00Z'
 
 
 class SubmissionFixes(unittest.TestCase):
+    def test_intent_comparison_and_media_outages_are_selected_until_recovered(self):
+        import io
+        import json
+        from contextlib import redirect_stderr
+        from tempfile import TemporaryDirectory
+        from audit.live import LiveLLM
+        from audit.providers import ProviderError
+        from audit.investigation import degraded_cases
+        text = 'Please delete my account'
+        case = {'case_id': 'fixture_1', 'email': 'fictional@example.test', 'request_text': text,
+                'audit_at': AT, 'requested_at': AT, 'reported_at': AT}
+        inputs = {'deletion_requests': [case], 'sample_deletion_requests': [], 'user_audit_log': [],
+                  'system_activity': [], 'deletion_rules': [],
+                  'user_identities': [{'user_id': 'user_900001', 'email': case['email'], 'phone': '',
+                                       'email_hash': '', 'updated_at': AT}],
+                  'evidence_files': [{'file_id': 'image', 'file_path': 'evidence/fixture.png', 'captured_at': AT}]}
+        for failed_stage in ('intent', 'comparison', 'media'):
+            with self.subTest(stage=failed_stage), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                image = root/'dataset/evidence/fixture.png'
+                image.parent.mkdir(parents=True); image.write_bytes(b'fixture')
+                llm = object.__new__(LiveLLM)
+                llm.config = Config(root=root, live=True); llm.intents = {}; llm.intent_diagnostics = []
+                llm.prompt = lambda name: name
+                failing = {failed_stage}
+                def complete(role, messages, *args, **kwargs):
+                    if role in failing:
+                        raise ProviderError('fixture outage')
+                    if role in ('intent', 'comparison'):
+                        value = {'items': [{'id': key, 'authorized': True, 'quote': request}
+                                           for key, request in json.loads(messages[-1]['content']).items()]}
+                    else:
+                        value = {'flags': []} if role == 'reviewer' else {'facts': []}
+                    return {'choices': [{'message': {'content': json.dumps(value)}}]}
+                llm.client = SimpleNamespace(events=[], complete=complete)
+                with patch('audit.engine.load_inputs', return_value=inputs), patch('audit.live.LiveLLM', return_value=llm), \
+                     patch('audit.evidence_index.EvidenceIndex._extract_text', return_value='fixture text'), redirect_stderr(io.StringIO()):
+                    failed = AuditEngine(llm.config).audit(case)
+                    selected = degraded_cases([failed])
+                    self.assertEqual(selected[0]['case_id'], case['case_id'])
+                    self.assertEqual(selected[0]['stages'], [failed_stage])
+                    failing.clear()
+                    recovered = AuditEngine(llm.config).audit(case)
+                    self.assertEqual(degraded_cases([recovered]), [])
+
     def test_missing_manifest_files_warn_and_preserve_other_evidence(self):
         import io
         from contextlib import redirect_stderr

@@ -55,12 +55,12 @@ class LiveLLM:
             inputs = {hashlib.sha256(t.encode()).hexdigest()[:16]: t for t in batch}
             messages = [{'role':'system','content':self.prompt('intent')},
                         {'role':'user','content':json.dumps(inputs, ensure_ascii=False)}]
-            results = {}
+            results, failures = {}, {}
             for role in ['intent', 'comparison']:
                 try:
                     response = self.client.complete(role, messages, max_tokens=1300, response_schema=SCHEMAS['intent'])
                 except (ProviderError, BudgetExceeded) as exc:
-                    self._unavailable(exc,0,stage=role)
+                    failures[role] = self._unavailable(exc,0,stage=role)
                     results[role]={}
                     continue
                 try:
@@ -80,6 +80,10 @@ class LiveLLM:
                 except (ValueError, TypeError):
                     results[role] = {}
             for key, text in inputs.items():
+                if failures:
+                    self.__dict__.setdefault('intent_failures', {})[text] = failures
+                else:
+                    self.__dict__.get('intent_failures', {}).pop(text, None)
                 primary, comparison = results['intent'].get(key), results['comparison'].get(key)
                 regex, _ = fallback_intent(text)
                 disagreement = (primary is None or comparison is None or primary['authorized'] != comparison['authorized']
@@ -172,9 +176,9 @@ class LiveLLM:
             response = self.client.complete('media',[{'role':'system','content':prompt},{'role':'user','content':content}],max_tokens=3000,
                                             response_schema=SCHEMAS['media'])
         except (ProviderError, BudgetExceeded) as exc:
-            self._unavailable(exc,0,{'case_id':manifest['file_id']},'media')
+            failure = self._unavailable(exc,0,{'case_id':manifest['file_id']},'media')
             return [{'page':1,'facts':[],'texts':checks,'finish_reason':'unavailable','invalid_shape':True,
-                     'input_kind':'png' if image else 'pdf_text','provider_model':None,'pages':1}]
+                     'input_kind':'png' if image else 'pdf_text','provider_model':None,'pages':1,'failure':failure}]
         raw=response['choices'][0]['message'].get('content') or ''
         invalid=False
         rejected_shapes=0
