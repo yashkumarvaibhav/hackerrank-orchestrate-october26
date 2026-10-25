@@ -1,10 +1,23 @@
-# Agent design evaluation — 25 October 2026
+# Agent design and reproducibility evaluation — 25 October 2026
 
-Baseline: `838bd2e`. Prediction code reads participant data only. Public expected labels and committed baseline predictions are loaded by evaluation alone. The full 518-case comparison measures change and provenance, not hidden-label accuracy.
+Baseline: `1935026`. Prediction code reads participant data only. Public expected labels and committed baseline predictions are loaded by evaluation alone. The full 518-case comparison measures change and provenance, not hidden-label accuracy.
 
 ## Sample non-regression guard
 
 All metrics must be nondecreasing in strict and relaxed modes, including precision so extra steps are penalized. Status accuracy compares case labels; step/field accuracy uses positional slots with missing/extra slots penalized; sequence accuracy compares whole ordered arrays. Unordered F1 excludes step_no but preserves evidence_id.
+
+## Clean-copy reproducibility gate
+
+Baseline 1935026 reproduced the investigator cache-miss crash with exit 1. The corrected default command was tested in two new directories without .env, runtime cache, prior case diagnostics or output.csv, with credentials removed and network blocked.
+
+- Hash seed 17: exit 0; 518 rows; byte-identical=True; exact input order=True; same semantic request sequence=True; network attempts=0; fresh model calls=0; degraded cases=0.
+- Hash seed 101: exit 0; 518 rows; byte-identical=True; exact input order=True; same semantic request sequence=True; network attempts=0; fresh model calls=0; degraded cases=0.
+
+The replay bundle contains 2450 actual response records and reproduces 2450 successful semantic requests. It contains no completed decision rows. Bundle SHA-256: `20634eec977ee0acf44f246efc0105425a0874601bad9ed1d091239731683c7f`.
+
+A candidate pass exposed one policy/consent conflation. Generic independent consent validation corrected it before publication; the final artifact comes from a complete 518-case pass after that fix, with no selective recovery. Candidate and preliminary costs remain in the round totals below.
+
+## Final public sample metrics
 
 ### Strict: PASS
 
@@ -32,65 +45,63 @@ All metrics must be nondecreasing in strict and relaxed modes, including precisi
 
 Changed: **0**; unchanged: **518**. Every changed row below lists participant evidence, eligible observation times and the exact step delta. Future remediation/checks intentionally have empty evidence_id; their supporting current observations are listed separately.
 
-Media guard: all 21 previously grounded observations/ownership links are preserved under the current source/OCR validators.
-
-Targeted recovery: 104 case executions over 1 pass(es); final degraded cases: 0. Cooldown waits: 5 events, 173.504 seconds, zero HTTP attempts and zero token reservations.
+Media guard: all 22 previously grounded observations/ownership links are preserved under the current source/OCR validators.
 
 All 518 rows are unchanged; no changed-row evidence ledger is required.
 
-The decision checkpoint used a 10,000,000-token invocation ceiling; final sample verification/reporting uses the authorized 15,000,000 ceiling. Every per-case, reviewer, output and tool cap is unchanged.
+The decision checkpoint used a 15,000,000-token invocation ceiling; final sample verification/reporting uses the authorized 15,000,000 ceiling. Every per-case, reviewer, output and tool cap is unchanged.
 
 ## Measured stage participation
 
 Counts are per case unless explicitly named responses/dispatches/tokens. Cached model responses count as model participation, with zero fresh inference tokens. Intent/comparison are batched globally; media extraction operates on files, not per-case calls.
 
-- routed_cases: **447**.
-- llm_investigator_cases: **271**.
+- routed_cases: **487**.
+- llm_investigator_cases: **345**.
 - alias_search_cases: **316**.
-- alias_interpretation_cases: **2**.
-- any_llm_investigation_cases: **273**.
-- new_http_cases: **360**.
-- core_model_responses: **1033**.
-- alias_model_responses: **2**.
-- alias_tool_dispatches: **948**.
+- alias_interpretation_cases: **4**.
+- any_llm_investigation_cases: **347**.
+- new_http_cases: **5**.
+- core_model_responses: **1347**.
+- alias_model_responses: **4**.
+- alias_tool_dispatches: **944**.
 - reviewer_cases: **508**.
-- reviewer_flagged_cases: **263**.
-- reviewer_abstained_cases: **133**.
+- reviewer_flagged_cases: **337**.
+- reviewer_abstained_cases: **81**.
 - reviewer_model_responses: **1016**.
-- reviewer_tool_dispatches: **490**.
-- reviewer_input_tokens: **1703839**.
-- reviewer_output_tokens: **79932**.
+- reviewer_tool_dispatches: **508**.
+- reviewer_input_tokens: **0**.
+- reviewer_output_tokens: **0**.
 - intent_stage_cases: **518**.
 - intent_valid_response_cases: **512**.
 - comparison_valid_response_cases: **514**.
 - any_postplan_model_cases: **512**.
-- reviewer_valid_flags: **435**.
-- reviewer_rejected_flags: **260**.
-- investigator_tool_dispatches: **1631**.
+- reviewer_valid_flags: **548**.
+- reviewer_rejected_flags: **310**.
+- investigator_tool_dispatches: **1882**.
 - max_case_investigator_dispatches: **6**.
 - investigator_budget_exhausted_cases: **0**.
 - reviewer_attempted_cases: **508**.
 - reviewer_unavailable_cases: **0**.
 - investigator_unavailable_cases: **0**.
-- Investigator result diagnostics: alias_only=176, finished=195, invalid_json=76, not_needed=65, unset=6. Invalid JSON candidates are discarded; code retains the validated plan.
+- Investigator result diagnostics: alias_only=142, finished=264, invalid_json=81, not_needed=25, unset=6. Invalid JSON candidates are discarded; code retains the validated plan.
 
 - Global media extraction units: 15.
 
 ## Reviewer and final-run tokens
 
-- Reviewer in resumed full run: 1023 HTTP attempts; 461 replays; 2,515,151 input + 118,591 output = 2,633,742 measured tokens; 7 unknown-usage attempts; paid equivalent $0.544469.
-- Investigator in resumed full run: 1065 HTTP attempts; 400 replays; 4,085,238 input + 115,115 output = 4,200,353 measured tokens; 20 unknown-usage attempts; paid equivalent $1.026578.
-- All stages in resumed full run: 2088 HTTP attempts; 1442 replays; 6,600,389 input + 233,706 output = 6,834,095 measured tokens; 27 unknown-usage attempts; paid equivalent $1.571048.
-- Whole design round, including interrupted/development samples: 3046 HTTP attempts; 3848 replays; 8,765,032 input + 384,326 output = 9,149,358 measured tokens; 94 unknown-usage attempts; paid equivalent $2.233145.
+- Reviewer in resumed full run: 0 HTTP attempts; 1016 replays; 0 input + 0 output = 0 measured tokens; 0 unknown-usage attempts; paid equivalent $0.000000.
+- Investigator in resumed full run: 13 HTTP attempts; 1339 replays; 40,571 input + 2,606 output = 43,177 measured tokens; 1 unknown-usage attempts; paid equivalent $0.008635.
+- All stages in resumed full run: 13 HTTP attempts; 2438 replays; 40,571 input + 2,606 output = 43,177 measured tokens; 1 unknown-usage attempts; paid equivalent $0.008635.
+- This reproducibility round, including preliminary samples: 2682 HTTP attempts; 3356 replays; 8,839,082 input + 300,899 output = 9,139,981 measured tokens; 16 unknown-usage attempts; paid equivalent $2.013057.
 
 ## Measured versus reserved tokens by provider
 
-This accounting covers every scope and resume of logical run reviewer-contract-v1. Older exploratory run IDs appear separately in the whole design-round totals.
+This accounting covers all scopes of logical run reproducible-full-v2, including preliminary samples and the fresh full pass; earlier rounds are excluded.
 
 - gemini: measured 0 input + 0 output; gross reserved 0; unsettled reservations 0; charged 0.
-- mistral: measured 5,607,458 input + 190,605 output; gross reserved 25,328,446; unsettled reservations 211,435; charged 6,009,498.
-- groq: measured 162,698 input + 8,830 output; gross reserved 1,190,472; unsettled reservations 446,230; charged 617,758.
-- cerebras: measured 1,528,009 input + 68,368 output; gross reserved 7,248,922; unsettled reservations 125,482; charged 1,721,859.
+- mistral: measured 7,753,396 input + 254,061 output; gross reserved 34,951,906; unsettled reservations 57,030; charged 8,064,487.
+- groq: measured 17,181 input + 777 output; gross reserved 263,568; unsettled reservations 182,498; charged 200,456.
+- cerebras: measured 1,068,505 input + 46,061 output; gross reserved 5,057,499; unsettled reservations 18,786; charged 1,133,352.
 
 Gross reservations are conservative pre-request bounds; settled successful calls charge actual measured usage. Unknown/failed attempts retain unsettled reservations. Cooldown waits reserve zero tokens and make zero HTTP calls.
 
@@ -98,10 +109,10 @@ Gross reservations are conservative pre-request bounds; settled successful calls
 
 None. Every attempted review/investigation completed without provider-unavailable fallback.
 
-Investigator logical response footprint including replays: 5,624,456 input + 164,239 output = 5,788,695 tokens across 1445 responses.
+Investigator logical response footprint including replays: 5,329,306 input + 125,995 output = 5,455,301 tokens across 1351 responses.
 
-- Reviewer logical response footprint including replays: 3,653,841 input + 174,611 output = 3,828,452 tokens across 1477 responses. Replayed tokens are not new cost.
-- Reviewer conservative charge: 2,976,009/4,000,000. Global charge: 8,349,115/15,000,000. Unknown error/interrupted attempts retain reservations.
+- Reviewer logical response footprint including replays: 2,524,632 input + 138,293 output = 2,662,925 tokens across 1016 responses. Replayed tokens are not new cost.
+- Reviewer conservative charge: 3,012,289/4,000,000. Global charge: 9,398,295/15,000,000. Unknown error/interrupted attempts retain reservations.
 - Reviewer limits: one optional read-only dispatch by default (configuration permits at most two), 600 output tokens per response, 45,000 persistent tokens per case/mode. Actual API cost is $0 only under the existing free-tier assumption, not billing verification. Per-model and overall costs/tokens appear in usage_report.md.
 
 ## Additional participant-created cases
@@ -124,4 +135,4 @@ Sample non-regression does not establish hidden-label accuracy. Missing attribut
 
 ## Reproduce
 
-`python3 code/main.py --live --run-id reviewer-contract-v1 --token-cap 15000000` generates root output.csv. Repeat with --cache-only for replay. Run the public evaluator with the same run ID/cap and both attribution modes; the design-report CLI accepts its saved metrics JSON. Cache content and credentials are not committed.
+`python3 code/main.py --live --run-id reproducible-full-v2 --token-cap 15000000` generates root output.csv. Repeat with --cache-only for replay. Run the public evaluator with the same run ID/cap and both attribution modes; the design-report CLI accepts its saved metrics JSON. Cache content and credentials are not committed.

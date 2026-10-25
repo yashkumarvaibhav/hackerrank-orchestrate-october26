@@ -486,3 +486,31 @@ branch=main
 repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 parent_agent=none
+
+## [2026-10-25T05:11:12.300125+00:00] Make clean-copy replay reproducible before packaging
+
+User Prompt (verbatim, secrets redacted):
+Before the packaging pass, reproducibility needs fixing. In a clean copy of the repo with no .env and output.csv deleted, `python3 code/main.py` crashes with ProviderError "investigator: cache miss across configured provider chain" (stage_investigator -> live._investigate_core -> providers.complete). So the investigator's requests aren't reproducible between the live run plus recovery and a fresh replay; probably the provider order after cooldowns, recovery-pass state, or something time-dependent ending up in the messages.
+1. Make agent requests depend only on the case inputs and evidence, not on run-time provider state, retries or timing.
+2. On a cache miss without keys, degrade that stage loudly instead of crashing.
+3. Produce the final output.csv with one fresh full run (new run id, 15M cap) so every call it makes is cached, with zero degraded cases.
+4. Add a test that output.csv rows follow deletion_requests.csv order exactly (the organizers confirmed order matters).
+Gate: from a clean copy without keys and with output.csv deleted, the default command must exit 0 and reproduce output.csv byte-identically. Report sample metrics, the 518 diff vs the current output with a reason per changed row, degraded cases, and tokens. Commit.
+
+
+Agent Response Summary:
+Reproduced the clean-copy investigator cache-miss crash at 1935026 and removed shared case-state, provider-selection and schema-flag drift from semantic requests. Pinned actual model responses, normalized tool traces, preserved exact input order and added loud no-key stage degradation. A candidate pass exposed policy/consent conflation; bounded independent review and quote validation corrected it before the final complete 518-case pass. All 127 tests and both seven-metric sample guards pass; two clean keyless/cacheless copies exit 0 with identical output and the same 2,450 successful requests, no network/model calls and no degraded cases. The final 518-row file is byte-identical to the pre-change output, and round usage is 9,139,981 measured / 9,398,295 charged tokens within the unchanged 15M overall ceiling.
+
+Actions:
+* Updated case index overlays, semantic response pins, canonical tool traces, provider-independent final JSON turns, no-key handling and request-order serialization.
+* Ran reproducible-full-v2 full passes with --token-cap 15000000; retained candidate/preliminary costs and validated the complete final pass without selective recovery.
+* Exported actual responses with code/evaluation/export_replay.py and ran code/evaluation/verify_clean_replay.py in two clean directories with credentials and network disabled.
+* Ran 127 tests, final strict/relaxed cached samples and all 518 schema/cutoff/source/budget/diff checks; refreshed reports and prepared the final artifact commit.
+
+Context:
+tool=Codex Desktop
+model=gpt-6.1-sol
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+parent_agent=none

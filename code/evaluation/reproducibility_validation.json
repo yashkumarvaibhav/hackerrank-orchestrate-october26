@@ -1,0 +1,194 @@
+{
+  "baseline": "1935026",
+  "run_id": "reproducible-full-v2",
+  "rows": 518,
+  "unique_case_ids": 518,
+  "row_order_matches_deletion_requests": true,
+  "schema_order_cutoffs": "PASS",
+  "changed_rows": [],
+  "byte_identical_to_before": true,
+  "output_sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
+  "unit_tests_passed": 127,
+  "degraded_cases": 0,
+  "all_tool_and_token_caps": "PASS",
+  "reviewer_flag_citation_guard": "PASS",
+  "protected_dataset_and_contract_bytes": "PASS",
+  "budget_charged": 9398295,
+  "overall_ceiling": 15000000,
+  "per_provider_charges_reconcile": true,
+  "sample_metrics": {
+    "strict": {
+      "status_accuracy": {
+        "before": 1.0,
+        "after": 1.0
+      },
+      "step_accuracy": {
+        "before": 0.6153846153846154,
+        "after": 0.6153846153846154
+      },
+      "field_accuracy": {
+        "before": 0.7194139194139194,
+        "after": 0.7194139194139194
+      },
+      "sequence_accuracy": {
+        "before": 0.3125,
+        "after": 0.3125
+      },
+      "unordered_step_f1": {
+        "before": 0.907563025210084,
+        "after": 0.907563025210084
+      },
+      "unordered_step_precision": {
+        "before": 0.9878048780487805,
+        "after": 0.9878048780487805
+      },
+      "unordered_step_recall": {
+        "before": 0.8393782383419689,
+        "after": 0.8393782383419689
+      }
+    },
+    "relaxed": {
+      "status_accuracy": {
+        "before": 1.0,
+        "after": 1.0
+      },
+      "step_accuracy": {
+        "before": 0.6871794871794872,
+        "after": 0.6871794871794872
+      },
+      "field_accuracy": {
+        "before": 0.778021978021978,
+        "after": 0.778021978021978
+      },
+      "sequence_accuracy": {
+        "before": 0.40625,
+        "after": 0.40625
+      },
+      "unordered_step_f1": {
+        "before": 0.9315068493150684,
+        "after": 0.9315068493150684
+      },
+      "unordered_step_precision": {
+        "before": 0.9883720930232558,
+        "after": 0.9883720930232558
+      },
+      "unordered_step_recall": {
+        "before": 0.8808290155440415,
+        "after": 0.8808290155440415
+      }
+    }
+  },
+  "clean_replay": {
+    "passed": true,
+    "runs": [
+      {
+        "command": "python3 code/main.py",
+        "hash_seed": 17,
+        "exit_code": 0,
+        "no_env_file": true,
+        "no_initial_runtime_cache": true,
+        "no_initial_output": true,
+        "no_prior_case_diagnostics": true,
+        "network_attempts": 0,
+        "same_successful_request_sequence": true,
+        "replayed_responses": 2450,
+        "fresh_model_calls": 0,
+        "degraded_cases": 0,
+        "row_order_matches_requests": true,
+        "rows": 518,
+        "byte_identical": true,
+        "sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
+        "seconds": 159.006
+      },
+      {
+        "command": "python3 code/main.py",
+        "hash_seed": 101,
+        "exit_code": 0,
+        "no_env_file": true,
+        "no_initial_runtime_cache": true,
+        "no_initial_output": true,
+        "no_prior_case_diagnostics": true,
+        "network_attempts": 0,
+        "same_successful_request_sequence": true,
+        "replayed_responses": 2450,
+        "fresh_model_calls": 0,
+        "degraded_cases": 0,
+        "row_order_matches_requests": true,
+        "rows": 518,
+        "byte_identical": true,
+        "sha256": "ca3ee1828ffc8d28392d22fc04a23a7d61f32094891870d434ba9ff05d1da5e9",
+        "seconds": 141.486
+      }
+    ]
+  },
+  "replay_manifest": {
+    "run_id": "reproducible-full-v2",
+    "scope": "full",
+    "requests": 2450,
+    "successful_responses": 2450,
+    "successful_request_sequence_sha256": "e3ccecd292c64e0a2156a9bc65c0d1114009df72848edd8ea3340e405d8a98ce",
+    "generation_failure_records": 0,
+    "bundle_sha256": "20634eec977ee0acf44f246efc0105425a0874601bad9ed1d091239731683c7f",
+    "contents": "Actual model responses/control outcomes only; no final decisions or output rows."
+  },
+  "baseline_clean_replay": {
+    "commit": "1935026",
+    "exit_code": 1,
+    "error": "investigator: cache miss across configured provider chain"
+  },
+  "rejected_candidate_change": {
+    "case_id": "case_380",
+    "reason": "An explicit affirmative deletion request cannot be negated by required audit retention. Independent consent review and quote validation restore the code decision.",
+    "evidence": "dataset/deletion_requests.csv#case_380:request_text"
+  },
+  "per_provider": {
+    "gemini": {
+      "calls": 0,
+      "successes": 0,
+      "errors": 0,
+      "cache_hits": 75,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "paid_equivalent_usd": 0,
+      "reserved_tokens": 0,
+      "unsettled_reserved_tokens": 0,
+      "charged_tokens": 0
+    },
+    "mistral": {
+      "calls": 2365,
+      "successes": 2361,
+      "errors": 4,
+      "cache_hits": 2737,
+      "input_tokens": 7753396,
+      "output_tokens": 254061,
+      "paid_equivalent_usd": 1.6014914000000005,
+      "reserved_tokens": 34951906,
+      "unsettled_reserved_tokens": 57030,
+      "charged_tokens": 8064487
+    },
+    "groq": {
+      "calls": 16,
+      "successes": 5,
+      "errors": 11,
+      "cache_hits": 176,
+      "input_tokens": 17181,
+      "output_tokens": 777,
+      "paid_equivalent_usd": 0.00304335,
+      "reserved_tokens": 263568,
+      "unsettled_reserved_tokens": 182498,
+      "charged_tokens": 200456
+    },
+    "cerebras": {
+      "calls": 301,
+      "successes": 300,
+      "errors": 1,
+      "cache_hits": 368,
+      "input_tokens": 1068505,
+      "output_tokens": 46061,
+      "paid_equivalent_usd": 0.40852250000000007,
+      "reserved_tokens": 5057499,
+      "unsettled_reserved_tokens": 18786,
+      "charged_tokens": 1133352
+    }
+  }
+}

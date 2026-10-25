@@ -1,0 +1,10 @@
+{
+  "run_id": "reproducible-full-v2",
+  "scope": "full",
+  "requests": 2450,
+  "successful_responses": 2450,
+  "successful_request_sequence_sha256": "e3ccecd292c64e0a2156a9bc65c0d1114009df72848edd8ea3340e405d8a98ce",
+  "generation_failure_records": 0,
+  "bundle_sha256": "20634eec977ee0acf44f246efc0105425a0874601bad9ed1d091239731683c7f",
+  "contents": "Actual model responses/control outcomes only; no final decisions or output rows."
+}

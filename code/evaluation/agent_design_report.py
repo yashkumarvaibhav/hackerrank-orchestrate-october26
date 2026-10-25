@@ -163,6 +163,11 @@ def make_report(config, metrics):
         'per_provider_accounting':accounting['per_provider'],
         'recovery':full.get('recovery',[]),'cooldown_waits':cooldown_waits,
         'final_run_usage':final_usage,'round_usage':all_usage}
+    gate_path=folder/'reproducibility_gate.json'
+    if gate_path.exists():
+        result['replay_gate']=json.loads(gate_path.read_text())
+        result['replay_manifest']=json.loads((root/'code/replay/manifest.json').read_text())
+        result['validation']=json.loads((folder/'reproducibility_validation.json').read_text())
     (folder/'agent_design_round.json').write_text(json.dumps(result,indent=2)+'\n')
     lines = ['# Agent design and reproducibility evaluation — 25 October 2026','',f'Baseline: `{BASELINE}`. Prediction code reads participant data only. '
              'Public expected labels and committed baseline predictions are loaded by evaluation alone. '
@@ -171,6 +176,15 @@ def make_report(config, metrics):
              'All metrics must be nondecreasing in strict and relaxed modes, including precision so extra steps are penalized. '
              'Status accuracy compares case labels; step/field accuracy uses positional slots with missing/extra slots penalized; '
              'sequence accuracy compares whole ordered arrays. Unordered F1 excludes step_no but preserves evidence_id.','']
+    if 'replay_gate' in result:
+        manifest=result['replay_manifest']
+        lines += ['## Clean-copy reproducibility gate', '',
+                  'Baseline 1935026 reproduced the investigator cache-miss crash with exit 1. The corrected default command was tested in two new directories without .env, runtime cache, prior case diagnostics or output.csv, with credentials removed and network blocked.', '']
+        for check in result['replay_gate']['runs']:
+            lines += [f"- Hash seed {check['hash_seed']}: exit {check['exit_code']}; {check['rows']} rows; byte-identical={check['byte_identical']}; exact input order={check['row_order_matches_requests']}; same semantic request sequence={check['same_successful_request_sequence']}; network attempts={check['network_attempts']}; fresh model calls={check['fresh_model_calls']}; degraded cases={check['degraded_cases']}."]
+        lines += ['', f"The replay bundle contains {manifest['requests']} actual response records and reproduces {manifest['successful_responses']} successful semantic requests. It contains no completed decision rows. Bundle SHA-256: `{manifest['bundle_sha256']}`.", '',
+                  'A candidate pass exposed one policy/consent conflation. Generic independent consent validation corrected it before publication; the final artifact comes from a complete 518-case pass after that fix, with no selective recovery. Candidate and preliminary costs remain in the round totals below.', '',
+                  '## Final public sample metrics', '']
     for mode,r in metrics.items():
         lines += [f'### {mode.capitalize()}: '+('PASS' if guard[mode] else 'FAIL'),'']
         for k in METRICS:
