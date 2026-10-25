@@ -245,6 +245,8 @@ class ProviderClient:
             if record['kind']=='generation_failure':
                 raise GenerationError('Replaying the recorded invalid generation for this exact request')
             return record['response']
+        if self.replay.exclusive:
+            raise ProviderError(role+': request not in the shipped replay snapshot')
         previous=self._logical_key
         self._logical_key=key
         start=len(self.events)

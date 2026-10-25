@@ -334,7 +334,7 @@ Before submitting, confirm that:
 
 ## Reproducible full pass and clean replay
 
-The reproducibility run is `reproducible-full-v2`, with a 15,000,000-token overall ceiling and unchanged individual caps. Run `python3 code/main.py --live --run-id reproducible-full-v2 --token-cap 15000000`, then export its actual semantic responses with `python3 code/evaluation/export_replay.py --run-id reproducible-full-v2`. The shipped bundle is read-only; local runs write only to the ignored runtime cache. Request identity excludes wall time, retries, cooldowns, paths and run IDs.
+The reproducibility run is `reproducible-full-v2`, with a 15,000,000-token overall ceiling and unchanged individual caps. Run `python3 code/main.py --live --run-id reproducible-full-v2 --token-cap 15000000`, then export its actual semantic responses with `python3 code/evaluation/export_replay.py --run-id reproducible-full-v2`. The shipped bundle is read-only; local runs write only to the ignored runtime cache. Default no-key execution uses that verified snapshot exclusively, so unrelated runtime-cache entries cannot replace its responses or omitted optional interpretations. Explicit live/cache modes can use their local request caches. Request identity excludes wall time, retries, cooldowns, paths and run IDs.
 
 The organizer-confirmed row order is the exact order of `dataset/deletion_requests.csv`. The serializer follows the input sequence, including when case IDs are not numerically sorted.
 

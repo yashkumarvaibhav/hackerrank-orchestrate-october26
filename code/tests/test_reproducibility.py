@@ -41,9 +41,11 @@ class ReproducibilityTests(TestCase):
             clean=root/'clean';bundle=clean/'code/replay/responses.json.gz';bundle.parent.mkdir(parents=True)
             bundle.write_bytes(gzip.compress(json.dumps({'requests':records}).encode(),mtime=0))
             with patch.dict(os.environ,{},clear=True):
-                replay=ProviderClient(Config(root=clean,live=True,cache_only=True),opener=FakeHTTP([]))
+                replay=ProviderClient(Config(root=clean,live=True,cache_only=True,execution_mode='auto'),opener=FakeHTTP([]))
                 self.assertEqual(first,replay.complete('intent',messages))
                 self.assertEqual(replay.stats['live_calls'],0)
+                with self.assertRaisesRegex(ProviderError,'shipped replay snapshot'):
+                    replay.complete('intent',[{'role':'user','content':'not in the snapshot'}])
 
     def test_case_overlay_preserves_replan_facts_without_cross_case_writes(self):
         base=object.__new__(EvidenceIndex)

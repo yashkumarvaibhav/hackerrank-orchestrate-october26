@@ -10,6 +10,7 @@ class ReplayStore:
     def __init__(self, config):
         self.directory=config.cache_dir/'requests'
         bundled=config.root/'code/replay/responses.json.gz'
+        self.exclusive = config.cache_only and config.execution_mode=='auto' and bundled.exists()
         self.bundled=json.loads(gzip.decompress(bundled.read_bytes()))['requests'] if bundled.exists() else {}
 
     def key(self, role, messages, tools, max_tokens, tool_choice, request_options, response_schema, roles, options):
@@ -21,7 +22,7 @@ class ReplayStore:
 
     def get(self, key):
         path=self.directory/(key+'.json')
-        value=json.loads(path.read_text()) if path.exists() else self.bundled.get(key)
+        value=self.bundled.get(key) if self.exclusive else json.loads(path.read_text()) if path.exists() else self.bundled.get(key)
         return copy.deepcopy(value)
 
     def save(self, key, value):
