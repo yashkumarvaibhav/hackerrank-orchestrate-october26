@@ -100,7 +100,7 @@ Final live run `reproducible-full-v2` (details in [`code/evaluation/usage_report
 
 - Sample sequence accuracy is 31–41% and step-level accuracy 62–69%: some expected retained-record checks and resource links are not recovered, so scores for the 518 hidden rows may differ from the samples.
 - Where workflow evidence cannot assign a resource to one person (412 of 518 cases have ambiguous candidates), the resource is left out rather than guessed.
-- Applicable cases with no observed violation and no recoverable verification are `COMPLETE` with `[]`; the sample answers for `case_02` and `case_04` show this is a status convention, not proof every copy is gone.
+- Applicable cases with no observed violation and no recoverable verification are `COMPLETE` with `[]`, following the organizers' clarification.
 - PNG and PDF reading depends on vision models plus OCR cross-checks; ungrounded candidates are dropped (the final run accepted 28 of 50 candidate facts across 15 media files), so some facts visible to a human are missing.
 - Live runs on free tiers are bounded by provider quotas and cooldowns; a fresh live run is much slower than a replay and is not bit-reproducible, which is why the response snapshot is shipped.
 - Changing prompts, schemas, tools or settings changes request identities, so the snapshot will no longer match those requests.
