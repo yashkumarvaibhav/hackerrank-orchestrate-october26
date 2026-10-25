@@ -48,6 +48,13 @@ class GenerationError(ProviderError):
     pass
 
 
+class CooldownPending(ProviderError):
+    """Every currently eligible target is temporarily rate limited."""
+    def __init__(self, retry_at):
+        self.retry_at = retry_at
+        super().__init__('All eligible providers are in temporary cooldown')
+
+
 def load_dotenv(path):
     """Literal KEY=value subset. Never executes shell, expands variables or logs values."""
     if not Path(path).exists():
@@ -101,6 +108,7 @@ class ProviderClient:
         self.tpm.update(settings.get('tokens_per_minute', {}))
         self.retries = settings.get('retries', 2)
         self.timeout = settings.get('timeout_seconds', 90)
+        self.cooldown_wait_seconds = 600
         self.request_options = {'gemini:media':{'response_format':None,'reasoning_effort':None,'temperature':1,'timeout_seconds':60}}
         self.request_options.update(settings.get('request_options',{}))
         if not re.fullmatch(r'[\w.-]{1,100}', config.run_id):
@@ -224,6 +232,7 @@ class ProviderClient:
         last = None
         generation_failure = None
         deferred=set()
+        temporary, eligible, real_failure = {}, set(), False
         prepared = []
         for target in self.roles[role]:
             provider, model = target.split(':', 1)
@@ -297,15 +306,17 @@ class ProviderClient:
             if failure_path.exists() and json.loads(failure_path.read_text()).get('retry_at',0)>self.now():
                 generation_failure=GenerationError(f'{provider}/{model}: recent invalid generated output')
                 continue
-            if self.cooldowns.get(target,0) > self.now():
-                last = ProviderError(f'{provider}/{model}: temporary retry cooldown')
-                deferred.add(target)
-                continue
             if target in self.unavailable:
                 continue
             secret = os.getenv(key_name)
             if not secret:
                 last = ProviderError(f'Missing credential variable {key_name}')
+                continue
+            eligible.add(target)
+            if self.cooldowns.get(target,0) > self.now():
+                last = ProviderError(f'{provider}/{model}: temporary retry cooldown')
+                deferred.add(target)
+                temporary[target] = self.cooldowns[target]
                 continue
             estimate = self.estimate(body['messages'], tools) + max_tokens
             if response_schema is not None:
@@ -316,6 +327,7 @@ class ProviderClient:
                 if sum(x[1] for x in active)+admission>self.tpm[provider]:
                     last=ProviderError(f'{provider}: local quota window full; advancing fallback')
                     deferred.add(target)
+                    temporary[target] = min(x[0]+61 for x in active)
                     continue
             # Text reservation also keeps Groq below the user-supplied 8K TPM.
             for attempt in range(self.retries + 1):
@@ -370,7 +382,9 @@ class ProviderClient:
                         delay=float(retry_after) if re.fullmatch(r'\d+(?:\.\d+)?',retry_after) else 61
                         self.cooldowns[target]=max(self.cooldowns.get(target,0),self.now()+max(1,delay))
                         atomic_json(self.cooldown_path,self.cooldowns)
+                        temporary[target] = self.cooldowns[target]
                         break  # Use another configured target, without retrying a full bucket.
+                    real_failure = True
                     if not retryable:
                         if category in {'tool_use_failed','json_validate_failed'}:
                             last=GenerationError(f'{provider}/{model}: invalid generated tool/JSON output')
@@ -404,6 +418,7 @@ class ProviderClient:
                         atomic_json(self.cooldown_path,self.cooldowns)
                     continue
                 except TargetResponseError:
+                    real_failure = True
                     self.unavailable.add(target)
                     last=ProviderError(f'{provider}: invalid provider response')
                     break
@@ -414,6 +429,7 @@ class ProviderClient:
                 if type(inp) is int and type(usage.get('total_tokens')) is int and usage['total_tokens'] >= inp+(out or 0):
                     out=usage['total_tokens']-inp
                 if not result.get('choices'):
+                    real_failure = True
                     self.event(provider=provider, model=model, role=role, cache_key=key, cache_hit=False,
                         status='invalid_response', attempt_id=attempt_id, input_tokens=inp, output_tokens=out, reserved_tokens=estimate,
                         latency_ms=round((time.monotonic()-start)*1000), paid_equivalent_usd=0)
@@ -443,6 +459,8 @@ class ProviderClient:
             # A preferred quota can reset while another target waits/retries.
             # Reconsider it once, with the same cache keys and hard reservations.
             return self.complete(role,messages,tools,max_tokens,tool_choice,request_options,token_limits,response_schema,_quota_retry=1)
+        if not generation_failure and not real_failure and eligible and eligible <= temporary.keys():
+            raise CooldownPending(min(temporary[target] for target in eligible))
         raise generation_failure or last or ProviderError(f'{role}: all providers unavailable')
 
     @staticmethod
@@ -486,18 +504,27 @@ class ProviderClient:
     @property
     def stats(self):
         entries = [json.loads(x) for x in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
+        entries = [e for e in entries if e['status'] != 'cooldown_wait']
+        reservations = {e['attempt_id']:e['reserved_tokens'] for e in entries
+                        if e.get('attempt_id') and 'reserved_tokens' in e}
         last_by_id={e['attempt_id']:e for e in entries if e.get('attempt_id')}
         entries=[e for e in entries if not e.get('attempt_id') or last_by_id[e['attempt_id']] is e]
         finished = {e['attempt_id'] for e in entries if e.get('attempt_id') and e['status'] != 'started'}
         entries = [e for e in entries if e['status'] != 'started' or e.get('attempt_id') not in finished]
         totals = defaultdict(lambda: {'calls': 0, 'successes': 0, 'errors': 0, 'cache_hits': 0,
-                                     'input_tokens': 0, 'output_tokens': 0, 'paid_equivalent_usd': 0})
+                                     'input_tokens': 0, 'output_tokens': 0, 'paid_equivalent_usd': 0,
+                                     'reserved_tokens':0, 'unsettled_reserved_tokens':0, 'charged_tokens':0})
         for e in entries:
             t = totals[e['provider'] + '/' + e['model']]
             if e['cache_hit']:
                 t['cache_hits'] += 1
                 continue
             t['calls'] += 1
+            reserved = reservations.get(e.get('attempt_id'), 0)
+            settled = e['status']=='success' and type(e.get('input_tokens')) is int and type(e.get('output_tokens')) is int
+            t['reserved_tokens'] += reserved
+            t['unsettled_reserved_tokens'] += 0 if settled else reserved
+            t['charged_tokens'] += e['input_tokens']+e['output_tokens'] if settled else reserved
             t['successes' if e['status'] == 'success' else 'errors'] += 1
             t['input_tokens'] += e.get('input_tokens') or 0
             t['output_tokens'] += e.get('output_tokens') or 0
@@ -511,7 +538,8 @@ class ProviderClient:
                 target['input_tokens'] += e.get('input_tokens') or 0
                 target['output_tokens'] += e.get('output_tokens') or 0
                 target['paid_equivalent_usd'] += e.get('paid_equivalent_usd') or 0
-        providers = defaultdict(lambda: {'calls':0,'successes':0,'errors':0,'cache_hits':0,'input_tokens':0,'output_tokens':0,'paid_equivalent_usd':0})
+        providers = defaultdict(lambda: {'calls':0,'successes':0,'errors':0,'cache_hits':0,'input_tokens':0,'output_tokens':0,'paid_equivalent_usd':0,
+                                         'reserved_tokens':0,'unsettled_reserved_tokens':0,'charged_tokens':0})
         for name, values in totals.items():
             for field,value in values.items():
                 providers[name.split('/',1)[0]][field] += value
@@ -560,7 +588,8 @@ class ProviderClient:
                 lines += [f"- Cap {stop['cap']} stopped at charged usage {stop['charged']} before the next reservation. The logical run resumed with cached completions; the current explicit ceiling is {self.config.token_cap} tokens. Cache hits require no new reservation."]
         lines += ['', '## Per-provider measured totals', '']
         for provider,t in s['per_provider'].items():
-            lines += [f"- **{provider}**: {t['calls']} attempts, {t['successes']} successes, {t['errors']} errors; input {t['input_tokens']}, output {t['output_tokens']}; estimated paid equivalent ${t['paid_equivalent_usd']:.6f}."]
+            lines += [f"- **{provider}**: {t['calls']} attempts, {t['successes']} successes, {t['errors']} errors; input {t['input_tokens']}, output {t['output_tokens']}; gross reserved {t['reserved_tokens']}; unsettled reservations {t['unsettled_reserved_tokens']}; charged {t['charged_tokens']}; estimated paid equivalent ${t['paid_equivalent_usd']:.6f}."]
+        lines += ['', 'Gross reservations sum conservative bounds before HTTP attempts; successful calls settle to measured usage. Charged tokens are settled successful usage plus unsettled reservations. These are distinct from measured tokens and API cost. Cooldown waits make no HTTP call and reserve no tokens.']
         lines += ['', '## Price assumptions', '', 'USD per million input/output tokens, configured as estimates on 24 October 2026. These are estimates, configurable in the role config; they do not assert a charge.', '']
         for model, rate in self.rates.items():
             lines += [f'- `{model}`: ${rate[0]} / ${rate[1]}.']

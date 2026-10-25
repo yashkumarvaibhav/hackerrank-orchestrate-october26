@@ -42,6 +42,33 @@ class FakeHTTP:
 
 
 class TransportTests(unittest.TestCase):
+    def test_cooldown_waits_without_spending_retries_tokens_or_http_calls(self):
+        clock=[100.0];sleeps=[]
+        def sleep(seconds):
+            sleeps.append(seconds);clock[0]+=seconds
+        http=FakeHTTP([completion()])
+        client=ProviderClient(self.config,opener=http,now=lambda:clock[0],sleep=sleep)
+        client.cooldowns={target:105 for target in client.roles['reviewer']}
+        llm=object.__new__(LiveLLM);llm.config=self.config;llm.client=client
+        llm.case_complete('reviewer',[{'role':'user','content':'cooldown fixture'}],max_tokens=10)
+        self.assertEqual(sleeps,[5]);self.assertEqual(len(http.bodies),1)
+        self.assertEqual(client.stats['live_calls'],1)
+        self.assertEqual(client.budget['charged'],30)
+        provider=next(iter(client.stats['per_provider'].values()))
+        self.assertEqual(provider['charged_tokens'],30)
+        self.assertGreaterEqual(provider['reserved_tokens'],30)
+        self.assertEqual(provider['unsettled_reserved_tokens'],0)
+        self.assertEqual(sum(e['status']=='cooldown_wait' for e in client.events),1)
+        # A long cooldown is bounded without issuing a request at a full bucket.
+        client.cooldowns={target:clock[0]+601 for target in client.roles['reviewer']}
+        client.cooldown_wait_seconds=2
+        before=client.budget['charged']
+        with self.assertRaisesRegex(ProviderError,'Cooldown wait budget exhausted'):
+            llm.case_complete('reviewer',[{'role':'user','content':'bounded cooldown fixture'}],max_tokens=10)
+        self.assertEqual(client.budget['charged'],before)
+        self.assertEqual(len(http.bodies),1)
+        self.assertEqual(sleeps[-1],2)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.root = Path(self.tmp.name)
         self.settings = self.root/'settings.json'; self.settings.write_text(json.dumps({'retries':0}))

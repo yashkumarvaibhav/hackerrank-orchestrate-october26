@@ -3,7 +3,7 @@ import base64
 import hashlib
 import json
 import subprocess
-from .providers import ProviderClient, ProviderError, GenerationError, BudgetExceeded, parse_json, atomic_json
+from .providers import ProviderClient, ProviderError, GenerationError, BudgetExceeded, CooldownPending, parse_json, atomic_json
 from .llm import fallback_intent
 from .models import RESOURCE
 from .response_schemas import SCHEMAS, validate_shape
@@ -107,15 +107,31 @@ class LiveLLM:
 
     def case_complete(self, *args, **kwargs):
         """Retry the failed completion, preserving tool history and all token caps."""
-        for attempt in range(3):
+        attempt, waited = 0, 0
+        wait_limit = getattr(self.client, 'cooldown_wait_seconds', 600)
+        while attempt < 3:
             try:
                 return self.client.complete(*args, **kwargs)
+            except CooldownPending as exc:
+                if self.config.cache_only or waited >= wait_limit:
+                    raise ProviderError('Cooldown wait budget exhausted after '+str(waited)+' seconds') from None
+                delay = min(max(0.05, exc.retry_at-self.client.now()), wait_limit-waited)
+                self.client.event(role=args[0], status='cooldown_wait', wait_seconds=delay,
+                                  retry_at=exc.retry_at, input_tokens=0, output_tokens=0)
+                remaining = delay
+                while remaining > 0:
+                    chunk = min(30, remaining)
+                    self.client.sleep(chunk)
+                    remaining -= chunk
+                waited += delay
+                # Merely waiting consumes no HTTP retry or token reservation.
             except GenerationError:
                 raise  # The controller has its own single format-only repair.
             except ProviderError:
                 if self.config.cache_only or attempt == 2:
                     raise
                 self.client.sleep(2 ** attempt)
+                attempt += 1
 
     def _unavailable(self, exc, count):
         if self.config.cache_only:
@@ -229,10 +245,7 @@ class LiveLLM:
                 # One format-only recovery, without more tool dispatches. Facts
                 # and intent remain unusable unless a tool was actually read.
                 messages.append({'role':'user','content':'Tool/output generation failed validation. Finish with JSON using the inspected sources; return facts=[] if no new grounded fact is available.'})
-                try:
-                    response=self.case_complete('investigator',messages,None,max_tokens=1500,response_schema=SCHEMAS['investigator'])
-                except GenerationError:
-                    return {'status':'invalid_generation','tool_calls':count,'facts':[]}
+                response=self.case_complete('investigator',messages,None,max_tokens=1500,response_schema=SCHEMAS['investigator'])
                 choice='none'
             message = response['choices'][0]['message']
             calls = message.get('tool_calls') or []

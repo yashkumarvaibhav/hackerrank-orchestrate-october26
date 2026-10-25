@@ -151,6 +151,8 @@ def make_report(config, metrics):
         'execution':count,'reviewer_final_usage':reviewer,'reviewer_response_tokens':reviewer_footprint,
         'investigator_final_usage':investigator,'investigator_response_tokens':investigator_footprint,
         'degraded_cases':full.get('degraded_cases',[]),
+        'per_provider_accounting':full['usage'].get('per_provider',{}),
+        'recovery':full.get('recovery',[]),
         'final_run_usage':final_usage,'round_usage':all_usage}
     (folder/'agent_design_round.json').write_text(json.dumps(result,indent=2)+'\n')
     lines = ['# Agent design evaluation — 25 October 2026','',f'Baseline: `{BASELINE}`. Prediction code reads participant data only. '
@@ -189,7 +191,10 @@ def make_report(config, metrics):
         lines += [f"- {label}: {usage['http_attempts']} HTTP attempts; {usage['cache_hits']} replays; "
                   f"{usage['input_tokens']:,} input + {usage['output_tokens']:,} output = {usage['total_tokens']:,} measured tokens; "
                   f"{usage['unknown_usage_attempts']} unknown-usage attempts; paid equivalent ${usage['paid_equivalent_usd']:.6f}."]
-    lines += ['', '## Degraded cases', '']
+    lines += ['', '## Measured versus reserved tokens by provider', '']
+    for provider,usage in full['usage'].get('per_provider',{}).items():
+        lines += [f"- {provider}: measured {usage['input_tokens']:,} input + {usage['output_tokens']:,} output; gross reserved {usage.get('reserved_tokens',0):,}; unsettled reservations {usage.get('unsettled_reserved_tokens',0):,}; charged {usage.get('charged_tokens',0):,}."]
+    lines += ['', 'Gross reservations are conservative pre-request bounds; settled successful calls charge actual measured usage. Unknown/failed attempts retain unsettled reservations. Cooldown waits reserve zero tokens and make zero HTTP calls.', '', '## Degraded cases', '']
     degraded=full.get('degraded_cases',[])
     lines += [f"- {d['case_id']}: {', '.join(d['stages'])}; {'; '.join(d['reasons'])}." for d in degraded] if degraded else ['None. Every attempted review/investigation completed without provider-unavailable fallback.']
     lines += ['', f"Investigator logical response footprint including replays: {investigator_footprint['input_tokens']:,} input + {investigator_footprint['output_tokens']:,} output = {investigator_footprint['total_tokens']:,} tokens across {investigator_footprint['responses']} responses.", '']
@@ -237,8 +242,8 @@ def make_report(config, metrics):
             f.write(f"- {label}: {usage['http_attempts']} attempts, {usage['cache_hits']} replays, input {usage['input_tokens']}, "
                     f"output {usage['output_tokens']}, total {usage['total_tokens']}; average {usage['total_tokens']/518:.2f} tokens/request; "
                     f"paid equivalent ${usage['paid_equivalent_usd']:.6f}, ${usage['paid_equivalent_usd']/518:.8f}/request.\n")
-        for target in sorted({e['provider']+'/'+e['model'] for e in final_events}):
-            model_usage=usage_summary([e for e in final_events if e['provider']+'/'+e['model']==target])
+        for target in sorted({e['provider']+'/'+e['model'] for e in final_events if 'provider' in e}):
+            model_usage=usage_summary([e for e in final_events if e.get('provider','')+'/'+e.get('model','')==target])
             f.write(f"- {target}: {model_usage['http_attempts']} attempts; input {model_usage['input_tokens']}; output {model_usage['output_tokens']}; "
                     f"total {model_usage['total_tokens']}; paid equivalent ${model_usage['paid_equivalent_usd']:.6f}.\n")
     return result

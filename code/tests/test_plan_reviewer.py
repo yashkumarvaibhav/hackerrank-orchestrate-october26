@@ -66,6 +66,12 @@ class ReviewerTests(unittest.TestCase):
             self.assertEqual(result['status'],'unavailable')
             self.assertEqual(result['reason_type'],'budget_exhausted')
         self.assertEqual(sleeps,[1,2,1,2])
+        def invalid_generation(*args,**kwargs):
+            raise GenerationError('fixture invalid generation across providers')
+        llm.client.complete=invalid_generation
+        result=llm.investigate(cases[0],tools,{'investigation_reasons':['intent_disagreement']})
+        self.assertEqual(result['status'],'unavailable')
+        self.assertEqual(result['reason_type'],'provider_failure')
 
     def test_brief_distinguishes_current_observations_from_future_targets(self):
         steps=[{'step_no':1,'phase':'FINDING','state':'PRESENT','evidence_id':'fixture'},
