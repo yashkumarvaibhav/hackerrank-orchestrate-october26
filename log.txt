@@ -553,3 +553,27 @@ branch=main
 repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
 worktree=main
 parent_agent=none
+
+## [2026-10-25T06:33:30.157108+00:00] Tool-independent replay, sample-miss decision entry, README fix
+
+User Prompt (verbatim, secrets redacted):
+Three more things before we freeze.
+1. On a machine without tesseract the default command crashes (FileNotFoundError 'tesseract' from evidence_index._extract_text, then write_report fails because .cache/audit/runs/audit-agent/ doesn't exist). Ship the extracted text for the PNG/PDF evidence (default OCR and psm6) under code/replay/ keyed by file sha256, read after the local cache and before running a tool; if a needed tool is missing, fails or times out print one warning naming it, treat that file's text as empty, record it as degraded and keep going; make write_report create its parent directory; add tests (missing binary means no crash; snapshot hit means no subprocess call); re-run the clean-copy gate (byte-identical) and redo the zip check with PATH holding only python3; update the README setup.
+2. Add a short decisions.md entry on the remaining sample misses (20 of 23 are verification steps for resources seen only in unlinked deletion_worker rows in shared reported_at batches; request order and reported_status matching do not identify the owner; abstain rather than guess); check the numbers yourself.
+3. In the README limitations, the case_02/case_04 sentence doesn't hold up; just say COMPLETE with [] follows the organizers' clarification.
+Rebuild code.zip, commit each item separately, append to log.txt, and tell me the zip size and test count.
+
+Agent Response Summary:
+Added code/replay/extracted_text.json (26 entries) and a cache, snapshot, tool lookup order in evidence_index; a missing, failing or timed-out tool now warns once, yields empty text and is recorded in extraction_errors. write_report creates its parent directory, the gate runs with PATH holding only python3, and five new tests cover the behavior. Re-derived the sample-miss figures (23 missed, 20 worker-only, 464 of 550 requests in shared batches, status mapping 52 of 85) and recorded them as decision 15, then fixed the README sentence.
+
+Actions:
+* Edited code/audit/evidence_index.py, providers.py, evaluation/export_replay.py, evaluation/verify_clean_replay.py, tests/test_extraction.py, README.md, code/docs/decisions.md; generated code/replay/extracted_text.json.
+* Ran 133 tests, the clean-copy gate (PATH only python3, byte-identical), and an unzipped-copy run with PATH holding only python3.
+
+Context:
+tool=Claude Code
+model=claude-sonnet-5-5
+branch=main
+repo_root=/home/yashkumarvaibhav/Desktop/IIITD/hackerrank-orchestrate/orchestrate-october/hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none
