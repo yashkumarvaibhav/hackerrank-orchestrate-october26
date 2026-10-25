@@ -125,7 +125,8 @@ COMPLETE with [] is a status convention, not evidence that every copy is gone.
 ## 10. Correctness review, 25 October 2026
 
 Restore organizer instructions exactly and protect organizer bytes instead of
-editing the contract to fit predictions. Verify prohibited/linking fields before
+editing the contract to fit predictions. `AGENTS.md` was later synced to upstream main, whose only change is a corrected
+submission-URL typo; the protected hash in the test moved with it. Verify prohibited/linking fields before
 summary markers, evaluate known retention/hold conditions at audit_at, and keep
 a future verification for every remediated resource even with an unknown copy.
 PNG catalog membership cannot establish a subject/resource pair; local image OCR

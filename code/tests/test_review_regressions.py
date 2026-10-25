@@ -60,7 +60,7 @@ class ReviewRegressions(unittest.TestCase):
         self.assertEqual(d.steps[-1]['evidence_id'],'')
         self.assertIn('policy_or_state_unknown:account_service/account_990001',d.diagnostics['uncertainty'])
 
-AGENTS_SHA='290b327083d21bc0a37d820a417bc2060e2f0c2127104868aa4b9451b5a92910'
+AGENTS_SHA='559446bcb3cebbedae90deb0931545b10ca5469266acde856b7cc7a011f09afe'
 PROBLEM_SHA='dd478250158b4fe387159ea924493e2dda0404edbbb585c92d9f9bb25237156b'
 DATASET_SHA='6f08e8795f18e852c409ccaa8b87932fe2e1a4638112f82e3a15e152c8db9195'
 
