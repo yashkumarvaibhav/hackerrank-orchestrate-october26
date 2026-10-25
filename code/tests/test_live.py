@@ -400,21 +400,23 @@ class SemanticTests(unittest.TestCase):
 
 class OrchestrationTests(unittest.TestCase):
     def test_unresolved_positive_intake_gets_bounded_focused_scope_review(self):
-        client=object.__new__(LiveLLM);client.config=Config();client.prompt=lambda name:name
-        text='Erase my contact fields, retain the shared thread.'
-        client.intents={text:{'regex':True,'primary':{'authorized':None}}}
-        def complete(role,messages,tools,**kwargs):
-            if kwargs['tool_choice']=='required':
-                return completion(None,[{'id':'anchor','type':'function','function':{'name':'resolve_identity','arguments':'{}'}}])
-            scoped='intent_review' in messages[0]['content']
-            return completion(json.dumps({'facts':[],'intent':{'authorized':True if scoped else None,'quote':'my contact fields'}}))
-        client.client=SimpleNamespace(complete=complete)
-        dispatches=[]
-        tools=SimpleNamespace(schemas=lambda:[{'function':{'name':'resolve_identity'}}],
-                             dispatch=lambda *args:dispatches.append(args) or {'user_id':'user_900001'})
-        result=client.investigate({'request_text':text},tools,{'investigation_reasons':['intent_disagreement','unclear_intent']})
-        self.assertTrue(result['intent']['authorized']);self.assertIsNone(result['initial_intent']['authorized'])
-        self.assertEqual(result['tool_calls'],2);self.assertEqual(len(dispatches),2)
+        for initial in (None, {'authorized':None,'quote':'my contact fields'}):
+            with self.subTest(initial=initial):
+                client=object.__new__(LiveLLM);client.config=Config();client.prompt=lambda name:name
+                text='Erase my contact fields, retain the shared thread.'
+                client.intents={text:{'regex':True,'primary':{'authorized':None}}}
+                def complete(role,messages,tools,**kwargs):
+                    if kwargs['tool_choice']=='required':
+                        return completion(None,[{'id':'anchor','type':'function','function':{'name':'resolve_identity','arguments':'{}'}}])
+                    scoped='intent_review' in messages[0]['content']
+                    return completion(json.dumps({'facts':[],'intent':{'authorized':True,'quote':'my contact fields'} if scoped else initial}))
+                client.client=SimpleNamespace(complete=complete)
+                dispatches=[]
+                tools=SimpleNamespace(schemas=lambda:[{'function':{'name':'resolve_identity'}}],
+                                     dispatch=lambda *args:dispatches.append(args) or {'user_id':'user_900001'})
+                result=client.investigate({'request_text':text},tools,{'investigation_reasons':['intent_disagreement','unclear_intent']})
+                self.assertTrue(result['intent']['authorized']);self.assertEqual(result['initial_intent'],initial)
+                self.assertEqual(result['tool_calls'],2);self.assertEqual(len(dispatches),2)
     def test_intent_missing_or_conflicting_quote_routes_investigation(self):
         client=object.__new__(LiveLLM);client.intents={};client.intent_diagnostics=[];client.prompt=lambda name:'fixture'
         def complete(role,messages,**kwargs):

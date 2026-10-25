@@ -11,7 +11,7 @@ def add_live_arguments(parser):
     parser.add_argument("--no-alias-investigation",action="store_true",help="Ablate bounded gap retrieval")
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--live',dest='execution_mode',action='store_const',const='live',help='Require live-capable agent; use caches before calling providers')
-    modes.add_argument('--cache-only',dest='execution_mode',action='store_const',const='cache',help='Replay full agent with no network; fail on any required cache miss')
+    modes.add_argument('--cache-only',dest='execution_mode',action='store_const',const='cache',help='Replay full agent with no network; diagnose unavailable stages on a cache miss')
     modes.add_argument('--deterministic',dest='execution_mode',action='store_const',const='deterministic',help='Explicitly run the deterministic ablation')
     parser.set_defaults(execution_mode='auto')
     parser.add_argument('--llm-config',type=Path,help='Role settings; default code/llm_config.json')
@@ -30,7 +30,7 @@ def live_config(args,scope):
     settings=args.llm_config or root/'code/llm_config.json'
     if not settings.exists():settings=None
     cache=root/'.cache/audit/live'
-    available=cache.exists() and any(cache.glob('*.json'))
+    available=(cache.exists() and any(cache.glob('*.json'))) or (root/'code/replay/responses.json.gz').exists()
     live=args.execution_mode in {'live','cache'} or (args.execution_mode=='auto' and (credentials_present() or available))
     reason=''
     if not live:

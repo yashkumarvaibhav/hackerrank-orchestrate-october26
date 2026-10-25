@@ -104,8 +104,12 @@ class ProviderClient:
         settings = json.loads(config.llm_config.read_text()) if config.llm_config else {}
         self.roles.update(settings.get('roles', {}))
         self.rates.update(settings.get('rates_per_million', {}))
+        from .replay import ReplayStore
+        self.replay = ReplayStore(config)
+        self._logical_key = None
         self.tpm = {'groq': 8000, 'mistral': 60000, 'cerebras': 60000, 'gemini': 60000}
         self.tpm.update(settings.get('tokens_per_minute', {}))
+        self.request_tpm_limits = dict(self.tpm)
         self.retries = settings.get('retries', 2)
         self.timeout = settings.get('timeout_seconds', 90)
         self.cooldown_wait_seconds = 600
@@ -139,6 +143,8 @@ class ProviderClient:
                     raise ValueError('Invalid role target')
 
     def event(self, **entry):
+        if self._logical_key:
+            entry['logical_key'] = self._logical_key
         entry.update(time=datetime.now(timezone.utc).isoformat(), run_id=self.config.run_id, scope=self.config.run_scope)
         self.run_dir.mkdir(parents=True, exist_ok=True)
         with self.ledger.open('a', encoding='utf-8') as f:
@@ -229,6 +235,36 @@ class ProviderClient:
         return text+max_tokens
 
     def complete(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None, token_limits=(), response_schema=None, _quota_retry=0):
+        key=self.replay.key(role,messages,tools,max_tokens,tool_choice,request_options,response_schema,self.roles[role],self.request_options)
+        record=self.replay.get(key)
+        if record:
+            self.event(provider=record['provider'],model=record['model'],role=role,
+                       cache_key=record.get('wire_cache_key',''),logical_key=key,cache_hit=True,
+                       status='cached' if record['kind']=='response' else 'cached_generation_failure',
+                       input_tokens=0,output_tokens=0,latency_ms=0,paid_equivalent_usd=0)
+            if record['kind']=='generation_failure':
+                raise GenerationError('Replaying the recorded invalid generation for this exact request')
+            return record['response']
+        previous=self._logical_key
+        self._logical_key=key
+        start=len(self.events)
+        try:
+            result=self._complete_transport(role,messages,tools,max_tokens,tool_choice,request_options,token_limits,response_schema,_quota_retry)
+            event=next(e for e in reversed(self.events[start:]) if e.get('role')==role and e['status'] in {'success','cached'})
+            self.replay.save(key,{'kind':'response','provider':event['provider'],'model':event['model'],
+                                  'wire_cache_key':event['cache_key'],'response':result})
+            return result
+        except GenerationError:
+            events=[e for e in self.events[start:] if 'provider' in e]
+            provider,model=self.roles[role][0].split(':',1)
+            event=events[-1] if events else {}
+            self.replay.save(key,{'kind':'generation_failure','provider':event.get('provider',provider),
+                                  'model':event.get('model',model),'wire_cache_key':event.get('cache_key','')})
+            raise
+        finally:
+            self._logical_key=previous
+
+    def _complete_transport(self, role, messages, tools=None, max_tokens=1600, tool_choice='auto', request_options=None, token_limits=(), response_schema=None, _quota_retry=0):
         last = None
         generation_failure = None
         deferred=set()
@@ -249,7 +285,7 @@ class ProviderClient:
                         message.setdefault('content',None)
                 # Keep tool-call IDs/arguments intact while bounding source excerpts
                 # to the free-tier admission window. Full sources stay in code's index.
-                while self.admission_estimate(provider,self.estimate(provider_messages,tools),max_tokens) > self.tpm[provider]:
+                while self.admission_estimate(provider,self.estimate(provider_messages,tools),max_tokens) > self.request_tpm_limits[provider]:
                     candidates = [m for m in provider_messages if m.get('role') == 'tool' and isinstance(m.get('content'),str) and len(m['content']) > 160]
                     if not candidates:
                         break
@@ -458,7 +494,7 @@ class ProviderClient:
                 and os.getenv(key_name) for target,provider,model,endpoint,key_name,body,key,path,timeout,api_style in prepared):
             # A preferred quota can reset while another target waits/retries.
             # Reconsider it once, with the same cache keys and hard reservations.
-            return self.complete(role,messages,tools,max_tokens,tool_choice,request_options,token_limits,response_schema,_quota_retry=1)
+            return self._complete_transport(role,messages,tools,max_tokens,tool_choice,request_options,token_limits,response_schema,_quota_retry=1)
         if not generation_failure and not real_failure and eligible and eligible <= temporary.keys():
             raise CooldownPending(min(temporary[target] for target in eligible))
         raise generation_failure or last or ProviderError(f'{role}: all providers unavailable')

@@ -53,7 +53,9 @@ def write_output(path, decisions, cases, citation_times):
     with temporary.open("w", encoding="utf8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
-        for d in sorted(decisions, key=lambda d: numeric_case_key(d.case_id)):
+        decisions_by_id = {d.case_id:d for d in decisions}
+        for case in cases:
+            d = decisions_by_id[case["case_id"]]
             writer.writerow({"case_id": d.case_id, "deletion_status": d.deletion_status,
                 "steps_json": json.dumps(d.steps, ensure_ascii=False, separators=(",", ":"))})
     temporary.replace(path)

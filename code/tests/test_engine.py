@@ -100,15 +100,27 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(decision.deletion_status, "INCOMPLETE")
         self.assertEqual([s["evidence_id"] for s in decision.steps], ["fixture_1", "", ""])
 
-    def test_serializer_numeric_order_and_future_citation(self):
+    def test_output_rows_follow_deletion_requests_csv_order_exactly(self):
+        # Statuses here are serializer fixtures, never audit predictions.
+        with (Config().dataset/'deletion_requests.csv').open(newline='') as stream:
+            cases=list(csv.DictReader(stream))
+        decisions=[Decision(case['case_id'],'NOT_APPLICABLE',[]) for case in reversed(cases)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'output.csv'
+            write_output(path,decisions,cases,{})
+            with path.open(newline='') as stream:
+                self.assertEqual([r['case_id'] for r in csv.DictReader(stream)],
+                                 [case['case_id'] for case in cases])
+
+    def test_serializer_preserves_request_file_order_and_future_citation(self):
         with tempfile.TemporaryDirectory() as tmp:
             cases = [{"case_id": "fixture_10", "audit_at": "2026-01-01T00:00:00Z"},
                      {"case_id": "fixture_2", "audit_at": "2026-01-01T00:00:00Z"}]
-            decisions = [Decision(c["case_id"], "NOT_APPLICABLE", []) for c in cases]
+            decisions = [Decision(c["case_id"], "NOT_APPLICABLE", []) for c in reversed(cases)]
             path = Path(tmp) / "output.csv"
             write_output(path, decisions, cases, {})
             with path.open() as stream:
-                self.assertEqual([r["case_id"] for r in csv.DictReader(stream)], ["fixture_2", "fixture_10"])
+                self.assertEqual([r["case_id"] for r in csv.DictReader(stream)], ["fixture_10", "fixture_2"])
             from audit.planner import make_step
             item = make_step("VERIFICATION", ("account_service", "account_999001"), "VERIFY_RECORD_ABSENT", "fixture_late")
             item["step_no"] = 1

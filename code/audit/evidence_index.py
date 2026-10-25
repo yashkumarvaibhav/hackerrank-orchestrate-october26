@@ -2,6 +2,7 @@
 from collections import defaultdict
 from pathlib import Path
 import hashlib
+import copy
 import json
 import re
 import sqlite3
@@ -126,6 +127,15 @@ class EvidenceIndex:
                 self.links.append(Link(key, values, activity["event_time"], activity["event_time"],
                     activity["activity_id"], "system_activity.csv:" + activity["activity_id"]))
         self.refresh_links()
+
+    def fork(self):
+        """Share immutable participant sources; isolate all candidate-fact writes."""
+        child=copy.copy(self)
+        child.by_resource=defaultdict(list,{key:list(values) for key,values in self.by_resource.items()})
+        for name in ('links','edges','context_facts','new_ownership_sources'):
+            setattr(child,name,list(getattr(self,name)))
+        child.refresh_links()
+        return child
 
     def refresh_links(self):
         self._link_lookup = defaultdict(list)

@@ -19,7 +19,7 @@ from evaluation.scoring import signature
 
 METRICS = ('status_accuracy','step_accuracy','field_accuracy','sequence_accuracy',
            'unordered_step_f1','unordered_step_precision','unordered_step_recall')
-BASELINE = '838bd2e'
+BASELINE = '1935026'
 
 
 def committed(root, path):
@@ -102,12 +102,7 @@ def make_report(config, metrics):
     investigator = usage_summary([e for e in final_events if e.get('role')=='investigator'])
     investigator_footprint = response_tokens(config,[e for e in final_events if e.get('role')=='investigator'])
     final_usage = usage_summary(final_events)
-    dev_events=[]
-    for run in ('reviewer-design','reviewer-final','reviewer-contract-samples-v1'):
-        development=config.cache_dir/'runs'/run/'calls.jsonl'
-        if development.exists() and config.run_id!=run:
-            dev_events.extend(json.loads(line) for line in development.read_text().splitlines())
-    all_usage = usage_summary(dev_events+events)
+    all_usage = usage_summary(events)
     changes = []
     for cid in sorted(new, key=lambda c:int(c.rsplit('_',1)[1])):
         a,b = old[cid],new[cid]
@@ -169,7 +164,7 @@ def make_report(config, metrics):
         'recovery':full.get('recovery',[]),'cooldown_waits':cooldown_waits,
         'final_run_usage':final_usage,'round_usage':all_usage}
     (folder/'agent_design_round.json').write_text(json.dumps(result,indent=2)+'\n')
-    lines = ['# Agent design evaluation — 25 October 2026','',f'Baseline: `{BASELINE}`. Prediction code reads participant data only. '
+    lines = ['# Agent design and reproducibility evaluation — 25 October 2026','',f'Baseline: `{BASELINE}`. Prediction code reads participant data only. '
              'Public expected labels and committed baseline predictions are loaded by evaluation alone. '
              'The full 518-case comparison measures change and provenance, not hidden-label accuracy.','',
              '## Sample non-regression guard','',
@@ -205,11 +200,11 @@ def make_report(config, metrics):
     lines += ['- Investigator result diagnostics: '+', '.join(f'{k}={v}' for k,v in sorted(investigator_statuses.items()))+'. Invalid JSON candidates are discarded; code retains the validated plan.', '']
     lines += [f"- Global media extraction units: {len([u for u in full['semantic_validation'] if 'accepted_facts' in u])}.",'',
               '## Reviewer and final-run tokens','']
-    for label,usage in [('Reviewer in resumed full run',reviewer),('Investigator in resumed full run',investigator),('All stages in resumed full run',final_usage),('Whole design round, including interrupted/development samples',all_usage)]:
+    for label,usage in [('Reviewer in resumed full run',reviewer),('Investigator in resumed full run',investigator),('All stages in resumed full run',final_usage),('This reproducibility round, including preliminary samples',all_usage)]:
         lines += [f"- {label}: {usage['http_attempts']} HTTP attempts; {usage['cache_hits']} replays; "
                   f"{usage['input_tokens']:,} input + {usage['output_tokens']:,} output = {usage['total_tokens']:,} measured tokens; "
                   f"{usage['unknown_usage_attempts']} unknown-usage attempts; paid equivalent ${usage['paid_equivalent_usd']:.6f}."]
-    lines += ['', '## Measured versus reserved tokens by provider', '', 'This accounting covers every scope and resume of logical run reviewer-contract-v1. Older exploratory run IDs appear separately in the whole design-round totals.', '']
+    lines += ['', '## Measured versus reserved tokens by provider', '', 'This accounting covers all scopes of logical run reproducible-full-v2, including preliminary samples and the fresh full pass; earlier rounds are excluded.', '']
     for provider,usage in accounting['per_provider'].items():
         lines += [f"- {provider}: measured {usage['input_tokens']:,} input + {usage['output_tokens']:,} output; gross reserved {usage.get('reserved_tokens',0):,}; unsettled reservations {usage.get('unsettled_reserved_tokens',0):,}; charged {usage.get('charged_tokens',0):,}."]
     lines += ['', 'Gross reservations are conservative pre-request bounds; settled successful calls charge actual measured usage. Unknown/failed attempts retain unsettled reservations. Cooldown waits reserve zero tokens and make zero HTTP calls.', '', '## Degraded cases', '']
@@ -246,7 +241,7 @@ def make_report(config, metrics):
               'COMPLETE with [] remains the previously documented empty-evidence approximation. Relaxed ownership does not relax observation/citation cutoffs. '
               'Abstention is diagnostic, never a proof of completeness. No organizer-only data, labels or case-family shortcuts are used.','',
               '## Reproduce','',
-              '`python3 code/main.py --live --run-id reviewer-contract-v1 --token-cap 15000000` generates root output.csv. '
+              '`python3 code/main.py --live --run-id reproducible-full-v2 --token-cap 15000000` generates root output.csv. '
               'Repeat with --cache-only for replay. Run the public evaluator with the same run ID/cap and both attribution modes; '
               'the design-report CLI accepts its saved metrics JSON. Cache content and credentials are not committed.','']
     text='\n'.join(lines)
@@ -270,7 +265,7 @@ def make_report(config, metrics):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--metrics',type=Path,required=True,help='Saved strict/relaxed public scoring results')
-    parser.add_argument('--run-id',default='reviewer-contract-v1')
+    parser.add_argument('--run-id',default='reproducible-full-v2')
     parser.add_argument('--token-cap',type=int,default=15000000)
     args=parser.parse_args()
     config=Config(live=True,llm_config=Config().root/'code/llm_config.json',run_id=args.run_id,token_cap=args.token_cap)

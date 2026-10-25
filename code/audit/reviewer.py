@@ -1,6 +1,7 @@
 """Bounded plan review. Its only capability is to hand evidence-linked flags off."""
 import json
 from .models import timestamp
+from .requests import canonical_json, tool_turn
 from .providers import parse_json, GenerationError
 from .response_schemas import SCHEMAS, validate_shape
 
@@ -76,18 +77,17 @@ def review_plan(llm, case, tools, diagnostics, steps):
         inspected.setdefault(obs['evidence_id'], '')
         inspected[obs['evidence_id']] += json.dumps(obs, sort_keys=True)
     messages = [{'role': 'system', 'content': llm.prompt('plan_reviewer')},
-                {'role': 'user', 'content': json.dumps(brief, ensure_ascii=False, separators=(',', ':'))}]
+                {'role': 'user', 'content': canonical_json(brief)}]
     limits = (('reviewer', config.reviewer_token_cap),
               ('reviewer:'+case['case_id']+':'+tools.mode, config.reviewer_case_token_cap))
     count, reads = 0, []
     event_start = len(client.events)
-    for _ in range(config.reviewer_max_tool_calls+1):
+    for round_no in range(config.reviewer_max_tool_calls+1):
         final_turn = count >= config.reviewer_max_tool_calls
         try:
             response = getattr(llm, 'case_complete', client.complete)('reviewer', messages, None if final_turn else tools.schemas(), max_tokens=config.reviewer_max_tokens,
                 tool_choice='none' if final_turn else 'auto', token_limits=limits, response_schema=SCHEMAS['plan_reviewer'])
         except GenerationError:
-            messages.append({'role':'user','content':'Generation failed validation. Return flags only using the inspected brief/tool evidence; abstain with flags=[] if unsupported.'})
             response=getattr(llm, 'case_complete', client.complete)('reviewer',messages,None,max_tokens=config.reviewer_max_tokens,
                 token_limits=limits,response_schema=SCHEMAS['plan_reviewer'])
             final_turn=True
@@ -95,7 +95,7 @@ def review_plan(llm, case, tools, diagnostics, steps):
         calls = message.get('tool_calls') or []
         if not calls:
             from .providers import ProviderClient
-            if not final_turn and not response.get('_schema_applied') and isinstance(client, ProviderClient):
+            if not final_turn and isinstance(client, ProviderClient):
                 response = getattr(llm, 'case_complete', client.complete)('reviewer', messages, None, max_tokens=config.reviewer_max_tokens,
                     token_limits=limits, response_schema=SCHEMAS['plan_reviewer'])
                 message = response['choices'][0]['message']
@@ -104,7 +104,8 @@ def review_plan(llm, case, tools, diagnostics, steps):
             except (ValueError, TypeError):
                 flags, rejected = [], ['invalid_json']
             break
-        messages.append({k: message[k] for k in ('role','content','tool_calls') if k in message})
+        assistant,calls=tool_turn(message,round_no,'r')
+        messages.append(assistant)
         for call in calls:
             fn = call.get('function', {})
             try:

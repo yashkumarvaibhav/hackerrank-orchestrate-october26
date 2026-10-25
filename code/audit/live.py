@@ -3,7 +3,9 @@ import base64
 import hashlib
 import json
 import subprocess
+import sys
 from .providers import ProviderClient, ProviderError, GenerationError, BudgetExceeded, CooldownPending, parse_json, atomic_json
+from .requests import canonical_json, tool_turn
 from .llm import fallback_intent
 from .models import RESOURCE
 from .response_schemas import SCHEMAS, validate_shape
@@ -46,7 +48,12 @@ class LiveLLM:
                         {'role':'user','content':json.dumps(inputs, ensure_ascii=False)}]
             results = {}
             for role in ['intent', 'comparison']:
-                response = self.client.complete(role, messages, max_tokens=1300, response_schema=SCHEMAS['intent'])
+                try:
+                    response = self.client.complete(role, messages, max_tokens=1300, response_schema=SCHEMAS['intent'])
+                except (ProviderError, BudgetExceeded) as exc:
+                    self._unavailable(exc,0,stage=role)
+                    results[role]={}
+                    continue
                 try:
                     output = parse_json(response['choices'][0]['message'].get('content'))
                     if set(output) != {'items'} or not isinstance(output['items'], list):
@@ -98,7 +105,7 @@ class LiveLLM:
         try:
             return review_plan(self, case, counted, diagnostics, steps)
         except (ProviderError, BudgetExceeded) as exc:
-            result = self._unavailable(exc, counted.calls)
+            result = self._unavailable(exc, counted.calls, case, 'reviewer')
             result.update(flags=[], handoff=[])
             events = getattr(self.client, 'events', [])[start:]
             result['execution'] = {'model_responses':sum(e.get('status') in {'cached','success'} for e in events),
@@ -133,11 +140,10 @@ class LiveLLM:
                 self.client.sleep(2 ** attempt)
                 attempt += 1
 
-    def _unavailable(self, exc, count):
-        if self.config.cache_only:
-            raise exc  # A missing replay is not evidence of a live outage.
+    def _unavailable(self, exc, count, case=None, stage='agent'):
+        print(f"WARNING: STAGE UNAVAILABLE: {(case or {}).get('case_id','unknown_case')} {stage}: {exc}", file=sys.stderr)
         return {'status':'unavailable', 'reason':str(exc), 'tool_calls':count, 'facts':[],
-                'reason_type':'budget_exhausted' if isinstance(exc, BudgetExceeded) else 'provider_failure',
+                'reason_type':'budget_exhausted' if isinstance(exc, BudgetExceeded) else 'cache_miss' if self.config.cache_only else 'provider_failure',
                 'decision_preserved':True}
 
     def read_artifact(self, path, manifest, extracted_text):
@@ -153,8 +159,13 @@ class LiveLLM:
             prompt = self.prompt('document')
             content=json.dumps({**metadata,'text':extracted_text},ensure_ascii=False)
             checks=[extracted_text]
-        response = self.client.complete('media',[{'role':'system','content':prompt},{'role':'user','content':content}],max_tokens=3000,
-                                        response_schema=SCHEMAS['media'])
+        try:
+            response = self.client.complete('media',[{'role':'system','content':prompt},{'role':'user','content':content}],max_tokens=3000,
+                                            response_schema=SCHEMAS['media'])
+        except (ProviderError, BudgetExceeded) as exc:
+            self._unavailable(exc,0,{'case_id':manifest['file_id']},'media')
+            return [{'page':1,'facts':[],'texts':checks,'finish_reason':'unavailable','invalid_shape':True,
+                     'input_kind':'png' if image else 'pdf_text','provider_model':None,'pages':1}]
         raw=response['choices'][0]['message'].get('content') or ''
         invalid=False
         rejected_shapes=0
@@ -182,7 +193,7 @@ class LiveLLM:
         try:
             return self._investigate(case, counted, diagnostics, _scope_review)
         except (ProviderError, BudgetExceeded) as exc:
-            return self._record_investigation_execution(self._unavailable(exc, counted.calls), True, start)
+            return self._record_investigation_execution(self._unavailable(exc, counted.calls, case, 'investigator'), True, start)
 
     def _investigate(self, case, tools, diagnostics, _scope_review=False):
         from .alias_search import GAP_REASONS, alias_search
@@ -221,12 +232,12 @@ class LiveLLM:
             system += '\n\n' + self.prompt('intent_review')
         messages = [{'role':'system','content':system}, {'role':'user','content':json.dumps({
             'case':case,'user_id':diagnostics.get('user_id'),'reasons':diagnostics.get('investigation_reasons',[]),
-            'artifacts':diagnostics.get('artifact_only_evidence',[]),'intent':self.intents.get(case['request_text'])},ensure_ascii=False)}]
+            'artifacts':diagnostics.get('artifact_only_evidence',[]),'intent':self.intents.get(case['request_text'])},ensure_ascii=False,sort_keys=True)}]
         if diagnostics.get('reviewer_handoff'):
             messages.append({'role':'user','content':json.dumps({'handoff_from':'plan_reviewer',
                 'flags':diagnostics['reviewer_handoff'],
                 'brief':diagnostics.get('reviewer_handoff_brief'),
-                'task':'Investigate these flags with read-only tools; return new grounded facts only. Flags are leads, not facts.'})})
+                'task':'Investigate these flags with read-only tools; return new grounded facts only. Flags are leads, not facts.'},sort_keys=True)})
         count = 0
         reasons = set(diagnostics.get('investigation_reasons',[]))
         intent_only = bool(reasons) and reasons <= {'intent_disagreement','unclear_intent'}
@@ -244,13 +255,12 @@ class LiveLLM:
             except GenerationError:
                 # One format-only recovery, without more tool dispatches. Facts
                 # and intent remain unusable unless a tool was actually read.
-                messages.append({'role':'user','content':'Tool/output generation failed validation. Finish with JSON using the inspected sources; return facts=[] if no new grounded fact is available.'})
                 response=self.case_complete('investigator',messages,None,max_tokens=1500,response_schema=SCHEMAS['investigator'])
                 choice='none'
             message = response['choices'][0]['message']
             calls = message.get('tool_calls') or []
             if not calls:
-                if schemas and choice != 'none' and not response.get('_schema_applied') and isinstance(self.client, ProviderClient):
+                if schemas and choice != 'none' and isinstance(self.client, ProviderClient):
                     response = self.case_complete('investigator',messages,None,max_tokens=1500,
                                                    response_schema=SCHEMAS['investigator'])
                     message = response['choices'][0]['message']
@@ -265,8 +275,8 @@ class LiveLLM:
                 proposal = finished.get('intent')
                 intake = self.intents.get(case['request_text'],{})
                 positive = intake.get('regex') is True or (intake.get('primary') or {}).get('authorized') is True
-                if (not _scope_review and intent_only and budget >= 2 and isinstance(proposal,dict)
-                        and proposal.get('authorized') is not True and positive):
+                if (not _scope_review and intent_only and budget >= 2 and positive
+                        and (not isinstance(proposal,dict) or proposal.get('authorized') is not True)):
                     # Negative or unresolved reviews of positive intake require a
                     # focused scope check. Reuse the same read-only identity tool;
                     # both passes together dispatch at most two calls (under six).
@@ -277,7 +287,8 @@ class LiveLLM:
                     return reviewed
                 return finished
             # OpenAI protocol: preserve assistant call ids, then exactly one result per call.
-            messages.append({k:message[k] for k in ['role','content','tool_calls'] if k in message})
+            assistant,calls=tool_turn(message,round_no,'i')
+            messages.append(assistant)
             for call in calls:
                 if count >= tool_limit:
                     result = {'error':'Tool budget exhausted; return supported candidates now'}
@@ -289,7 +300,7 @@ class LiveLLM:
                         args = None
                     result = tools.dispatch(fn.get('name'),args)
                     count += 1
-                content = json.dumps(result,ensure_ascii=False)
+                content = canonical_json(result)
                 if len(content) > self.config.max_tool_chars:
                     content = json.dumps({'truncated':True,'excerpt':content[:self.config.max_tool_chars]},ensure_ascii=False)
                 messages.append({'role':'tool','tool_call_id':call['id'],'content':content})

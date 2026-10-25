@@ -36,6 +36,17 @@ class AuditEngine:
         self.workflow = WorkflowAttribution(self.inputs, self.identity, self.index, self.token_owners)
 
     def audit(self, case, mode=None, _investigated=False, intent_override=None, reviewer_result=None, tool_budget=None):
+        if not _investigated and getattr(self.config,'live',False) and isinstance(getattr(self,'index',None),EvidenceIndex):
+            previous_index, previous_workflow = self.index, self.workflow
+            self.index = previous_index.fork()
+            self.workflow = WorkflowAttribution(self.inputs,self.identity,self.index,self.token_owners)
+            try:
+                return self._audit(case,mode,_investigated,intent_override,reviewer_result,tool_budget)
+            finally:
+                self.index, self.workflow = previous_index, previous_workflow
+        return self._audit(case,mode,_investigated,intent_override,reviewer_result,tool_budget)
+
+    def _audit(self, case, mode=None, _investigated=False, intent_override=None, reviewer_result=None, tool_budget=None):
         s = self.audit_state(case, mode, _investigated, intent_override,tool_budget)
         self.stage_intent(s)
         if s.get("decision") is None:

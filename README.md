@@ -155,18 +155,18 @@ omission counts tell the reviewer to use tools. Every flag cites inspected,
 pre-cutoff evidence; code rejects fabricated fields, resource IDs and citations.
 
 A fresh all-case reviewer experiment requires a larger explicit global budget than
-the earlier selective agent. Use `python3 code/main.py --live --run-id reviewer-contract-v1
+the earlier selective agent. Use `python3 code/main.py --live --run-id reproducible-full-v2
 --token-cap 15000000` to run or resume it, then the same run ID and token cap with `--cache-only` to
 replay. The ordinary 200,000-token default is unchanged. The execution report counts
 reviewer, investigator and alias interpretation separately from routed cases.
 
 ## Caching, limits and usage
 
-The default logical run ID is `audit-agent`, with a persistent **200,000-token** ceiling; configure `--run-id` and `--token-cap` explicitly for another experiment. Repeat the same command to resume. Successful responses are atomically cached by provider, endpoint/API style, model, purpose, full prompt/input, images, tools and generation settings. `--cache-only` requires every needed response to exist and makes no network calls. One process at a time should write a run/cache directory.
+The default logical run ID is `audit-agent`, with a persistent **200,000-token** ceiling; configure `--run-id` and `--token-cap` explicitly for another experiment. Repeat the same command to resume. Agent requests first use a provider-independent content hash of their role, canonical inputs, tools and generation settings. The first successful response is pinned, so later provider availability or wire-cache population cannot select another response. A separate wire cache retains provider/endpoint-specific responses. Case facts use isolated overlays; validated candidates cannot change another case’s inputs. Tool-call IDs and argument serialization are canonical, and final JSON turns are independent of provider schema flags. `--cache-only` makes no network calls and loudly records any missing agent response as an unavailable stage. One process at a time should write a run/cache directory.
 
 The investigator fallback order is Cerebras `gpt-oss-120b`, Groq `openai/gpt-oss-120b`, then Mistral `ministral-14b-latest`; every target uses the same tools, validation and caps. Review/investigation retry an exhausted provider chain up to twice more with 1s/2s backoff, preserving the same tool history and dispatch count. If the stage remains unavailable, partial facts are discarded, the existing code decision is retained, and the next case runs. `code/evaluation/degraded_cases.json` and the final summary list affected case IDs and stages for rerunning. When all eligible targets are temporarily cooling down, the controller waits for the earliest expiry for up to 600 seconds per completion, using sleeps of at most 30 seconds. Waiting consumes neither HTTP retries nor token reservations. Genuine failures still use bounded provider/case retries; an exhausted wait or retry budget remains explicit. Cache-only misses remain visible errors.
 
-Use `python3 code/main.py --live --rerun-degraded --run-id reviewer-contract-v1 --token-cap 15000000` to recover only unavailable cases from a matching complete output/diagnostics checkpoint. Other rows and diagnostics are retained. Recovery saves the merged 518-row output after each pass, attempts up to five passes, and lists any remaining failures. Repeat the same command for another bounded recovery round.
+Use `python3 code/main.py --live --rerun-degraded --run-id reproducible-full-v2 --token-cap 15000000` to recover only unavailable cases from a matching complete output/diagnostics checkpoint. Other rows and diagnostics are retained. Recovery saves the merged 518-row output after each pass, attempts up to five passes, and lists any remaining failures. Repeat the same command for another bounded recovery round.
 
 A full local investigator TPM window also advances to the next configured target; no provider limit is raised. Mistral required-tool turns omit response_format because that combination returned API error 3051 in a measured probe; auto-tool and final JSON turns retain structured output where supported, and local validation always applies.
 
@@ -331,3 +331,11 @@ Before submitting, confirm that:
 - `code.zip` includes your runnable code, `README.md`, `code/evaluation/evaluation_report.md`, and `code/evaluation/usage_report.md`;
 - `log.txt` follows the `AGENTS.md` turn format and is uploaded to the `chat_transcript` slot; and
 - no API keys, credentials, real personal data, or sensitive configuration values are included.
+
+## Reproducible full pass and clean replay
+
+The reproducibility run is `reproducible-full-v2`, with a 15,000,000-token overall ceiling and unchanged individual caps. Run `python3 code/main.py --live --run-id reproducible-full-v2 --token-cap 15000000`, then export its actual semantic responses with `python3 code/evaluation/export_replay.py --run-id reproducible-full-v2`. The shipped bundle is read-only; local runs write only to the ignored runtime cache. Request identity excludes wall time, retries, cooldowns, paths and run IDs.
+
+The organizer-confirmed row order is the exact order of `dataset/deletion_requests.csv`. The serializer follows the input sequence, including when case IDs are not numerically sorted.
+
+In a clean copy, remove `.env`, `.cache/` and root `output.csv`, clear provider credentials, then run `python3 code/main.py`. The acceptance check requires exit 0, no network calls, no degraded stages and a byte-identical output. A missing response is reported loudly and preserves that case’s code decision rather than aborting the batch.

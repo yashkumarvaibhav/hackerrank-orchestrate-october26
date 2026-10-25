@@ -155,5 +155,5 @@ def reconstruct(index, keys, cutoff, aliases=None):
         for observation in latest.values():
             if observation.state == "UNKNOWN":
                 issues.append("state_unknown:" + "/".join(key))
-        selected.extend(latest.values())
+        selected.extend(latest[copy] for copy in sorted(latest))
     return selected, issues

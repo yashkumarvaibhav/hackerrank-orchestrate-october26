@@ -1,0 +1,39 @@
+"""Bundle actual semantic responses used by a completed full pass, never decisions."""
+import argparse
+import gzip
+import hashlib
+import json
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from audit.config import Config
+from audit.requests import canonical_json
+
+
+def export(config, destination):
+    ledger=config.cache_dir/'runs'/config.run_id/'calls.jsonl'
+    events=[json.loads(line) for line in ledger.read_text().splitlines()]
+    keys=sorted({e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key')})
+    if not keys:raise ValueError('No full-run semantic requests were recorded')
+    records={}
+    for key in keys:
+        path=config.cache_dir/'requests'/(key+'.json')
+        if not path.exists():raise ValueError('Full pass has an unresolved request: '+key)
+        records[key]=json.loads(path.read_text())
+    payload=canonical_json({'version':1,'requests':records}).encode()
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    destination.write_bytes(gzip.compress(payload,mtime=0))
+    manifest={'run_id':config.run_id,'scope':'full','requests':len(records),
+              'generation_failure_records':sum(r['kind']=='generation_failure' for r in records.values()),
+              'bundle_sha256':hashlib.sha256(destination.read_bytes()).hexdigest(),
+              'contents':'Actual model responses/control outcomes only; no final decisions or output rows.'}
+    (destination.parent/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    return manifest
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run-id',required=True)
+    parser.add_argument('--destination',type=Path,default=Config().root/'code/replay/responses.json.gz')
+    args=parser.parse_args()
+    print(json.dumps(export(Config(run_id=args.run_id),args.destination),indent=2))
