@@ -1,6 +1,5 @@
-"""Bundle actual semantic responses used by a completed full pass, never decisions."""
+"""Bundle the actual semantic responses used by the final full pass and the public-sample scoring, never decisions."""
 from __future__ import annotations
-from typing import TYPE_CHECKING
 
 import argparse
 import hashlib
@@ -8,8 +7,6 @@ import json
 import sys
 from pathlib import Path
 
-if TYPE_CHECKING:
-    from audit.config import Config
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from audit.config import Config
 from audit.requests import canonical_json
@@ -24,7 +21,10 @@ def export(config: Config, destination: Path) -> dict:
     marker=ledger.parent/'full_run_start.json'
     start=json.loads(marker.read_text())['lines'] if marker.exists() else 0
     events=[json.loads(line) for line in lines[start:]]
-    keys=sorted({e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key')})
+    full_keys={e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key')}
+    # Sample-scope responses let the keyless evaluator reproduce the public-sample scores.
+    sample_keys={e['logical_key'] for e in events if e.get('scope')=='sample' and e.get('logical_key')}
+    keys=sorted(full_keys|sample_keys)
     if not keys:raise ValueError('No full-run semantic requests were recorded')
     records={}
     for key in keys:
@@ -36,6 +36,7 @@ def export(config: Config, destination: Path) -> dict:
     destination.write_bytes(payload)
     sequence=[e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key') and e['status'] in {'cached','success'}]
     manifest={'run_id':config.run_id,'scope':'full','requests':len(records),
+              'full_scope_requests':len(full_keys),'sample_only_requests':len(sample_keys-full_keys),
               'successful_responses':len(sequence),
               'successful_request_sequence_sha256':hashlib.sha256(canonical_json(sequence).encode()).hexdigest(),
               'generation_failure_records':sum(r['kind']=='generation_failure' for r in records.values()),

@@ -13,7 +13,7 @@ Baseline 1935026 reproduced the investigator cache-miss crash with exit 1. The c
 - Hash seed 17: exit 0; 518 rows; byte-identical=True; exact input order=True; same semantic request sequence=True; network attempts=0; fresh model calls=0; degraded cases=0.
 - Hash seed 101: exit 0; 518 rows; byte-identical=True; exact input order=True; same semantic request sequence=True; network attempts=0; fresh model calls=0; degraded cases=0.
 
-The replay bundle contains 2450 actual response records and reproduces 2450 successful semantic requests. It contains no completed decision rows. Bundle SHA-256: `20634eec977ee0acf44f246efc0105425a0874601bad9ed1d091239731683c7f`.
+The replay bundle (`code/replay/responses.json`) contains 2743 actual response records: 2450 are the successful semantic requests reproduced by the 518-case run and 293 more serve the public-sample scoring, so `python3 code/evaluation/main.py` also reproduces the sample scores below without keys. It contains no completed decision rows. Bundle SHA-256: `f9871415c22a23535d5a208e49c6180052d2d2bb5b544cc87928ab1a294cbfce`.
 
 A candidate pass exposed one policy/consent conflation. Generic independent consent validation corrected it before publication; the final artifact comes from a complete 518-case pass after that fix, with no selective recovery. Candidate and preliminary costs remain in the round totals below.
 

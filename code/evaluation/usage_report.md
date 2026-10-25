@@ -57,7 +57,7 @@ The final pass replayed almost everything from the pinned response cache. It mad
 
 ## No-key replay
 
-`python3 code/main.py` without provider keys serves every model response from `code/replay/responses.json` (2,450 recorded semantic responses) and makes **0 new model calls, 0 network connections and 0 tokens**. The clean-copy check (`code/evaluation/verify_clean_replay.py`) runs it in a fresh directory with no `.env`, cache or `output.csv`, with credentials removed and sockets blocked, and fails on any network attempt, any difference from the recorded request sequence or any byte difference in `output.csv`, and records the number of fresh model calls (0). A keyless replay writes its own usage report under `.cache/` and leaves this file untouched.
+`python3 code/main.py` without provider keys serves every model response from `code/replay/responses.json` (2,743 recorded semantic responses: 2,450 for the 518 requests and 293 more for scoring the public samples) and makes **0 new model calls, 0 network connections and 0 tokens**. The clean-copy check (`code/evaluation/verify_clean_replay.py`) runs it in a fresh directory with no `.env`, cache or `output.csv`, with credentials removed and sockets blocked, and fails on any network attempt, any difference from the recorded request sequence or any byte difference in `output.csv`, and records the number of fresh model calls (0). A keyless replay writes its own usage report under `.cache/` and leaves this file untouched.
 
 ## Price assumptions
 

@@ -11,7 +11,6 @@ from .providers import load_dotenv, ENDPOINTS, ProviderError
 
 if TYPE_CHECKING:
     import argparse
-    from .config import Config
     from .engine import AuditEngine
 
 

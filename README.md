@@ -18,14 +18,14 @@ python3 code/main.py
 
 This reads `dataset/` and writes `output.csv` in the repository root.
 
-- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json`, a snapshot of the 2,450 actual model responses from the final live run. No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
+- **No API keys (the default in a fresh checkout): replay.** Every model response is served from `code/replay/responses.json`, a snapshot of the 2,743 actual model responses recorded by the final live run (2,450 for the 518 requests, 293 more for scoring the public samples). No network access, no model call, and the result is byte-identical to the submitted `output.csv` in about 2–3 minutes. Code still re-reads all participant evidence, dispatches the tools and validates every fact; the snapshot holds model responses only, not decisions. If a request is not in the snapshot (for example after a prompt edit), the stage is reported loudly as unavailable and the code decision for that case is kept.
 - **With keys: live.** Put `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `GROQ_API_KEY` and `CEREBRAS_API_KEY` in a `.env` file in the repository root (or export them). Requests that the snapshot or the local cache already answers are still reused, and providers are called only for the rest. For a fully fresh generation, remove `code/replay/responses.json` and pass a new `--run-id`, for example `python3 code/main.py --live --run-id my-run --token-cap 15000000`.
 
 Other commands:
 
 ```bash
 python3 -m unittest discover -s code/tests -v        # 128 tests, about a second
-python3 code/evaluation/main.py                       # score the 32 public samples (strict and relaxed) and run the custom cases
+python3 code/evaluation/main.py                       # score the 32 public samples (strict and relaxed) and run the custom cases; works keyless from the snapshot
 python3 code/evaluation/verify_clean_replay.py        # clean-copy, no-key, network-blocked replay check (about 5 minutes)
 python3 code/main.py --cache-only                     # replay with no network at all and no live fallback
 python3 code/main.py --live --rerun-degraded ...      # re-run only cases whose model stage was unavailable (needs the previous run's checkpoint)

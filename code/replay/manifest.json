@@ -1,10 +1,12 @@
 {
   "run_id": "reproducible-full-v2",
   "scope": "full",
-  "requests": 2450,
+  "requests": 2743,
+  "full_scope_requests": 2450,
+  "sample_only_requests": 293,
   "successful_responses": 2450,
   "successful_request_sequence_sha256": "e3ccecd292c64e0a2156a9bc65c0d1114009df72848edd8ea3340e405d8a98ce",
   "generation_failure_records": 0,
-  "bundle_sha256": "e97cc29f1957a48a43460400c73ea239ac1a517b548b848f3a55b78c9e36822e",
+  "bundle_sha256": "f9871415c22a23535d5a208e49c6180052d2d2bb5b544cc87928ab1a294cbfce",
   "contents": "Actual model responses/control outcomes only; no final decisions or output rows."
 }

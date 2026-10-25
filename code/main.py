@@ -17,8 +17,6 @@ from audit.serializer import write_output
 from audit.investigation import execution_counts, degraded_cases
 
 if TYPE_CHECKING:
-    from audit.config import Config
-    from audit.engine import AuditEngine
     from audit.models import Row
 
 

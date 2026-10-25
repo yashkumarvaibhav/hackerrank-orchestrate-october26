@@ -6,7 +6,6 @@ import csv
 from pathlib import Path
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from .models import Row
 
 INPUTS = {"deletion_requests.csv", "sample_deletion_requests.csv", "user_identities.csv",
