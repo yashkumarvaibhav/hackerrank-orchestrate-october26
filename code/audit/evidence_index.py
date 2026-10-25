@@ -407,7 +407,9 @@ class EvidenceIndex:
         else:
             if " message=" in body:
                 prefix, message = body.split(" message=", 1)
-                body = prefix + " " + message.strip('"').replace('\\"', '"')
+                if len(message) >= 2 and message[0] == message[-1] == '"':
+                    message = message[1:-1]
+                body = prefix + " " + message.replace('\\"', '"')
             for m in re.finditer(r'(\w+)=(?:"([^"\n]*)"|([^\s]+))', body):
                 data[m[1]] = m[2] if m[2] is not None else m[3]
             if " | " in body:

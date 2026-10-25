@@ -16,6 +16,22 @@ from audit.serializer import validate
 
 
 class DataFixes(unittest.TestCase):
+    def test_real_escaped_log_message_preserves_redaction_quotes(self):
+        from audit.state import infer_state
+        dataset = Config().dataset
+        row = next(r for r in read_csv(dataset/'evidence_files.csv')
+                   if r['file_path'].endswith('cloud_runtime_export_us_west_20260608.log'))
+        line = (dataset/row['file_path']).read_text().splitlines()[23]
+        at, record = EvidenceIndex.parse_log(line)
+        self.assertEqual(record['resource_id'], 'support_9996')
+        self.assertEqual(record['message_text'], '[REDACTED]')
+        self.assertEqual(infer_state('SUPPORT_MESSAGE', record), 'REDACTED')
+        index = EvidenceIndex(Config(), {'system_activity': [], 'evidence_files': [row]}, SimpleNamespace())
+        observation = next(o for o in index.by_resource['support_platform', 'support_9996'] if o.location == 'line:24')
+        self.assertEqual(observation.state, 'REDACTED')
+        self.assertEqual(observation.evidence_id, row['file_id'])
+        self.assertEqual(observation.observed_at, at)
+
     def test_real_retained_order_record_has_cutoff_aware_presence_checks(self):
         dataset = Config().dataset
         row = next(r for r in read_csv(dataset/'evidence_files.csv')
