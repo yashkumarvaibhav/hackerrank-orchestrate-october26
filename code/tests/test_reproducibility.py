@@ -1,5 +1,4 @@
 """Replay must not change with provider availability, case order or machine cache."""
-import gzip
 import json
 import os
 from pathlib import Path
@@ -38,8 +37,8 @@ class ReproducibilityTests(TestCase):
             self.assertEqual(first,resumed.complete('intent',messages))
             # A clean root needs only the semantic response bundle, no runtime cache.
             records={p.stem:json.loads(p.read_text()) for p in (cfg.cache_dir/'requests').glob('*.json')}
-            clean=root/'clean';bundle=clean/'code/replay/responses.json.gz';bundle.parent.mkdir(parents=True)
-            bundle.write_bytes(gzip.compress(json.dumps({'requests':records}).encode(),mtime=0))
+            clean=root/'clean';bundle=clean/'code/replay/responses.json';bundle.parent.mkdir(parents=True)
+            bundle.write_text(json.dumps({'requests':records}))
             with patch.dict(os.environ,{},clear=True):
                 replay=ProviderClient(Config(root=clean,live=True,cache_only=True,execution_mode='auto'),opener=FakeHTTP([]))
                 self.assertEqual(first,replay.complete('intent',messages))

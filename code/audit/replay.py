@@ -1,6 +1,5 @@
 """Content-addressed semantic requests, independent of provider availability."""
 import copy
-import gzip
 import hashlib
 import json
 from .requests import canonical_json
@@ -9,9 +8,9 @@ from .requests import canonical_json
 class ReplayStore:
     def __init__(self, config):
         self.directory=config.cache_dir/'requests'
-        bundled=config.root/'code/replay/responses.json.gz'
+        bundled=config.root/'code/replay/responses.json'
         self.exclusive = config.cache_only and config.execution_mode=='auto' and bundled.exists()
-        self.bundled=json.loads(gzip.decompress(bundled.read_bytes()))['requests'] if bundled.exists() else {}
+        self.bundled=json.loads(bundled.read_text())['requests'] if bundled.exists() else {}
 
     def key(self, role, messages, tools, max_tokens, tool_choice, request_options, response_schema, roles, options):
         value={'version':1,'role':role,'messages':messages,'tools':tools,'max_tokens':max_tokens,

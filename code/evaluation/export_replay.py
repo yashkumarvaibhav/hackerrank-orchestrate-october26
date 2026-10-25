@@ -1,6 +1,5 @@
 """Bundle actual semantic responses used by a completed full pass, never decisions."""
 import argparse
-import gzip
 import hashlib
 import json
 import sys
@@ -28,7 +27,7 @@ def export(config, destination):
         records[key]=json.loads(path.read_text())
     payload=canonical_json({'version':1,'requests':records}).encode()
     destination.parent.mkdir(parents=True,exist_ok=True)
-    destination.write_bytes(gzip.compress(payload,mtime=0))
+    destination.write_bytes(payload)
     sequence=[e['logical_key'] for e in events if e.get('scope')=='full' and e.get('logical_key') and e['status'] in {'cached','success'}]
     manifest={'run_id':config.run_id,'scope':'full','requests':len(records),
               'successful_responses':len(sequence),
@@ -43,6 +42,6 @@ def export(config, destination):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-id',required=True)
-    parser.add_argument('--destination',type=Path,default=Config().root/'code/replay/responses.json.gz')
+    parser.add_argument('--destination',type=Path,default=Config().root/'code/replay/responses.json')
     args=parser.parse_args()
     print(json.dumps(export(Config(run_id=args.run_id),args.destination),indent=2))

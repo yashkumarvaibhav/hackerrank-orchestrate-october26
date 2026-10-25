@@ -30,7 +30,7 @@ def live_config(args,scope):
     settings=args.llm_config or root/'code/llm_config.json'
     if not settings.exists():settings=None
     cache=root/'.cache/audit/live'
-    available=(cache.exists() and any(cache.glob('*.json'))) or (root/'code/replay/responses.json.gz').exists()
+    available=(cache.exists() and any(cache.glob('*.json'))) or (root/'code/replay/responses.json').exists()
     live=args.execution_mode in {'live','cache'} or (args.execution_mode=='auto' and (credentials_present() or available))
     reason=''
     if not live:
