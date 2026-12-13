@@ -1,3 +1,9 @@
+<p align="center"><img src="assets/hackerrank-certificate.gif" alt="HackerRank Orchestrate, October 2026: certificate of achievement, final rank 54 of 4,094" width="560"></p>
+
+**Solo entry by Yash Kumar Vaibhav to HackerRank Orchestrate, October 2026 (24 hours): final rank 54 of 4,094.** The tag [`submission`](https://github.com/yashkumarvaibhav/hackerrank-orchestrate-october26/tree/submission) is the frozen entry (`183232c`); [`log.txt`](log.txt) is the development transcript submitted with it. One later commit adds this header and the certificate.
+
+---
+
 # Ghost Data Still Exists — deletion-audit agent
 
 For each request in `dataset/deletion_requests.csv` the agent decides whether the person actually asked for deletion, reconstructs what still exists at the case's `audit_at` time, applies the deletion rules, and writes `output.csv` (`case_id,deletion_status,steps_json`) with findings, an ordered remediation plan and verification checks. Rows follow the order of `deletion_requests.csv`.
